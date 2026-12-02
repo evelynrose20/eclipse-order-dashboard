@@ -60,6 +60,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
  const [chamberAccess,setChamberAccess]=useState(false);
  const [broodAccess,setBroodAccess]=useState(false);
  const [filter,setFilter]=useState('');
+ const [showArchived,setShowArchived]=useState(false);
  const [classCatalog,setClassCatalog]=useState({});
  const reloadClasses=async()=>{const result=await request('/classes');setClassCatalog(result.classes||{})};
  const staff=['domina','high_command','handler'].includes(profile.role);
@@ -89,7 +90,8 @@ export default function LocalWorkspace({profile,request,onLogout}){
  const pending=members.filter(m=>m.approval_status==='pending');
  const active=members.filter(m=>m.approval_status==='approved'&&Number(m.is_active)===1);
  const removed=members.filter(m=>m.approval_status==='rejected'||!Number(m.is_active)&&m.approval_status!=='pending');
- const visibleCharacters=playerPreview?characters.filter(c=>c.player_user_id===profile.id):characters;
+ const visibleCharacters=(playerPreview?characters.filter(c=>c.player_user_id===profile.id):characters).filter(c=>Boolean(c.archived)===showArchived);
+ const activeCharacters=characters.filter(c=>!c.archived);
  const character=visibleCharacters.find(c=>c.id===selected)||visibleCharacters[0];
  const admin=!playerPreview&&canManage(profile.role);
  const navigation=[
@@ -125,6 +127,17 @@ export default function LocalWorkspace({profile,request,onLogout}){
   catch(err){setMessage(err.message)}
   finally{setBusy(false)}
  };
+ const changeArchive=async(c,archive)=>{
+  if(!c||busy)return;
+  const verb=archive?'Archive':'Restore';
+  if(!window.confirm(verb+' '+c.name+'? '+(archive?'This hides the dossier from active lists without deleting its history.':'This returns the dossier to active lists.')))return;
+  setBusy(true);setMessage('');
+  try{
+   await request('/characters/'+c.id+'/'+(archive?'archive':'restore'),{method:'POST'});
+   await load();setSelected('');setMessage('Character '+(archive?'archived.':'restored.'));
+  }catch(err){setMessage(err.message||'Unable to update character.')}finally{setBusy(false)}
+ };
+ const canArchiveCharacter=c=>!playerPreview&&(admin||c?.player_user_id===profile.id);
  const save=async(form=draft)=>{
   if(!form?.name?.trim())return setMessage('Enter a character name.');
   setBusy(true);setMessage('');
@@ -155,7 +168,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab!=='encounters'&&<div className="page-intro"><div><div className="eyebrow">{playerPreview?'MEMBER PORTAL':'IMPERIAL OPERATIONS'}</div><h1>{navigation.find(n=>n[0]===tab)?.[1]}</h1><p>{tab==='overview'?(playerPreview?'Your character records, events and RP profile at a glance.':'Your Imperium at a glance.'):tab==='members'?'Approve membership requests; manage imperial appointments and separate website permissions.':tab==='chamber'?'Operate the permanent magitek installation and maintain its collection and alchemical records.':tab==='breeding-pit'?'Cultivate voidspawn strains, oversee incubation, raise broods and prepare units for deployment.':tab==='lineage-research'?'Study Garlean heredity, research cases and gestation observations.':tab==='family'?'Manage children, feeding and Household childcare assignments.':'Manage the Imperium’s records and activities.'}</p></div></div>}
     {message&&<div className="alert" role="status">{message}</div>}
     {tab==='overview'&&<>
-     <div className="eo-summary"><div><strong>{visibleCharacters.length}</strong><span>Visible characters</span></div>{!playerPreview&&profile.role==='domina'&&<div><strong>{pending.length}</strong><span>Pending accounts</span></div>}{!playerPreview&&<div><strong>{active.length||(profile.role==='domina'?0:'—')}</strong><span>Approved members</span></div>}</div>
+     <div className="eo-summary"><div><strong>{activeCharacters.length}</strong><span>Active characters</span></div>{!playerPreview&&profile.role==='domina'&&<div><strong>{pending.length}</strong><span>Pending accounts</span></div>}{!playerPreview&&<div><strong>{active.length||(profile.role==='domina'?0:'—')}</strong><span>Approved members</span></div>}</div>
      {!playerPreview&&<DiscordAccountConnection request={request}/>}
      <section className="panel"><h2>Welcome, {profile.display_name}</h2><p><strong>Imperial standing:</strong> {primaryOrderRank(profile)} · <strong>Website access:</strong> {ACCOUNT_ROLES[profile.role]?.label||profile.role}</p><p>Imperium Noctis’s records, events, and character dossiers are available to you here.</p></section>
     </>}
@@ -171,11 +184,13 @@ export default function LocalWorkspace({profile,request,onLogout}){
     </>}
     {tab==='roster'&&<>
      <div className="eo-toolbar"><h2>Character records</h2>{!playerPreview&&<button className="btn primary" onClick={()=>{setDraft(newSheet());setTab('sheet')}}>+ Create character</button>}</div>
+     <div className="eo-toolbar"><label className="field"><span>Records</span><select value={showArchived?'archived':'active'} onChange={e=>{setShowArchived(e.target.value==='archived');setSelected('');setDraft(null)}}><option value="active">Active characters</option><option value="archived">Archived characters</option></select></label></div>
      <input className="eo-search" placeholder="Search characters…" aria-label="Search characters" value={filter} onChange={e=>setFilter(e.target.value)}/>
      {!visibleCharacters.length?<section className="panel"><h3>No characters yet</h3><p>No characters have been added to the Imperium's roster yet.</p></section>:<div className="eo-character-grid">{visibleCharacters.filter(c=>[c.name,c.player,c.specialty].join(' ').toLowerCase().includes(filter.toLowerCase())).map(c=><button key={c.id} className="eo-character" onClick={()=>{setSelected(c.id);setTab('sheet')}}><strong>{c.name}</strong><span>{c.rank}</span><small>{c.class_name||'No class set'} · {c.view_mode==='bound'?'Restricted sheet':'Full sheet'}</small></button>)}</div>}
     </>}
     {tab==='sheet'&&<>
      <div className="eo-toolbar"><h2>Character sheets</h2>{!playerPreview&&<button className="btn primary" onClick={()=>setDraft(newSheet())}>+ New sheet</button>}</div>
+     <div className="eo-toolbar"><label className="field"><span>Records</span><select value={showArchived?'archived':'active'} onChange={e=>{setShowArchived(e.target.value==='archived');setSelected('');setDraft(null)}}><option value="active">Active characters</option><option value="archived">Archived characters</option></select></label>{character&&canArchiveCharacter(character)&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>changeArchive(character,!character.archived)}>{character.archived?'Restore dossier':'Archive dossier'}</button>}</div>
      {visibleCharacters.length>0&&<select className="eo-sheet-picker" value={character?.id||''} onChange={e=>{setSelected(e.target.value);setDraft(null)}}>{visibleCharacters.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select>}
      {draft?<InlineSheetEditor key={draft.id||'new'} character={draft} classCatalog={classCatalog} canCommand={admin} members={members} userId={profile.id} onSave={save} onCancel={()=>setDraft(null)} saving={busy}/>:
      character?<CharacterDossier key={character.id} character={character} playerPreview={playerPreview} canEdit={!playerPreview&&character.view_mode==='full'&&(admin||profile.role==='handler'||(!character.collar_bound&&character.player_user_id===profile.id))} onEdit={()=>setDraft({...character})} onOpenPreferences={()=>setTab('profile')} canCommand={admin} canChangeBoundRank={admin} canViewPregnancyStaff={!playerPreview&&staff&&(admin||character.handler_user_id===profile.id)} canViewChamberStaff={staff&&!playerPreview} servitudeRanks={servitudeRanks} request={request} onRefresh={load} classCatalog={classCatalog} userId={profile.id}/>:
