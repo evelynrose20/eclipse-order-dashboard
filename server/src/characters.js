@@ -25,13 +25,13 @@ async function payload(req){
 const err=(status,error)=>({status,body:{error}});
 function view(row,account){
  const data=typeof row.sheet_json==='string'?JSON.parse(row.sheet_json):row.sheet_json;
- const record={...data,id:row.id,name:row.character_name,player_user_id:row.player_account_id,
+ const record={...data,archived:Boolean(data.archived),id:row.id,name:row.character_name,player_user_id:row.player_account_id,
   handler_user_id:row.handler_account_id,collar_bound:Boolean(row.collar_bound),
   rank:row.collar_bound?(row.servitude_title||labels[row.bound_rank]||'Bound · Unranked'):'Unbound: Free',
   servitude_rank:row.collar_bound?(row.servitude_rank||null):null};
  const full=commands.has(account.account_role)||(account.account_role==='handler'&&row.handler_account_id===account.id)||!row.collar_bound;
  if(full){const {gil,...visible}=record;return {...visible,view_mode:'full'};}
- return {id:record.id,name:record.name,player:record.player||'',owner:record.owner||'',specialty:record.specialty||'',
+ return {id:record.id,name:record.name,archived:record.archived,player:record.player||'',owner:record.owner||'',specialty:record.specialty||'',
   rank:record.rank,hp:record.hp,collar_bound:true,player_user_id:row.player_account_id,view_mode:'bound'};
 }
 export async function characterRoute(pool,req,path){
@@ -184,6 +184,26 @@ export async function characterRoute(pool,req,path){
   }
   await pool.execute('UPDATE characters SET player_account_id=?,handler_account_id=? WHERE id=?',[player,handler,assignment[1]]);
   return {status:200,body:{status:'assigned'}};
+ }
+ const archiveAction=/^\/characters\/([a-f0-9-]{36})\/(archive|restore)$/.exec(path);
+ if(archiveAction&&req.method==='POST'){
+  const [,id,operation]=archiveAction;
+  const cn=await pool.getConnection();
+  try{
+   await cn.beginTransaction();
+   const [rows]=await cn.execute('SELECT player_account_id,collar_bound,sheet_json FROM characters WHERE id=? FOR UPDATE',[id]);
+   if(!rows.length){await cn.rollback();return err(404,'character_not_found')}
+   const row=rows[0];
+   if(!commands.has(actor.account_role)&&row.player_account_id!==actor.id){await cn.rollback();return err(403,'forbidden')}
+   const sheet=typeof row.sheet_json==='string'?JSON.parse(row.sheet_json):row.sheet_json;
+   const archived=operation==='archive';
+   if(Boolean(sheet.archived)===archived){await cn.rollback();return {status:200,body:{status:archived?'archived':'active'}}}
+   sheet.archived=archived;
+   await cn.execute('UPDATE characters SET sheet_json=? WHERE id=?',[JSON.stringify(sheet),id]);
+   await cn.execute('INSERT INTO audit_log(actor_account_id,action,entity_type,entity_id,details_json) VALUES(?,?,?,?,?)',[actor.id,archived?'archive_character':'restore_character','character',id,JSON.stringify({archived})]);
+   await cn.commit();
+   return {status:200,body:{status:archived?'archived':'active'}};
+  }catch(error){await cn.rollback().catch(()=>{});throw error}finally{cn.release()}
  }
  const match=/^\/characters\/([a-f0-9-]{36})$/.exec(path);
  if(match&&req.method==='PUT'){
