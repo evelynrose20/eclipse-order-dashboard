@@ -24,7 +24,7 @@ export async function bloodProductionRoute(pool,req,path){
  if(!pool)return fail(503,'database_unavailable');const a=await resolveSession(pool,req);if(!a)return fail(401,'not_authenticated');const manage=command(a);
  if(req.method==='GET'&&path==='/blood-production'){
   const [[stockRow]]=await pool.execute("SELECT quantity FROM fc_material_stock WHERE material_id='blood-bag'");
-  const [npcs]=manage?await pool.execute('SELECT id,name,active,reserve_points,TIMESTAMPDIFF(MICROSECOND,updated_at,UTC_TIMESTAMP(3))/3600000000 AS elapsed FROM hydra_blood_npc_donors ORDER BY name'):[[]];
+  const [npcs]=manage?await pool.execute('SELECT id,name,active,reserve_points,TIMESTAMPDIFF(MICROSECOND,updated_at,UTC_TIMESTAMP(3))/3600000000 AS elapsed FROM hydra_blood_npc_donors WHERE id IN (SELECT id FROM hydra_household_residents WHERE assignment='blood') ORDER BY name'):[[]];
   const [thralls]=manage?await pool.execute("SELECT c.id,c.character_name AS name FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE c.collar_bound=1 AND a.is_active=1 AND a.approval_status='approved' AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.sheet_json,'$.archived')),'false') NOT IN ('true','1') AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.sheet_json,'$.subclass_id')),'')<>'vampire' ORDER BY c.character_name"):[[]];
   const [records]=await pool.execute("SELECT p.id,p.donor_type,p.state,p.created_at,p.donor_account_id,p.requested_by,COALESCE(c.character_name,n.name) AS name FROM hydra_blood_production p LEFT JOIN characters c ON p.donor_type='thrall' AND c.id=p.donor_id LEFT JOIN hydra_blood_npc_donors n ON p.donor_type='npc' AND n.id=p.donor_id WHERE "+(manage?'1=1':'p.donor_account_id=?')+" ORDER BY (p.state='pending') DESC,p.created_at DESC LIMIT 100",manage?[]:[a.id]);
   return ok({manage,stock:Number(stockRow?.quantity||0),npcs:npcs.map(r=>({id:r.id,name:r.name,active:Boolean(r.active),reserve:Math.floor(reserveAt(r.reserve_points,r.elapsed))})),thralls,records:records.map(({donor_account_id,requested_by,...r})=>({...r,own:donor_account_id===a.id,requested:requested_by===a.id}))});
@@ -32,15 +32,13 @@ export async function bloodProductionRoute(pool,req,path){
  if(req.method!=='POST'||path!=='/blood-production')return fail(404,'not_found');
  const b=await read(req);if(!b||b.confirm!==true)return fail(400,'confirmation_required');
  return tx(pool,async c=>{
-  if(b.action==='register'){
-   if(!manage||typeof b.name!=='string'||!b.name.trim()||b.name.length>120)return fail(400,'invalid_npc');
-   try{await c.execute('INSERT INTO hydra_blood_npc_donors(id,name,updated_at,created_by) VALUES(?,?,UTC_TIMESTAMP(3),?)',[randomUUID(),b.name.trim(),a.id])}catch(e){if(e.code==='ER_DUP_ENTRY')return fail(409,'npc_already_registered');throw e}return ok({saved:true});
-  }
+  if(b.action==='register')return fail(403,'npc_recruitment_required');
   if(b.action==='npc_collect'||b.action==='npc_retire'){
    if(!manage||!uuid(b.donor_id))return fail(403,'command_required');
+   const [[resident]]=await c.execute('SELECT assignment FROM hydra_household_residents WHERE id=? FOR UPDATE',[b.donor_id]);if(resident?.assignment!=='blood')return fail(409,'donor_not_assigned');
    const [[n]]=await c.execute('SELECT *,TIMESTAMPDIFF(MICROSECOND,updated_at,UTC_TIMESTAMP(3))/3600000000 AS elapsed FROM hydra_blood_npc_donors WHERE id=? FOR UPDATE',[b.donor_id]);
    if(!n||!n.active)return fail(409,'npc_unavailable');
-   if(b.action==='npc_retire'){await c.execute('UPDATE hydra_blood_npc_donors SET active=0 WHERE id=?',[n.id]);return ok({saved:true})}
+   if(b.action==='npc_retire'){await c.execute('UPDATE hydra_blood_npc_donors SET active=0 WHERE id=?',[n.id]);await c.execute("UPDATE hydra_household_residents SET assignment='unassigned' WHERE id=?",[n.id]);return ok({saved:true})}
    const remaining=reserveAt(n.reserve_points,n.elapsed);if(!canProduce(remaining))return fail(409,'donor_reserve_insufficient');
    const id=randomUUID();if(!await stock(c,a,null,id))return fail(409,'stock_limit');
    await c.execute('UPDATE hydra_blood_npc_donors SET reserve_points=?,updated_at=UTC_TIMESTAMP(3) WHERE id=?',[remaining-productionCost,n.id]);
