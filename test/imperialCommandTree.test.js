@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {ORDER_BRANCHES} from '../src/hydraBranches.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const site=read('src/PublicSite.jsx');
 const css=read('src/imperial-coc.css');
@@ -10,7 +11,9 @@ const admin=read('src/LocalWorkspace.jsx');
 const servitude=read('src/servitudeRanks.js');
 
 test('public command presentation uses two founding branches and clearance tiers',()=>{
- for(const title of ['RNA','The Thorn','The Two Sovereigns','Master Researcher','Thornkeeper'])assert.ok(site.includes(title),title);
+ assert.deepEqual(ORDER_BRANCHES.map(b=>[b.name,b.lead]),[['RNA','Master Researcher'],['The Thorn','Thornkeeper']]);
+ assert.match(site,/ORDER_BRANCHES\.map/);
+ assert.ok(site.includes('The Two Sovereigns'));
  for(const cls of ['hydra-clearance-grid','hydra-branches','hydra-clearance-card'])assert.ok(site.includes(cls),cls);
  assert.match(site,/PLAYER-FOUNDED/);
  assert.match(site,/Vampire Thralls/);

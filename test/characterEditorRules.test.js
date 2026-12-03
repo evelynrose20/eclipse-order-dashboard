@@ -13,14 +13,15 @@ const catalog={
  'beastmaster':{name:'Beastmaster',job_role:'ranged'},
  'warrior':{name:'Warrior',hit_die:10,casting:'none'}
 };
-test('job selector separates combat roles and preserves legacy options',()=>{
+test('job selector separates combat roles and hides retired legacy options',()=>{
  const groups=characterClassGroups(catalog);
  const find=id=>groups.find(g=>g.id===id)?.jobs.map(([key])=>key)||[];
  assert.deepEqual(find('tank'),['bastion','paladin']);
  assert.deepEqual(find('ranged'),['zephyr']);
  assert.deepEqual(find('melee'),['viper']);
  assert.deepEqual(find('caster'),['pictomancer']);
- assert.deepEqual(find('legacy'),['warrior']);
+ assert.deepEqual(find('legacy'),[]);
+ assert.ok(!groups.flatMap(g=>g.jobs.map(([id])=>id)).includes('warrior'));
  assert.ok(!groups.flatMap(g=>g.jobs.map(([id])=>id)).includes('blue-mage'));
  assert.ok(!groups.flatMap(g=>g.jobs.map(([id])=>id)).includes('beastmaster'));
 });
@@ -33,6 +34,7 @@ test('new characters have an enforceable 27-point ability allocation',()=>{
  assert.match(creationIssue({name:'Test',class_id:'paladin',...valid,int:15},catalog),/budget/);
  assert.match(creationIssue({name:'Test',class_id:'paladin',...scores,wis:16},catalog),/8 to 15/);
  assert.match(creationIssue({name:'Test',class_id:'blue-mage',...scores},catalog),/class/);
+ assert.match(creationIssue({name:'Test',class_id:'warrior',...scores},catalog),/class/);
 });
 test('job preview shows the actual level-one skills and future unlocks',()=>{
  const summary=editorJobPreview(catalog.paladin);

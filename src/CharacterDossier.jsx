@@ -3,6 +3,7 @@ import {FullDndSheet,LimitedSheet} from './OrderSheets.jsx';
 import CharacterProgression from './CharacterProgression.jsx';
 import ClassSpellbook from './ClassSpellbook.jsx';
 import CharacterEquipment from './CharacterEquipment.jsx';
+import BloodFeeding from './BloodFeeding.jsx';
 import ContributionPreferences from './ContributionPreferences.jsx';
 import BroodHostSettings from './BroodHostSettings.jsx';
 import CharacterReproduction from './CharacterReproduction.jsx';
@@ -29,6 +30,8 @@ export default function CharacterDossier({
  const recordOwner=!playerPreview&&character?.player_user_id===userId;
  const personalRecord=!playerPreview&&(recordOwner||canCommand||canViewPregnancyStaff);
  const allowed=[...dossierTabs(character,playerPreview),...(canViewChamber?[{id:'contributions',label:'Chamber',icon:'◇'}]:[]),...(personalRecord?[...(character?.collar_bound?[{id:'brood-host',label:'Brood Pit',icon:'✧'}]:[]),...(character?.collar_bound?[{id:'binding-cycle',label:'Binding cycle',icon:'◌'}]:[]),{id:'pregnancy',label:'Pregnancy',icon:'○'},{id:'parenthood',label:'Parenthood',icon:'♧'}]:[])];
+ const [bloodBusy,setBloodBusy]=useState(false),[bloodError,setBloodError]=useState('');
+ async function bloodAction(action){if(!window.confirm(action==='assign'?'Assign Vampire subclass to this character?':action==='feed'?'Record a completed fictional feeding scene?':'Spend blood reserves to recover health?'))return;setBloodBusy(true);setBloodError('');try{await request('/characters/'+character.id+'/vampire',{method:'POST',body:{action,confirm:true,subclass_id:'vampire'}});await onRefresh?.()}catch(e){setBloodError(e.message)}finally{setBloodBusy(false)}}
  const [section,setSection]=useState(()=>defaultDossierTab(character,playerPreview));
  const [rankBusy,setRankBusy]=useState(false),[rankError,setRankError]=useState('');
  const [privateCycle,setPrivateCycle]=useState(null);
@@ -56,12 +59,14 @@ export default function CharacterDossier({
     <div className="dossier-eyebrow">HYDRA <span> / </span> CHARACTER DOSSIER</div>
     <h2>{summary.name}</h2>
     <p>{restricted?(summary.specialty+' · Bound record'):[summary.species,summary.className||summary.specialty].filter(Boolean).join(' · ')||'An unwritten chapter'}</p>
-    <div className="dossier-tags"><span>{restricted?'Sealed view':'Character record'}</span><span>{summary.rank||'Order member'}</span>{!restricted&&<span>Level {summary.level}</span>}{!restricted&&<span>{character.player_user_id?character.player_user_id===userId?'Linked to your account':'Linked to another account':'No player account linked'}</span>}</div>
+    <div className="dossier-tags"><span>{restricted?'Sealed view':'Character record'}</span><span>{summary.rank||'Order member'}</span>{!restricted&&<span>Level {summary.level}</span>}{!restricted&&character.subclass_id==='vampire'&&<span>Vampire</span>}{!restricted&&<span>{character.player_user_id?character.player_user_id===userId?'Linked to your account':'Linked to another account':'No player account linked'}</span>}</div>
    </div>
    {canEdit&&!restricted&&<button type="button" className="btn primary dossier-edit" onClick={onEdit}>Edit character</button>}
   </header>
 
+  {!restricted&&personalRecord&&(character.subclass_id==='vampire'||canCommand)&&<section className="dossier-blood"><div className="dossier-blood-head"><div><span>SUPERNATURAL SUBCLASS</span><h3><i className="fa-solid fa-droplet" aria-hidden="true"/> {character.subclass_id==='vampire'?'Vampire · Blood Thirst':'Subclass assignment'}</h3></div>{character.subclass_id!=='vampire'&&canCommand&&!character.archived&&<button type="button" disabled={bloodBusy} onClick={()=>bloodAction('assign')}>Assign Vampire</button>}</div>{character.subclass_id==='vampire'&&character.vampire_status&&<><div className="dossier-blood-info"><strong>{character.vampire_status.thirst}% · {character.vampire_status.condition}</strong><span>Thirst rises 1 point per hour</span></div><progress max={100} value={character.vampire_status.thirst} aria-label="Blood Thirst"/><p>Blood-powered recovery restores 15% maximum HP (at least 1 HP) and adds 20 thirst. Unavailable at 50 thirst or higher.</p>{recordOwner&&!character.collar_bound&&!character.archived&&<div className="dossier-blood-actions"><button type="button" disabled={bloodBusy||character.vampire_status.thirst>=50||character.hp<=0||character.hp>=character.max_hp} onClick={()=>bloodAction('recover')}>Blood recovery · +20 thirst</button></div>}</>}{bloodError&&<p role="alert">{bloodError}</p>}</section>}
   {canChangeBoundRank&&character.collar_bound&&<div className="dossier-rank-control"><label>Bound classification <select value={character.servitude_rank||''} onChange={e=>changeBoundRank(e.target.value)} disabled={rankBusy||!servitudeRanks.length}><option value="" disabled>{character.servitude_rank?'Select rank':'Select classification'}</option>{character.servitude_rank&&!servitudeRanks.some(rank=>rank.code===character.servitude_rank)&&<option value={character.servitude_rank} disabled>Legacy classification — {character.rank||'Review required'}</option>}{servitudeRanks.map(rank=><option key={rank.code} value={rank.code}>{rank.title}</option>)}</select></label>{rankError&&<p role="alert">{rankError}</p>}</div>}
+  {!playerPreview&&(recordOwner||canCommand)&&<BloodFeeding key={character.id} character={character} request={request} onRefresh={onRefresh} recordOwner={recordOwner} canCommand={canCommand&&!restricted}/>}
   {recordOwner&&privateCycle?.active&&privateCycle?.alert&&<div className="dossier-cycle-notice" role="status"><i className="fa-solid fa-bell" aria-hidden="true"/>{privateCycle.alert}<button type="button" onClick={()=>setSection('binding-cycle')}>View cycle</button></div>}
   {restricted&&<div className="dossier-seal" role="note"><strong>Arcane binding · Limited character knowledge</strong><p>This in-character view intentionally hides sealed mechanical and private fields. Your OOC account preferences remain under your control.</p></div>}
   <div className="dossier-frame">

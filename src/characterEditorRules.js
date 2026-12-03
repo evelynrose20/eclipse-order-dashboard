@@ -14,7 +14,7 @@ const SPELLCASTING={none:'Martial techniques',half:'Hybrid / aether techniques',
 const LEGACY=new Set(['warrior','rogue','mage','healer','ranger','bard']);
 export function characterClassGroups(catalog){
  const entries=Object.entries(catalog||{}).filter(([id,job])=>
-  id!=='blue-mage'&&id!=='beastmaster'&&job&&typeof job==='object');
+  id!=='blue-mage'&&id!=='beastmaster'&&!LEGACY.has(id)&&job&&typeof job==='object');
  const roleOf=([id,job])=>job.job_role||({
   bastion:'tank',paladin:'tank','warrior-job':'tank','dark-knight':'tank',gunbreaker:'tank',
   'white-mage':'healer',scholar:'healer',astrologian:'healer',sage:'healer',
@@ -24,9 +24,7 @@ export function characterClassGroups(catalog){
  })[id];
  const groups=ROLES.map(([id,label])=>({id,label,jobs:entries.filter(e=>roleOf(e)===id).sort((a,b)=>a[1].name.localeCompare(b[1].name))}));
  const other=entries.filter(e=>!roleOf(e)&&!LEGACY.has(e[0])).sort((a,b)=>a[1].name.localeCompare(b[1].name));
- const legacy=entries.filter(e=>LEGACY.has(e[0])).sort((a,b)=>a[1].name.localeCompare(b[1].name));
  if(other.length)groups.push({id:'custom',label:'Custom classes',jobs:other});
- if(legacy.length)groups.push({id:'legacy',label:'Legacy classes (existing)',jobs:legacy});
  return groups.filter(group=>group.jobs.length);
 }
 export function pointsSpent(form){
@@ -55,7 +53,7 @@ export function editorJobPreview(job){
 }
 export function creationIssue(form,catalog){
  if(!String(form?.name||'').trim())return 'Enter a character name.';
- if(!catalog||!catalog[form.class_id]||['blue-mage','beastmaster'].includes(form.class_id))return 'Choose a class or job from the catalog.';
+ if(!catalog||!catalog[form.class_id]||(LEGACY.has(form.class_id)||['blue-mage','beastmaster'].includes(form.class_id)))return 'Choose a class or job from the catalog.';
  const spent=pointsSpent(form);
  if(spent===null)return 'Starting ability scores must be whole numbers from 8 to 15.';
  if(spent>BUDGET)return 'Starting ability scores exceed the 27-point budget.';
