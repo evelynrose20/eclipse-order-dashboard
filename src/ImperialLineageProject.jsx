@@ -35,7 +35,7 @@ export default function ImperialLineageProject({request,participantOnly=false,re
  const project=projects.find(p=>p.id===selected);
  if(participantOnly)return <LineageParticipant request={request} readOnly={readOnly}/>;
  return <section className="lineage-command">
-  <div className="lineage-command-head"><div><span>OFFICE OF THE STEWARDS · RESTRICTED RESEARCH</span><h2>Imperial Lineage Project</h2><p>Heredity studies, aetheric reconstruction and research observations</p></div><button type="button" onClick={()=>openProject()}><i className="fa-solid fa-plus"/> New program</button></div>
+  <div className="lineage-command-head"><div><span>OFFICE OF THE STEWARDS · RESTRICTED RESEARCH</span><h2>Bloodline Research</h2><p>Heredity studies, aetheric reconstruction and research observations</p></div><button type="button" onClick={()=>openProject()}><i className="fa-solid fa-plus"/> New program</button></div>
   {error&&<p className="lineage-error" role="alert">{error.replaceAll('_',' ')}</p>}
   {notice&&<p className="lineage-notice" role="status">{notice}</p>}
   {!data?<p className="lineage-empty">Opening research registry…</p>:<div className="lineage-layout">
