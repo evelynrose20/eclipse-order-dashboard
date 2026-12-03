@@ -123,9 +123,13 @@ test('new character cannot bypass RP binding consent during creation',async()=>{
  assert.equal(m.writes.length,0);
 });
 
-test('retired jobs cannot be selected for new characters, vampire starts with server-owned thirst',async()=>{
+test('retired jobs and leadership-assigned subclasses cannot be selected at creation',async()=>{
  const m=mock('member',Alice,[]);const data={name:'New Wisp',class_id:'warrior',str:10,dex:10,con:10,int:10,wis:10,cha:10};
  assert.equal((await characterRoute(m.pool,req('POST',data),'/characters')).status,400);
- const r=await characterRoute(m.pool,req('POST',{...data,class_id:'warrior-job',subclass_id:'vampire',blood_thirst:99}),'/characters');assert.equal(r.status,201);
- const saved=JSON.parse(m.writes[0].values[6]);assert.equal(saved.subclass_id,'vampire');assert.equal(saved.blood_thirst,0);
+ for(const role of ['member','domina','high_command']){
+  const actor=mock(role,Alice,[]);
+  const r=await characterRoute(actor.pool,req('POST',{...data,class_id:'warrior-job',subclass_id:'vampire',blood_thirst:99}),'/characters');assert.equal(r.status,403);assert.equal(actor.writes.length,0);
+ }
+ const r=await characterRoute(m.pool,req('POST',{...data,class_id:'warrior-job',blood_thirst:99}),'/characters');assert.equal(r.status,201);
+ const saved=JSON.parse(m.writes[0].values[6]);assert.equal(saved.subclass_id,'');assert.equal(saved.blood_thirst,undefined);
 });
