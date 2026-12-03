@@ -149,7 +149,7 @@ export default function LocalAccounts(){
   <header className="eo-local-head"><div><span className="eo-mark"><OrderEmblem className="eo-login-emblem"/></span><strong>HYDRA</strong><small>MEMBERSHIP LEDGER</small></div></header>
   <main className="eo-auth-card eo-discord-only">
     {token&&<button type="button" className="eo-primary" onClick={()=>{setMessage('');setSessionRetry(n=>n+1)}}>Retry connection</button>}
-   <span className="eo-eyebrow">THE IMPERIUM AWAITS</span>
+   <span className="eo-eyebrow">THE HOUSE OPENS ITS DOORS</span>
    <h1>Enter Hydra</h1>
    <p>Sign in with Discord to enter Hydra. Your existing membership and characters will be here once your accounts are connected.</p>
    <div className="eo-bad-end-note"><strong>A Bad End Roleplay Free Company</strong><p>Hydra’s story explores captivity, power, loss of agency, and lasting consequences. Characters can face severe outcomes, including death or enforced service. Player consent and out-of-character boundaries always take priority.</p></div>
@@ -158,8 +158,8 @@ export default function LocalAccounts(){
    <div className="eo-discord-login">
     <button className="eo-discord-button" type="button" disabled={busy||!adult} onClick={()=>start('login')}>{busy?'Connecting…':'Continue with Discord'}</button>
     {(reason==='discord_not_in_server'||reason==='discord_membership_screening')&&recruitment!=='closed'&&<button className="eo-primary eo-join-discord" type="button" disabled={busy||!adult} onClick={()=>start('join')}>Request to join Hydra’s Discord</button>}
-    {recruitment==='closed'&&<p className="eo-membership-wait">Recruitment is closed. Existing Order members may still sign in.</p>}
-    {reason==='pending'&&<p className="eo-membership-wait">Already have an Hydra account? It needs to be reconnected to your Discord before you can enter. Your existing character records remain safe. New membership requests require approval from Order leadership.</p>}
+    {recruitment==='closed'&&<p className="eo-membership-wait">Recruitment is closed. Existing Hydra members may still sign in.</p>}
+    {reason==='pending'&&<p className="eo-membership-wait">Already have a Hydra account? It needs to be reconnected to your Discord before you can enter. Your existing character records remain safe. New membership requests require approval from household leadership.</p>}
     <small>Members of Hydra can enter using their connected Discord account.</small>
    </div>
    <a className="eo-link" href="./">Return to the public website</a>
