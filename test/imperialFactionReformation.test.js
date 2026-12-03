@@ -27,7 +27,7 @@ test('current public chronicles retain established history sections without obso
 });
 
 test('member portal exposes enterprises but retains existing API and record identifiers',()=>{
- assert.match(workspace,/\['fronts','Imperial Enterprises'/);
+ assert.match(workspace,/\['fronts','House Enterprises'/);
  assert.match(navigation,/THE HYDRA FAMILY/);
  assert.match(enterprises,/<h2>Imperial Enterprises<\/h2>/);
  assert.match(enterprises,/request\('\/fronts'/);
