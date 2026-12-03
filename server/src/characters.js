@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {resolveSession} from './auth.js';
-import {createProgression,classArmor,skillProficiencyCount,MAX_SKILL_PROFICIENCIES} from './progression.js';
+import {createProgression,classArmor,abilityModifier,skillProficiencyCount,MAX_SKILL_PROFICIENCIES} from './progression.js';
 import {loadClassCatalog,schoolSlots} from './class-catalog.js';
 
 const commands=new Set(['domina','high_command']);
@@ -135,7 +135,16 @@ export async function characterRoute(pool,req,path){
    if(!Number.isInteger(sheet[ability])||sheet[ability]>=20){
     await cn.rollback();return err(409,'ability_at_maximum');
    }
+   const previousModifier=abilityModifier(sheet[ability]);
    sheet[ability]+=1;sheet.ability_points-=1;
+   if(ability==='con'){
+    const modifierIncrease=abilityModifier(sheet.con)-previousModifier;
+    if(modifierIncrease>0){
+     const hpIncrease=modifierIncrease*Math.max(1,Math.min(20,Number(sheet.level)||1));
+     sheet.max_hp=Math.max(1,Number(sheet.max_hp)||1)+hpIncrease;
+     sheet.hp=Math.min(sheet.max_hp,Math.max(0,Number(sheet.hp)||0)+hpIncrease);
+    }
+   }
    if(ability==='dex'){
     const catalog=await loadClassCatalog(cn);
     sheet.armor_class=classArmor(sheet,catalog[sheet.class_id]);
