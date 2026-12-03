@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {GENESIS_CHAPTERS,GENESIS_ROLES} from './genesisCampaign.js';
 import {GENESIS_WEEKS,weeklyObjectives,weekUnlocked,GENESIS_MILESTONES,milestoneCount,GENESIS_RELIABILITY} from './genesisWeeks.js';
 import GenesisResearchCases from './GenesisResearchCases.jsx';
+import GenesisBirthRegistration from './GenesisBirthRegistration.jsx';
 import './imperial-lineage.css';
 import './genesis-workspace.css';
 const cap=s=>String(s||'').replace(/^./,x=>x.toUpperCase());
@@ -50,7 +51,7 @@ export default function GenesisWorkspace({request,readOnly=false}){
  {data.command&&!readOnly&&c.state==='active'&&<button type="button" disabled={busy||!ready} onClick={()=>act('advance')}>{index===7?(data.research.myVote?'Reconfirm final approval':'Approve final covenant'):'Open next chapter'}</button>}{index===7&&<small className="lineage-muted">Sovereign approvals: {data.research.votes}/2</small>}{!caseReady&&<small className="lineage-muted">{index===4?'Initial trials':'Resolved outcomes'}: {index===4?data.research.counts.trials:data.research.counts.outcomes}/3</small>}{index===2&&data.staff&&<small className="lineage-muted">Each investigation consumes 1 Duskbloom. Workshop stock: {data.research.stock}.</small>}{!ready&&<small className="lineage-muted">Complete all investigations, milestones and the minimum research duration.</small>}</>}
  <details><summary>Research chronicle · {data.findings.length} findings</summary>{data.findings.map((f,i)=><p className="lineage-muted" key={i}>{GENESIS_CHAPTERS[f.chapter]?.title} · {(GENESIS_CHAPTERS[f.chapter]?.tests[f.investigation]||weeklyObjectives(Number(f.chapter)).find(o=>o.id===Number(f.investigation))?.title)} · {cap(f.outcome)} ({f.roll})</p>)}</details></div></div></>}
  {tab==='cases'&&!complete&&<GenesisResearchCases data={data} act={act} busy={busy} readOnly={readOnly} objectives={objectives}/>}
- {tab==='family'&&<><FamilyTree rows={data.family} founders={data.founders||[]}/>
+ {tab==='family'&&<><FamilyTree rows={data.family} founders={data.founders||[]}/><GenesisBirthRegistration data={data} act={act} busy={busy} readOnly={readOnly}/>
  {data.family.filter(r=>r.state!=='withdrawn').map(r=><article className="lineage-record" key={r.id}><div className="lineage-card-head"><div><small>{cap(r.state)} · {r.approved}/{r.required} approvals</small><h4>{r.child_name}</h4></div></div><p>{r.parent_a_name} &amp; {r.parent_b_name} · Gestational parent: {r.carrier_name}</p>{!readOnly&&<div className="genesis-actions">{r.state==='pending'&&!r.myApproval&&<button disabled={busy} type="button" onClick={()=>act('family_approve',{id:r.id})}>Approve family record</button>}<button disabled={busy} type="button" onClick={()=>{if(window.confirm('Withdraw this family record from the registry?'))act('family_withdraw',{id:r.id})}}>Withdraw sharing</button></div>}</article>)}</>}
  </section>
 }
