@@ -5,7 +5,6 @@ import './imperial-coc.css';
 import './hydra-public-home.css';
 import PublicChronicles from './PublicChronicles.jsx';
 import OrderEmblem from './OrderEmblem.jsx';
-import {SERVITUDE_RANKS} from './servitudeRanks.js';
 
 const DISCORD_INVITE='https://discord.gg/ksqTw4SHYn';
 const FC_ACTIVITIES=[
@@ -30,11 +29,11 @@ const NAV=[
  ['questions','Questions']
 ];
 const ORDER_BRANCHES=[
- {name:'Garlean Shadows',short:'INTELLIGENCE',symbol:'fa-user-secret',summary:'Intelligence, reconnaissance, counterintelligence, and covert operations.',ranks:['Eques','Notarius','Frumentarius','Praefectus','Primus Frumentarius'],lead:'Primus Frumentarius'},
- {name:'The Legions',short:'MILITARY',symbol:'fa-shield-halved',summary:'Legion command, territorial defense, security, and campaign operations.',ranks:['Legionarius','Optio','Centurio','Primus Pilus','Legatus Legionis'],lead:'Legatus Legionis'},
- {name:'Officium Aerarii',short:'TREASURY & COMMERCE',symbol:'fa-coins',summary:'Treasury, trade, procurement, enterprise licensing, and supply.',ranks:['Eques','Notarius','Compulsor','Aedilis','Quaestor'],lead:'Quaestor'},
- {name:'R&D',short:'HOUSE RESEARCH · MAGITEK',symbol:'fa-flask',summary:'Magitek engineering, scientific research, technical innovation, and industrial design.',ranks:['Architectus','Architectus Veteranus','Architectus Magiteci','Primus Architectus Magiteci'],lead:'Primus Architectus Magiteci'}
+ {name:'The Veil',short:'SECRETS · DIPLOMACY',symbol:'fa-eye',summary:'Intelligence, diplomacy, investigation, and the quiet influence of the house.',ranks:['Whisper','Envoy','Keeper of Secrets'],lead:'Keeper of Secrets'},
+ {name:'The Thorn',short:'WARDENS · PROTECTION',symbol:'fa-shield-halved',summary:'Protecting the household, escorting its members, and safeguarding its hidden estate.',ranks:['Sentinel','Warden','Thornkeeper'],lead:'Thornkeeper'}
 ];
+const CLEARANCES=[['001','Guest'],['002','Initiate'],['003','Sworn'],['004','Retainer'],['005','Keeper'],['006','Warden'],['007','Castellan'],['008','Seneschal'],['009','Blood Regent'],['010','The Two Sovereigns']];
+const THRALL_PATH=[['I','The Taken'],['II','The Bound'],['III','The Attendant'],['IV','The Devoted'],['V','The Aspirant']];
 const ESTATE=[['WORLD','Dynamis'],['DATA CENTER','Seraph'],['RESIDENTIAL DISTRICT','The Goblet'],['WARD','5'],['PLOT','41']];
 const MODES=[
  {name:'Story',mark:'I',heading:'Hydra remembers.',body:'An arrangement made in one scene may change the next. Rivalries, debts, fragile trust, and personal loyalties build an ongoing shared story.'},
@@ -96,7 +95,7 @@ export default function PublicSite(){
  return <div className="order-public">
   <a href="#content" className="public-skip">Skip to content</a>
   <header className="public-header">
-   <a href="#home" className="public-brand" aria-label="Hydra home" onClick={closeMenu}><Mark/><span><strong>HYDRA</strong><small>NEW CASSIA · ILSABARD</small></span></a>
+   <a href="#home" className="public-brand" aria-label="Hydra home" onClick={closeMenu}><Mark/><span><strong>HYDRA</strong><small>DOMA · THE HIDDEN MOUNTAINS</small></span></a>
    <nav aria-label="Public site" className={'public-nav '+(menuOpen?'open':'')}>{NAV.map(([id,title])=><a key={id} href={'#'+id} onClick={closeMenu}>{title}</a>)}<a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>Join Discord</a><a className="public-mobile-portal" href="?portal">Member sign-in</a></nav>
    <div className="public-header-actions"><a className={'public-recruitment-link public-recruitment-'+(recruitment||'unknown')} href="#membership"><span className="public-status-dot" aria-hidden="true"/> {recruitmentLabel}</a><a className="public-header-discord" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-discord" aria-hidden="true"/> Join Discord</a><a className="public-portal-link" href="?portal">Member sign-in</a>{applicationsAccepted&&<a className="public-top-cta" href="?portal">Request membership <span aria-hidden="true">↗</span></a>}</div>
    <button className="public-menu-toggle" type="button" onClick={()=>setMenuOpen(x=>!x)} aria-expanded={menuOpen} aria-label={menuOpen?'Close navigation':'Open navigation'}>{menuOpen?'✕':'☰'}</button>
@@ -105,16 +104,16 @@ export default function PublicSite(){
    <section className="public-hero" id="home">
     <div className="public-hero-geometry" aria-hidden="true">
      <div className="hydra-manor"><span className="hydra-manor-moon"/><span className="hydra-manor-wing hydra-manor-wing-left"/><span className="hydra-manor-wing hydra-manor-wing-right"/><span className="hydra-manor-hall"/><span className="hydra-manor-tower hydra-manor-tower-left"/><span className="hydra-manor-tower hydra-manor-tower-right"/><span className="hydra-manor-roof"/><span className="hydra-manor-rose"/><span className="hydra-manor-door"/><span className="hydra-manor-ground"/></div>
-     <span className="imperial-vertical-copy">ILSABARD · NEW CASSIA · HYDRA</span>
+     <span className="imperial-vertical-copy">DOMA · THE HIDDEN HOUSE OF HYDRA</span>
     </div>
     <div className="public-hero-content">
-     <span className="public-kicker"><span className="public-kicker-line"/> NEW CASSIA · ILSABARD <span className="imperial-kicker-number">01 / THE FAMILY</span></span>
-     <h1>ONE BLOODLINE<br/><span className="imperial-headline-line">MANY <em>HEADS.</em></span></h1>
-     <p className="public-hero-subtitle">A family bound by blood, loyalty, and ambition. Hydra moves through the shadows of Eorzea as both a vampire lineage and an organization whose influence reaches far beyond its ancestral halls.</p>
+     <span className="public-kicker"><span className="public-kicker-line"/> DOMA · THE HIDDEN MOUNTAINS <span className="imperial-kicker-number">01 / THE FAMILY</span></span>
+     <h1>A HOUSE OF SHADOWS<br/><span className="imperial-headline-line">BOUND <em>BY BLOOD.</em></span></h1>
+     <p className="public-hero-subtitle">Hidden in the mountains of Doma, Hydra is a vampire house built on blood, loyalty, and secrets. You need not share its bloodline to find a place within its walls.</p>
      <div className="public-hero-cta"><a href="#about" className="public-button-primary">Discover Hydra <span aria-hidden="true">↗</span></a><a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" className="public-button-ghost"><i className="fa-brands fa-discord" aria-hidden="true"/> Join our Discord <span aria-hidden="true">↗</span></a><button type="button" className="public-button-ghost" onClick={()=>setLetterOpen(true)}>Read the invitation <span aria-hidden="true">◇</span></button></div>
      <div className="public-hero-bad-end"><span aria-hidden="true">◆</span> BAD END FC / 18+ / CONSEQUENCE-DRIVEN ROLEPLAY</div>
-     <div className="public-hero-notes"><span>01 · THE BLOODLINE</span><span>02 · THE INNER CIRCLE</span><span>03 · NEW CASSIA</span></div>
-     <div className="public-hero-location"><span>THE GOBLET · WARD 5 · PLOT 41</span><a href="#membership" className={'public-recruitment-'+(recruitment||'unknown')}><span className="public-status-dot" aria-hidden="true"/> {recruitmentLabel}</a></div>
+     <div className="public-hero-notes"><span>01 · THE BLOODLINE</span><span>02 · THE INNER CIRCLE</span><span>03 · THE MOUNTAIN ESTATE</span></div>
+     <div className="public-hero-location"><span>DOMA · HOUSEHOLD SANCTUARY</span><a href="#membership" className={'public-recruitment-'+(recruitment||'unknown')}><span className="public-status-dot" aria-hidden="true"/> {recruitmentLabel}</a></div>
     </div>
     <div className="public-scroll-cue" aria-hidden="true"><span>ENTER THE HOUSE</span><i/></div>
    </section>
@@ -124,7 +123,7 @@ export default function PublicSite(){
      <div className="public-intro-grid"><div><h2>BLOOD BINDS.<br/><em>LOYALTY ENDURES.</em></h2></div><div className="public-intro-copy"><p className="public-lead">Hydra is both a vampire family and a powerful organization within Final Fantasy XIV roleplay. Blood ties, chosen loyalties, and carefully guarded secrets shape the house and everyone drawn into its orbit.</p><p>Our roleplay is character-driven and continuous. Hydra is a setting for intrigue, alliances, personal conflicts, dangerous expeditions, and the small moments that make a family out of people who never expected to belong anywhere.</p><a className="public-text-link" href="#roleplay">How our stories work <span aria-hidden="true">↗</span></a></div></div>
      <div className="public-principles">
       <article><span>Ⅰ</span><h3>Consequences matter</h3><p>The decisions characters make leave an impression on the people and stories around them.</p></article>
-      <article><span>Ⅱ</span><h3>Every role has weight</h3><p>Not everyone commands an army. Intelligence, diplomacy, artistry, and quiet loyalty all have their place.</p></article>
+      <article><span>Ⅱ</span><h3>Every role has weight</h3><p>Not everyone leads the household. Intelligence, diplomacy, artistry, and quiet loyalty all have their place.</p></article>
       <article><span>Ⅲ</span><h3>The story is shared</h3><p>There is no single chosen protagonist. Members help shape the world their characters inhabit.</p></article>
      </div>
     </div>
@@ -133,7 +132,7 @@ export default function PublicSite(){
     <div className="public-section-inner">
      <SectionTag number="02">A HISTORY WRITTEN IN SHADOW</SectionTag>
      <div className="public-history-grid"><div className="public-history-art" aria-hidden="true"><div className="public-history-seal"><Mark/><span>THE ECLIPSE<br/>ENDURES</span></div><span className="public-art-caption">THE SERPENT · THE ECLIPSE · THE OATH</span></div>
-      <div><h2>A FAMILY<br/><em>IN THE SHADOWS.</em></h2><p className="public-lead">Hydra's strength rests in its family, its enduring bonds, and the influence its members wield beyond the household. Behind every public alliance lies a private history.</p><p>Its organization brings together distinct branches for intelligence, defense, diplomacy, and the affairs of the house. Each serves the family while pursuing its own ambitions.</p><p>Its stories span old debts, inherited rivalries, dangerous bargains, and the consequences of belonging to a family that does not easily release its own.</p><div className="public-history-quote">BLOODLINE / LOYALTY / LEGACY</div></div>
+      <div><h2>A FAMILY<br/><em>IN THE SHADOWS.</em></h2><p className="public-lead">Hydra's strength rests in its family, its enduring bonds, and the influence its members wield beyond the household. Behind every public alliance lies a private history.</p><p>The two founding branches serve the house through secrets and protection. Other members may establish their own branches when there is room and the household approves.</p><p>Its stories span old debts, inherited rivalries, dangerous bargains, and the consequences of belonging to a family that does not easily release its own.</p><div className="public-history-quote">BLOODLINE / LOYALTY / LEGACY</div></div>
      </div>
     </div>
    </section>
@@ -141,28 +140,16 @@ export default function PublicSite(){
    <section className="public-section public-hierarchy" id="ranks">
     <div className="public-section-inner">
      <SectionTag number="04">THE HOUSE BRANCHES</SectionTag>
-     <div className="public-section-heading"><div><h2>Many paths.<br/><em>One eclipse.</em></h2></div><p>A unified chain of command governs four specialist branches. Membership standing and Specimen Classification are separate from operational authority.</p></div>
-     <div className="imperial-coc" role="group" aria-label="Hydra chain of command">
-      <div className="imperial-coc-chain">
-       <article className="imperial-coc-node imperial-coc-sovereign"><span className="imperial-coc-eyebrow"><i className="fa-solid fa-crown" aria-hidden="true"/> SUPREME COMMAND</span><h3>Imperatrix</h3><p>Rosa · Sovereign and final authority over Hydra.</p></article>
-       <article className="imperial-coc-node imperial-coc-deputy"><span className="imperial-coc-eyebrow">EXECUTIVE COMMAND</span><h3>Consul</h3><p>Principal deputy; coordinates household affairs and the family's branches.</p></article>
-       <article className="imperial-coc-node imperial-coc-council"><span className="imperial-coc-eyebrow">THE FAMILY COUNCIL</span><h3>Senatus Imperialis</h3><p>The family council advises on policy, alliances, appointments, and resources under the Imperatrix.</p></article>
-      </div>
-      <div className="imperial-coc-fork" aria-hidden="true"/>
-      <div className="imperial-coc-branches">
-       {ORDER_BRANCHES.map(branch=><article className="imperial-coc-branch" key={branch.name}>
-        <div className="imperial-coc-branch-head"><i className={"fa-solid "+branch.symbol} aria-hidden="true"/><span>{branch.short}</span><h3>{branch.name}</h3><p>{branch.summary}</p></div>
-        <div className="imperial-coc-command-label">COMMAND: {branch.lead}</div>
-        <ol className="imperial-coc-ranks">{branch.ranks.map((name,index)=><li key={name}><small>{String(index+1).padStart(2,'0')}</small><span>{name}</span>{name===branch.lead&&<i className="fa-solid fa-star" aria-label="Branch commander"/>}</li>)}</ol>
-       </article>)}
-      </div>
+     <div className="public-section-heading"><div><h2>Ten clearances.<br/><em>One hidden house.</em></h2></div><p>001 is the lowest household clearance. 010 belongs to the two sovereigns of the remaining bloodline. Clearance is an in-character position, not a website permission.</p></div>
+     <div className="hydra-clearance-grid" aria-label="Hydra clearance hierarchy">{CLEARANCES.map(([code,title])=><article className={'hydra-clearance-card'+(code==='010'?' highest':'')} key={code}><span>{code}</span><h3>{title}</h3></article>)}</div>
+     <div className="hydra-founders-heading"><h3>The founding branches</h3><p>Two branches serve the house at its founding. New branches may be proposed by other players, subject to available room and household approval.</p></div>
+     <div className="hydra-branches">{ORDER_BRANCHES.map(branch=><article className="hydra-branch" key={branch.name}><i className={'fa-solid '+branch.symbol} aria-hidden="true"/><span>{branch.short}</span><h3>{branch.name}</h3><p>{branch.summary}</p><strong>House steward: {branch.lead}</strong><ol>{branch.ranks.map(rank=><li key={rank}>{rank}</li>)}</ol></article>)}
+      <article className="hydra-branch hydra-branch-open"><i className="fa-solid fa-feather-pointed" aria-hidden="true"/><span>PLAYER-FOUNDED</span><h3>A place for another branch</h3><p>Members may propose a new branch with its own purpose and leadership when space permits. No additional branch exists yet.</p></article></div>
+     <div className="public-other-standing hydra-standing">
+      <article><span className="public-branch-kicker">MEMBERSHIP</span><h3>Belonging without blood</h3><p>Ordinary members are welcome without becoming vampires or entering the bloodline. A character may serve the house and retain their own identity.</p></article>
+      <article><span className="public-branch-kicker">VAMPIRE THRALLS · FIVE STAGES</span><h3>The path of the Thrall</h3><p>Thralls are held in servitude within the fiction. Ascension is possible but rare: a difficult, painful journey of service, discipline, and proof of worth before the two Ladies of the bloodline. Ordinary members may voluntarily choose this same path if they seek induction into the family, giving up in-character freedom along the way.</p><ol>{THRALL_PATH.map(([grade,name])=><li key={grade}>{grade} · {name}</li>)}</ol></article>
      </div>
-     <div className="public-branch-intro"><h3>Household appointments</h3><p>Authority flows from the Imperatrix through the inner circle to the four branches of the house. Each branch maintains its own specialty and promotion track.</p></div>
-     <div className="public-other-standing">
-      <article><span className="public-branch-kicker">MEMBERSHIP</span><h3>Peregrinus <em>→</em> Civis</h3><p>Hydra's membership standing is distinct from a character's branch duties.</p></article>
-      <article><span className="public-branch-kicker">HOUSE RESEARCH REGISTRY</span><h3>Aan · Specimen Registry</h3><p>In Garlean usage, <strong>aan</strong> denotes the lowest subject status and is not exclusively a word for slave. Within Hydra, an Aan may also be registered under one of five specimen research grades. These designations are managed separately from military rank, citizenship, and OOC consent. A higher grade indicates research priority, not required physical alteration.</p><ol>{SERVITUDE_RANKS.map(name=><li key={name}>{name}</li>)}</ol></article>
-     </div>
-     <p className="public-footnote">In-character command, citizenship, specimen classification, and out-of-character account permissions are separate.</p>
+     <p className="public-footnote">Thrall status, bloodline induction, and character clearance are separate from OOC account permissions. Enslavement, painful transformation, and loss of freedom are fictional themes requiring informed OOC agreement, with boundaries and withdrawal always respected.</p>
     </div>
    </section>
    <section className="public-section public-play" id="roleplay">
@@ -182,7 +169,7 @@ export default function PublicSite(){
    </section>
    <section className="public-section public-activities" id="activities" aria-labelledby="public-activities-heading">
     <div className="public-section-inner">
-     <SectionTag number="05 / FIELD OPERATIONS">LIFE WITHIN THE IMPERIUM</SectionTag>
+     <SectionTag number="05 / FIELD OPERATIONS">LIFE WITHIN THE HOUSE</SectionTag>
      <div className="public-section-heading"><div><h2 id="public-activities-heading">More than a title.<br/><em>A world to take part in.</em></h2></div><p>From campaigns in the field to quiet deals behind closed doors, Hydra events give members different ways to shape our shared story.</p></div>
      <div className="public-activities-grid">{FC_ACTIVITIES.map(activity=><article className="public-activity-card" key={activity.title}><div className="public-activity-top"><span className="public-activity-symbol" aria-hidden="true"><i className={'fa-solid '+activity.icon}/></span><span className="public-activity-category">FC EVENTS</span></div><h3>{activity.title}</h3><strong>{activity.subtitle}</strong><p>{activity.description}</p></article>)}</div>
      <div className="public-activities-after"><div><h3>Your character matters beyond events.</h3><p>Character-led roleplay, expeditions, intrigue, trade, crafting, and the Hydra’s ongoing story connect what happens between major events. Not every member needs to be a fighter to have a place here.</p><small>Event dates and participation details are shared through our community channels; no fixed schedule is promised here.</small></div><a className="public-button-primary" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-discord" aria-hidden="true"/> Join our community <span aria-hidden="true">↗</span></a></div>
@@ -190,7 +177,7 @@ export default function PublicSite(){
    </section>
    <section className="public-section public-bad-end" id="bad-end">
     <div className="public-section-inner">
-     <SectionTag number="06">THE NATURE OF THE IMPERIUM</SectionTag>
+     <SectionTag number="06">THE PRICE OF THE OATH</SectionTag>
      <div className="public-bad-end-layout">
       <div><div className="public-bad-end-label"><span aria-hidden="true">✦</span> ADULT ROLEPLAY · BAD END FC</div><h2>Not every story<br/><em>ends in freedom.</em></h2><p className="public-lead">Hydra is a Bad End-focused Free Company. This is a core part of our storytelling, not a hidden twist.</p></div>
       <div className="public-bad-end-explanation">
@@ -198,7 +185,7 @@ export default function PublicSite(){
        <p>Characters can lose power, freedom, status, and even their lives. Captivity, servitude, coercion, betrayal, and permanent consequences can be part of the in-character world. Being defeated may shape a character’s future rather than return them to the way things were.</p>
        <p>Our stories take those outcomes seriously: some character arcs have no easy escape, and an in-character departure may carry severe consequences. This is a darker, high-stakes environment, not a conventional heroic adventure.</p>
        <h3>The player always has a choice</h3>
-       <p>Bad ends apply to fictional characters, never the player behind them. No one is required to accept unwanted scenes, and out-of-character safety, consent, and boundaries take priority. If someone needs to step away, Imperial command can discuss an appropriate story exit.</p>
+       <p>Bad ends apply to fictional characters, never the player behind them. No one is required to accept unwanted scenes, and out-of-character safety, consent, and boundaries take priority. If someone needs to step away, household leadership can discuss an appropriate story exit.</p>
        <div className="public-bad-end-highlights"><span>18+ COMMUNITY</span><span>CHARACTER CONSEQUENCES</span><span>PLAYER CONSENT</span></div>
       </div>
      </div>
@@ -214,16 +201,15 @@ export default function PublicSite(){
     <div className="public-section-inner">
      <SectionTag number="08">FIND HYDRA</SectionTag>
      <div className="public-visit-grid">
-      <div className="public-visit-story"><h2>From Ilsabard.<br/><em>Into the shadows.</em></h2><p className="public-lead">New Cassia in Ilsabard is the Hydra’s renewed seat of power and the center of its growing ambitions.</p><p>Here, imperial loyalists, rival governments, contested settlements, and uneasy allies shape new stories. Our Eorzean estate remains the place to meet us in Final Fantasy XIV; New Cassia is part of our roleplay setting.</p>
-       <a href="?lore" className="public-text-link">Explore the Hydra’s chronicles <span aria-hidden="true">↗</span></a>
-       <div className="public-visit-mountain"><span aria-hidden="true">⌁</span><div><strong>NEW CASSIA · ILSABARD</strong><small>HYDRA · IN-CHARACTER HOME</small></div></div>
-      </div>
+      <div className="public-visit-story"><h2>Deep in Doma.<br/><em>Beyond the roads.</em></h2><p className="public-lead">The last of Hydra's vampire bloodline dwell in a secluded mountain household in Doma, deliberately hidden from the surrounding world.</p><p>The mountain residence is Hydra's in-character home. The Goblet address is the Free Company's in-game meeting location, not the household's fictional Doman sanctuary.</p>
+       <a href="?lore" className="public-text-link">Explore Hydra's chronicles <span aria-hidden="true">↗</span></a>
+       <div className="public-visit-mountain"><span aria-hidden="true">✧</span><div><strong>DOMA · THE MOUNTAIN SANCTUARY</strong><small>HYDRA · IN-CHARACTER HOME</small></div></div></div>
       <aside className="public-estate-card" aria-label="Hydra in-game estate address">
        <span className="public-estate-corner top-left" aria-hidden="true"/><span className="public-estate-corner top-right" aria-hidden="true"/><span className="public-estate-corner bottom-left" aria-hidden="true"/><span className="public-estate-corner bottom-right" aria-hidden="true"/>
-       <div className="public-estate-eyebrow">HYDRA · IN THE REALM</div>
+       <div className="public-estate-eyebrow">OUR IN-GAME MEETING PLACE</div>
        {ESTATE.map(([label,value])=><div className="public-estate-field" key={label}><small>{label}</small><strong>{value}</strong></div>)}
        <div className={'public-estate-note public-recruitment-'+(recruitment||'unknown')}><span className="public-status-dot" aria-hidden="true"/> {recruitmentLabel}</div>
-       <button className="public-copy-address" type="button" onClick={async()=>{try{await navigator.clipboard.writeText('Dynamis · Seraph · The Goblet · Ward 5 · Plot 41');setAddressCopied(true)}catch{setAddressCopied(false)}}}>{addressCopied?'Address copied ✓':'Copy estate address'} <span aria-hidden="true">↗</span></button>
+       <button className="public-copy-address" type="button" onClick={async()=>{try{await navigator.clipboard.writeText('Dynamis · Seraph · The Goblet · Ward 5 · Plot 41');setAddressCopied(true)}catch{setAddressCopied(false)}}}>{addressCopied?'Address copied ✓':'Copy meeting address'} <span aria-hidden="true">↗</span></button>
       </aside>
      </div>
     </div>
@@ -236,8 +222,8 @@ export default function PublicSite(){
       <article className="public-fit-card public-fit-welcome">
        <h3><span className="public-fit-symbol" aria-hidden="true"><i className="fa-solid fa-check"/></span>You'll fit here if —</h3>
        <ul>
-        <li>You enjoy playing <strong>Garleans</strong>, former imperial officers, defectors, or people still loyal to a fallen cause.</li>
-        <li>Your character belongs among <strong>imperial officers, spies, magitek researchers, diplomats, soldiers, or ambitious civilians.</strong></li>
+        <li>You enjoy stories of <strong>vampires, loyal retainers, outsiders, and dangerous households</strong>, whether or not your character shares the bloodline.</li>
+        <li>Your character could be a <strong>household retainer, envoy, protector, researcher, or independent member</strong> with ambitions of their own.</li>
         <li>You prefer schemes, intrigue, and hard bargains over being the hero who saves the realm.</li>
         <li>You like stories where choices have consequences, loyalties can fracture, and not every ending is happy.</li>
         <li>You want to build a character with a history and ambitions of their own, not borrow the spotlight from FFXIV's main cast.</li>
@@ -250,13 +236,13 @@ export default function PublicSite(){
         <li>You're looking for a <strong>heroic Free Company</strong> devoted to saving the realm and defeating every villain.</li>
         <li>You want your character to be the <strong>Warrior of Light</strong>, a main-story hero, or the center of everyone else's story.</li>
         <li>You expect your character to win every confrontation or escape every consequence.</li>
-        <li>You want a nightclub or venue-first group rather than an ongoing imperial campaign and character-driven storyline.</li>
+        <li>You want a nightclub or venue-first group rather than an ongoing gothic household story and character-driven storyline.</li>
         <li>You don't enjoy darker themes, morally compromised characters, or collaborative storytelling with real stakes.</li>
        </ul>
       </article>
      </div>
      <aside className="public-fit-lore">
-      <p><strong>ON CHARACTERS AND LORE.</strong> We bend lore; we don't break it. Original Garlean characters, imperial loyalists, former enemies, and morally complex outsiders are welcome. Bring your own story, not the realm's main cast. Hydra is an antagonist faction, but individual members may have sincere ideals and conflicting loyalties; it is not a home for would-be saviors.</p>
+      <p><strong>ON CHARACTERS AND LORE.</strong> We bend lore; we don't break it. Vampires, mortals, outsiders, and morally complex characters are welcome; bloodline membership is never a prerequisite. Bring your own story, not the realm's main cast. Hydra is an antagonist faction, but individual members may have sincere ideals and conflicting loyalties; it is not a home for would-be saviors.</p>
      </aside>
      <div className="public-fit-invitation"><p>Sound like your sort of trouble?</p><a href="#membership" className="public-text-link">Find your place in Hydra <span aria-hidden="true">↗</span></a></div>
     </div>
