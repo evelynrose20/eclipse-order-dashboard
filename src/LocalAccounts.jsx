@@ -44,18 +44,18 @@ const ERROR_MESSAGES={
  decant_lower_reservoir_first:'The lower reservoir holds a different collection type. Decant or clear it before recording this type.',
  invalid_contribution_preferences:'Check the character gender, anatomy, category permissions and maximum quantities.',
 
- discord_login_not_configured:'Discord sign-in has not been configured yet. Contact Imperial command.',
- discord_not_in_server:'Your Discord account was not found in the Hydra’s configured server. If you are already a member, contact Imperial command to check the server connection.',
+ discord_login_not_configured:'Discord sign-in has not been configured yet. Contact household leadership.',
+ discord_not_in_server:'Your Discord account was not found in the Hydra’s configured server. If you are already a member, contact household leadership to check the server connection.',
  discord_membership_screening:'Finish the Discord server’s membership screening, then sign in again.',
  discord_server_check_unavailable:'Hydra could not verify Discord membership. Please try again later.',
  discord_guild_configuration_error:'Hydra’s Discord server connection is misconfigured. This is not proof you left the server.',
- discord_join_denied:'Discord server access was not authorized. You can try again or contact Imperial command.',
+ discord_join_denied:'Discord server access was not authorized. You can try again or contact household leadership.',
  discord_denied:'Discord authorization was cancelled.',
  discord_expired_request:'Your Discord sign-in expired. Please try again.',
  discord_invalid_callback:'Discord did not return a valid authorization. Try again.',
  discord_ticket_expired:'Your Discord sign-in expired. Please try again.',
  discord_identity_taken:'This Discord account is already linked to another Hydra account.',
- discord_account_conflict:'There is an issue with this Discord account. Please contact Imperial command.',
+ discord_account_conflict:'There is an issue with this Discord account. Please contact household leadership.',
  discord_unavailable:'Discord could not verify your identity right now. Try again later.',
  discord_only_login:'Please sign in using Discord.',
  discord_only_registration:'Membership requests begin with Discord.',
@@ -83,7 +83,7 @@ const ERROR_MESSAGES={
 async function request(path,{method='GET',token,body}={}){
  let response;
  try{response=await fetch(API+path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'})}
- catch{throw new Error('The Imperial ledger is temporarily unavailable. Try again later.')}
+ catch{throw new Error('The household ledger is temporarily unavailable. Try again later.')}
  const data=response.status===204?{}:await response.json().catch(()=>({}));
  if(!response.ok){const error=new Error(ERROR_MESSAGES[data.error]||data.message||data.error||'Request failed ('+response.status+')');error.status=response.status;error.code=data.error;throw error;}
  return data;
@@ -134,7 +134,7 @@ export default function LocalAccounts(){
    if(!active)return;
    setProfile(null);
    if(error.status===401){sessionStorage.removeItem(storageKey);setToken('');setMessage(ERROR_MESSAGES.not_authenticated)}
-   else setMessage(error.message||'The Imperial ledger is temporarily unavailable. Try again later.');
+   else setMessage(error.message||'The household ledger is temporarily unavailable. Try again later.');
   });
   return()=>{active=false};
  },[token,sessionRetry]);
@@ -151,7 +151,7 @@ export default function LocalAccounts(){
     {token&&<button type="button" className="eo-primary" onClick={()=>{setMessage('');setSessionRetry(n=>n+1)}}>Retry connection</button>}
    <span className="eo-eyebrow">THE IMPERIUM AWAITS</span>
    <h1>Enter Hydra</h1>
-   <p>Sign in with Discord to enter the Imperium. Your existing membership and characters will be here once your accounts are connected.</p>
+   <p>Sign in with Discord to enter Hydra. Your existing membership and characters will be here once your accounts are connected.</p>
    <div className="eo-bad-end-note"><strong>A Bad End Roleplay Free Company</strong><p>Hydra’s story explores captivity, power, loss of agency, and lasting consequences. Characters can face severe outcomes, including death or enforced service. Player consent and out-of-character boundaries always take priority.</p></div>
    <label className="eo-check eo-discord-consent"><input type="checkbox" checked={adult} onChange={e=>setAdult(e.target.checked)}/><span>I confirm I am at least 18 and understand the Bad End RP premise and the importance of consent.</span></label>
    {message&&<p className="eo-message" role="status">{message}</p>}
@@ -160,7 +160,7 @@ export default function LocalAccounts(){
     {(reason==='discord_not_in_server'||reason==='discord_membership_screening')&&recruitment!=='closed'&&<button className="eo-primary eo-join-discord" type="button" disabled={busy||!adult} onClick={()=>start('join')}>Request to join Hydra’s Discord</button>}
     {recruitment==='closed'&&<p className="eo-membership-wait">Recruitment is closed. Existing Order members may still sign in.</p>}
     {reason==='pending'&&<p className="eo-membership-wait">Already have an Hydra account? It needs to be reconnected to your Discord before you can enter. Your existing character records remain safe. New membership requests require approval from Order leadership.</p>}
-    <small>Members of the Imperium can enter using their connected Discord account.</small>
+    <small>Members of Hydra can enter using their connected Discord account.</small>
    </div>
    <a className="eo-link" href="./">Return to the public website</a>
   </main>

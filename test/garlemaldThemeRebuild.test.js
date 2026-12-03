@@ -7,7 +7,7 @@ test('hero presents the Hydra ancestral gothic manor instead of the old imperial
  assert.match(site,/className="hydra-manor"/);
  for(const className of ['hydra-manor-wing-left','hydra-manor-wing-right','hydra-manor-hall','hydra-manor-rose','hydra-manor-door'])assert.ok(site.includes(className),className);
  assert.doesNotMatch(site,/public-hero-ring|public-hero-disk|public-hero-stars/);
- assert.match(site,/MANY <em>HEADS\.<\/em>/);
+ assert.match(site,/BOUND <em>BY BLOOD\.<\/em>/);
 });
 test('crest uses the supplied Hydra family image and the page uses gothic lettering',()=>{
  const emblem=get('src/OrderEmblem.jsx');

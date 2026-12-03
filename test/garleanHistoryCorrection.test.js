@@ -8,17 +8,17 @@ const chapters=read('src/PublicChronicles.jsx');
 const archive=read('src/LoreArchive.jsx');
 const sql=read('server/sql/039_garlean_history_revision.sql');
 test('public history retains its established identity without obsolete origins',()=>{
- assert.match(publicSite,/ONE BLOODLINE/);
- assert.match(publicSite,/MANY <em>HEADS/);
- assert.match(publicSite,/New Cassia/);
+ assert.match(publicSite,/A HOUSE OF SHADOWS/);
+ assert.match(publicSite,/BOUND <em>BY BLOOD/);
+ assert.match(publicSite,/DOMA · THE MOUNTAIN SANCTUARY/);
  assert.doesNotMatch(publicSite,/Elira|Thirteenth|Yanxia/i);
 });
 test('public chronicle retires obsolete founding claims and keeps stable era keys',()=>{
- assert.match(chapters,/Imperial Foundations/);
- assert.match(chapters,/The Imperial Ambition/);
- assert.match(chapters,/Domina|Rosa/);
+ assert.match(chapters,/The Remaining Bloodline/);
+ assert.match(chapters,/The Hidden House/);
+ assert.match(chapters,/Two surviving vampires/);
  assert.doesNotMatch(chapters.replaceAll('origins-thirteenth','').replaceAll('yanxia-order',''),/Elira|Thirteenth|Yanxia/i);
- assert.match(chapters,/const CHAPTERS=\['garlemald'/);
+ assert.match(chapters,/const CHAPTERS=\['present'\]/);
  assert.match(archive,/\['garlemald','Origins & Garlean Ties'\]/);
 });
 test('migration corrects only original seed titles and preserves edited history',()=>{
