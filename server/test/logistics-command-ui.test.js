@@ -33,8 +33,8 @@ test('selecting a settlement opens a targeted freight manifest without directly 
  assert.match(command,/onPlanSupply\?\.\(focusFacilities\[0\]\.id\)/);
  assert.match(command,/disabled=\{!focusFacilities.length\}/);
 });
-test('integrated screen matches imperial palette without oversized duplicated hero cards',()=>{
- assert.match(css,/#182733/);
+test('integrated screen matches Hydra black-red palette without oversized duplicated hero cards',()=>{
+ assert.match(css,/#191014/);
  assert.match(css,/#405462/);
  assert.doesNotMatch(css,/#69527e|#9984ae|#26202d|#211d28/i);
  assert.match(command,/Supply priorities/);
