@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {ORDER_BRANCHES} from '../src/hydraBranches.js';
 
 const get=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const app=get('App.jsx'),site=get('src/PublicSite.jsx'),style=get('src/public-site.css');
@@ -17,7 +18,9 @@ test('public website includes Doman household identity, sections, and accessible
  for(const section of ['about','history','ranks','roleplay','conduct','visit','membership','questions']){
   assert.match(site,new RegExp('id="'+section+'"'));
  }
- for(const rank of ['RNA','The Thorn','Master Researcher','Thornkeeper','The Two Sovereigns','Vampire Thralls']){
+ assert.deepEqual(ORDER_BRANCHES.map(b=>[b.name,b.lead]),[['RNA','Master Researcher'],['The Thorn','Thornkeeper']]);
+ assert.match(site,/ORDER_BRANCHES\.map/);
+ for(const rank of ['The Two Sovereigns','Vampire Thralls']){
   assert.ok(site.includes(rank),rank);
  }
  assert.match(site,/Vampire Thralls/);
@@ -63,7 +66,9 @@ test('recruitment is noticeable both in site header and hero while navigation re
 });
 test('public site exposes two founding branches and ten clearances without displaying legacy imperial command',()=>{
  assert.match(site,/ORDER_BRANCHES/);
- for(const name of ['RNA','The Thorn','The Two Sovereigns','Vampire Thralls'])assert.ok(site.includes(name),name);
+ assert.deepEqual(ORDER_BRANCHES.map(b=>b.name),['RNA','The Thorn']);
+ assert.match(site,/ORDER_BRANCHES\.map/);
+ for(const name of ['The Two Sovereigns','Vampire Thralls'])assert.ok(site.includes(name),name);
  assert.match(site,/hydra-clearance-grid/);
  assert.match(site,/hydra-branches/);
  assert.match(site,/Vampire Thralls/);
