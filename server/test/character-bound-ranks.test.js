@@ -16,7 +16,7 @@ test('five public specimen grades map to stable catalog codes without deleting l
  assert.equal(SERVITUDE_RANKS.length,5);
  for(let i=0;i<activeCodes.length;i++){
   assert.ok(hierarchy.includes("('"+activeCodes[i]+"','servitude'"),activeCodes[i]);
-  assert.ok(classification.includes("WHEN '"+activeCodes[i]+"' THEN '"+SERVITUDE_RANKS[i]+"'"));
+  assert.match(classification,new RegExp("WHEN '"+activeCodes[i]+"' THEN 'Specimen "+['I','II','III','IV','V'][i]+" — [^']+'"));
  }
  for(const code of legacyCodes)assert.ok(hierarchy.includes("('"+code+"','servitude'"),code);
  assert.doesNotMatch(classification,/DELETE FROM character_order_ranks|UPDATE character_order_ranks|DELETE FROM order_rank_catalog/);
