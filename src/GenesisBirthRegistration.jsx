@@ -1,0 +1,8 @@
+import React,{useState} from 'react';
+export default function GenesisBirthRegistration({data,act,busy,readOnly}){
+ const [trial,setTrial]=useState(''),[name,setName]=useState(''),[a,setA]=useState(''),[b,setB]=useState('');
+ const available=(data.research?.trials||[]).filter(t=>t.own&&t.participant_type==='player'&&t.state==='successful'&&!t.birth_registered);
+ if(readOnly||!available.length)return null;
+ const select=(value,setter,label)=><label>{label}<select value={value} onChange={e=>setter(e.target.value)}><option value="">Choose parent</option>{data.choices.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>;
+ return <details className="genesis-week"><summary><strong>Register a successful Genesis birth</strong></summary><div className="lineage-record"><p>Register a new descendant from your completed case. Other parents confirm their relationship before the descendant appears in the tree.</p><div className="lineage-form"><label>Successful case<select value={trial} onChange={e=>setTrial(e.target.value)}><option value="">Choose case</option>{available.map(t=><option key={t.id} value={t.id}>{t.name} · Act {Number(t.chapter)+1} · {t.id.slice(0,8)}</option>)}</select></label><label>Child's name<input maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>{select(a,setA,'First bloodline parent')}{select(b,setB,'Second bloodline parent')}</div><button type="button" disabled={busy||!available.some(t=>t.id===trial)||!name.trim()||!a||!b||a===b} onClick={()=>act('register_trial_birth',{trial_id:trial,name,parent_a:a,parent_b:b})}>Register newborn</button></div></details>
+}
