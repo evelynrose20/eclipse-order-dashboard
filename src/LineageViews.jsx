@@ -19,7 +19,7 @@ export default function LineageViews({cases=[],tab='cases',onTab=()=>{},onManage
  const gestures=cases.filter(c=>c.pregnancy_linked||c.lineage_type==='voidsent'||c.may_conceive);
  const parents=cases.filter(c=>c.offspring_stage&&c.offspring_stage!=='not_recorded');
  return <div className="lineage-workspace">
-  <nav className="lineage-tabs" aria-label="Imperial Lineage sections">
+  <nav className="lineage-tabs" aria-label="Bloodline Research sections">
    {LINEAGE_TABS.map(([id,label,icon])=><button key={id} type="button" aria-current={tab===id?'page':undefined} className={tab===id?'selected':''} onClick={()=>onTab(id)}><i className={'fa-solid '+icon} aria-hidden="true"/> {label}</button>)}
   </nav>
   {tab==='cases'&&<div className="lineage-view-cards">{cases.map(entry=><article className="lineage-record" key={entry.id}>

@@ -29,14 +29,14 @@ test('current public chronicles retain established history sections without obso
 test('member portal exposes enterprises but retains existing API and record identifiers',()=>{
  assert.match(workspace,/\['fronts','House Enterprises'/);
  assert.match(navigation,/THE HYDRA FAMILY/);
- assert.match(enterprises,/<h2>Imperial Enterprises<\/h2>/);
+ assert.match(enterprises,/<h2>House Enterprises<\/h2>/);
  assert.match(enterprises,/request\('\/fronts'/);
  assert.match(enterprises,/directory\.fronts/);
  assert.match(enterprises,/order_share_percent/);
 });
 
 test('world administration preserves distinct control and occupation and retired venue stays off routes',()=>{
- assert.match(world,/Control and occupation are tracked separately/);
+ assert.match(world,/Control and occupation remain separate/);
  assert.match(app,/if\(memberRoute\)return <LocalAccounts\/>/);
  assert.doesNotMatch(app,/return <VenueSite\/>/);
  assert.doesNotMatch(routes,/route: '\/venue/);

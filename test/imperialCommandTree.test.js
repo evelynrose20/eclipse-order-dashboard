@@ -14,8 +14,8 @@ test('public command presentation uses two founding branches and clearance tiers
  for(const cls of ['hydra-clearance-grid','hydra-branches','hydra-clearance-card'])assert.ok(site.includes(cls),cls);
  assert.match(site,/PLAYER-FOUNDED/);
  assert.match(site,/Vampire Thralls/);
- assert.match(admin,/golden_claws:'Officium Aerarii'/); // Back-end legacy identifiers remain for compatibility.
- assert.match(admin,/household:'R&D'/);
+ assert.match(admin,/golden_claws:'House Enterprises'/); // Stable track IDs remain unchanged.
+ assert.match(admin,/household:'Research & Alchemy'/);
 });
 test('imperial ranks preserve stable IDs and five specimen grades are a separate classification',()=>{
  for(const code of ['grand_viper','inner_council','hatchling','high_serpent','high_fang','goldkeeper','high_claw','keepers_apprentice','high_steward','freshscales','voidscales'])

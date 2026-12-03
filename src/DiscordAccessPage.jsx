@@ -5,7 +5,7 @@ const CONTENT={
  discord_not_in_server:{
   label:'DISCORD MEMBERSHIP',
   title:'The door is not open yet.',
-  text:'Hydra could not find your Discord account in its configured server. If you already belong to the server, do not request another invitation. Ask Imperial command to check the Discord server ID and bot configuration.',
+  text:'Hydra could not find your Discord account in its configured server. If you already belong to the server, do not request another invitation. Ask household leadership to check the Discord server ID and bot configuration.',
   detail:'If this is your first visit, you can request an invitation using Discord. Joining still requires Order approval.'
  },
  discord_membership_screening:{

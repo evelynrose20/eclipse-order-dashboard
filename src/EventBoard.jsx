@@ -83,7 +83,7 @@ export default function EventBoard({userId,characters,onOpenProfile,onOpenConstr
      </button>)}</div>}
    </aside>
    <main className="order-event-detail" aria-live="polite">
-    {!selected?<div className="order-event-no-selection"><span aria-hidden="true"><i className="fa-solid fa-calendar-days"/></span><h3>{loading?'Gathering the postings':'No events posted'}</h3><p>{loading?'':"When the Imperium announces its next event, you'll find its details here."}</p></div>:
+    {!selected?<div className="order-event-no-selection"><span aria-hidden="true"><i className="fa-solid fa-calendar-days"/></span><h3>{loading?'Gathering the postings':'No events posted'}</h3><p>{loading?'':"When Hydra announces its next event, you'll find its details here."}</p></div>:
      <>
       <div className="order-event-detail-top">
        <div><span className="order-event-eyebrow">{eventTypeLabel(readEventStory(selected.event_story).type)}{readEventStory(selected.event_story).type==='fc_msq'?' · MAIN STORY':''}</span><h3>{selected.name}</h3></div>

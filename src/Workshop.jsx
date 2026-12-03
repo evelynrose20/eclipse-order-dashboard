@@ -88,7 +88,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
    craftDestination==='reserved'?'Crafted goods secured in your character inventory.':'Finished goods added to FC stores.',
    r=>{setStaged([]);setReveal({type:'craft',name:name(recipe.output_material),quantity:r.produced,detail:r.destination==='reserved'?'Reserved for your character until you release or deliver them.':'Added to FC common stores.'})});
  const canCraft=recipe&&characterLevel>=Number(recipe.minimum_level||1)&&recipe.inputs.every(i=>stock(i.material_id)>=i.quantity*(recipe.kind?1:craftQty)&&staged.includes(i.material_id))&&canAct;
- const createMaterial=()=>{const id=slug(materialDraft.name);run('/workshop/catalog/materials',{id,...materialDraft},'New material added to the Imperium catalog.',()=>{setMaterialDraft(initialMaterial);setCatalog(null)})};
+ const createMaterial=()=>{const id=slug(materialDraft.name);run('/workshop/catalog/materials',{id,...materialDraft},'New material added to the household catalog.',()=>{setMaterialDraft(initialMaterial);setCatalog(null)})};
  const createRecipe=()=>{const id=slug(recipeDraft.name);run('/workshop/catalog/recipes',{id,...recipeDraft,minimum_level:Number(recipeDraft.minimum_level),output_quantity:Number(recipeDraft.output_quantity),inputs:recipeDraft.inputs.map(i=>({...i,quantity:Number(i.quantity)}))},'New recipe added to the Imperium workshop.',()=>{setRecipeDraft(initialRecipe);setCatalog(null)})};
  const createCategory=()=>{const id=slug(newCategory.name);run('/workshop/catalog/categories',{id,...newCategory,sort_order:Number(newCategory.sort_order)},'New crafting category created.',()=>{setNewCategory({name:'',description:'',sort_order:100});setCraftCategory(id);setCatalog(null)})};
  const changeRecipeCategory=()=>run('/workshop/catalog/recipes/'+recipeCategoryEditor.id+'/category',{category_id:recipeCategoryEditor.category_id},'Recipe moved to its new category.',()=>{setCraftCategory(recipeCategoryEditor.category_id);setSelectedRecipe(recipeCategoryEditor.id);setRecipeCategoryEditor(null)});
@@ -127,7 +127,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
  const nav=[['garden','The Garden','seedling'],['gather','Expeditions','mountain'],['craft','The Workshop','hammer'],['stores','FC Stores','boxes-stacked']];
  return <section className="fc-workshop fc-play">
   <header className="fc-play-banner">
-   <div><span className="fc-play-eyebrow">IMPERIUM NOCTIS · ESTATE GROUNDS</span><h2>The Imperium's Living Workshop</h2><p>Raise the garden together. Venture into the wilds. Bring every resource home to the same storeroom.</p></div>
+   <div><span className="fc-play-eyebrow">HYDRA · ESTATE GROUNDS</span><h2>The Household Workshop</h2><p>Raise the garden together. Venture into the wilds. Bring every resource home to the same storeroom.</p></div>
    <div className="fc-play-seal" aria-hidden="true"><i className="fa-solid fa-leaf"/><small>EO</small></div>
   </header>
   {error&&<p className="alert" role="alert">{error.replaceAll('_',' ')}</p>}
