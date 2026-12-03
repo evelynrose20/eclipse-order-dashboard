@@ -22,7 +22,7 @@ test('public website includes imperial command identity, sections, and accessibl
   assert.ok(site.includes(rank),rank);
  }
  assert.equal(SERVITUDE_RANKS.length,5);
- assert.ok(SERVITUDE_RANKS.includes('Specimen V — Praecipuus'));
+ assert.ok(SERVITUDE_RANKS.includes('Specimen Grade V'));
  assert.match(site,/Specimen Classification/);
  assert.match(site,/SERVITUDE_RANKS/);
  assert.match(site,/aria-modal="true"/);
