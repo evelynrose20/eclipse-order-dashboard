@@ -32,7 +32,18 @@ const ORDER_BRANCHES=[
  {name:'RNA',short:'RESEARCH & ALCHEMY',symbol:'fa-flask',summary:'The house’s research and alchemical work: studying the bloodline, preserving rare knowledge, and developing its remedies and rituals.',ranks:['Research Apprentice','Alchemist','Master Researcher'],lead:'Master Researcher'},
  {name:'The Thorn',short:'WARDENS · PROTECTION',symbol:'fa-shield-halved',summary:'Protecting the household, escorting its members, and safeguarding its hidden estate.',ranks:['Sentinel','Warden','Thornkeeper'],lead:'Thornkeeper'}
 ];
-const CLEARANCES=[['001','Guest'],['002','Initiate'],['003','Sworn'],['004','Retainer'],['005','Keeper'],['006','Warden'],['007','Castellan'],['008','Seneschal'],['009','Blood Regent'],['010','The Two Sovereigns']];
+const CLEARANCES=[
+ ['001','Guest','May visit approved common rooms when accompanied by a household member.'],
+ ['002','Initiate','May attend introductions and assigned gatherings under supervision.'],
+ ['003','Sworn','May attend household gatherings and carry out routine duties.'],
+ ['004','Retainer','May move through shared household areas and assist with daily affairs.'],
+ ['005','Keeper','May oversee assigned rooms, supplies, and junior household duties.'],
+ ['006','Warden','May guard the estate, escort guests, and respond to threats.'],
+ ['007','Castellan','May supervise estate operations and direct its appointed wardens.'],
+ ['008','Seneschal','May coordinate branches, household affairs, and senior retainers.'],
+ ['009','Blood Regent','May act on behalf of the sovereigns when authority is expressly delegated.'],
+ ['010','The Two Sovereigns','Hold final authority over the house, its bloodline, and its oaths.']
+];
 const ESTATE=[['WORLD','Dynamis'],['DATA CENTER','Seraph'],['RESIDENTIAL DISTRICT','The Goblet'],['WARD','5'],['PLOT','41']];
 const MODES=[
  {name:'Story',mark:'I',heading:'Hydra remembers.',body:'An arrangement made in one scene may change the next. Rivalries, debts, fragile trust, and personal loyalties build an ongoing shared story.'},
@@ -139,8 +150,8 @@ export default function PublicSite(){
    <section className="public-section public-hierarchy" id="ranks">
     <div className="public-section-inner">
      <SectionTag number="04">THE HOUSE BRANCHES</SectionTag>
-     <div className="public-section-heading"><div><h2>Ten clearances.<br/><em>One hidden house.</em></h2></div><p>Hydra keeps ten internal clearances, from 001 at the lowest standing to 010, reserved for the two sovereigns. They describe a character's place in the house, not their website permissions.</p></div>
-     <div className="hydra-clearance-grid" aria-label="Hydra clearance hierarchy">{CLEARANCES.map(([code,title])=><article className={'hydra-clearance-card'+(code==='010'?' highest':'')} key={code}><span>{code}</span><h3>{title}</h3></article>)}</div>
+     <div className="public-section-heading"><div><h2>Ten clearances.<br/><em>One hidden house.</em></h2></div><p>Hydra keeps ten internal clearances, from 001 at the lowest standing to 010, reserved for the two sovereigns. Each standing carries its own place, duties, and privileges within the household.</p></div>
+     <div className="hydra-clearance-grid" aria-label="Hydra clearance hierarchy">{CLEARANCES.map(([code,title,privileges])=><article className={'hydra-clearance-card'+(code==='010'?' highest':'')} key={code}><span>{code}</span><h3>{title}</h3><p>{privileges}</p></article>)}</div>
      <div className="hydra-founders-heading"><h3>The founding branches</h3><p>Two branches serve the house at its founding. New branches may be proposed by other players, subject to available room and household approval.</p></div>
      <div className="hydra-branches">{ORDER_BRANCHES.map(branch=><article className="hydra-branch" key={branch.name}><i className={'fa-solid '+branch.symbol} aria-hidden="true"/><span>{branch.short}</span><h3>{branch.name}</h3><p>{branch.summary}</p><strong>House steward: {branch.lead}</strong><ol>{branch.ranks.map(rank=><li key={rank}>{rank}</li>)}</ol></article>)}
       <article className="hydra-branch hydra-branch-open"><i className="fa-solid fa-feather-pointed" aria-hidden="true"/><span>PLAYER-FOUNDED</span><h3>A place for another branch</h3><p>Members may propose a new branch with its own purpose and leadership when space permits.</p></article></div>
