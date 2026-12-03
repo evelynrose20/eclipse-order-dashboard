@@ -32,7 +32,7 @@ const RULE_SECTIONS=[
 ];
 function VenueMark(){return <span className="venue-mark" aria-hidden="true"><OrderEmblem className="venue-order-emblem"/></span>}
 export default function VenueRules(){
- useEffect(()=>{document.title='Venue Rules — The Midnight Eclipse';return()=>{document.title='Imperium Noctis — A Final Fantasy XIV Roleplay Free Company'}},[]);
+ useEffect(()=>{document.title='Venue Rules — The Midnight Eclipse';return()=>{document.title='Hydra — A Final Fantasy XIV Roleplay Free Company'}},[]);
  return <div className="midnight-venue venue-rules-page">
   <a className="venue-skip" href="#venue-rules-main">Skip to venue rules</a>
   <header className="venue-header"><a className="venue-brand" href="/venue/"><VenueMark/><span>THE MIDNIGHT <em>ECLIPSE</em><small>AN IMPERIUM NOCTIS VENUE</small></span></a><nav aria-label="Venue rules navigation"><a href="/venue/">Venue home</a><a href="/venue/menu/">Menu</a><a href="/venue/people/">Our People</a><a href="#conduct">House rules</a><a href="#thralls">Thrall guidelines</a><a href="#ooc">OOC rules</a><a className="venue-nav-discord" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">Join Discord <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></a></nav></header>
