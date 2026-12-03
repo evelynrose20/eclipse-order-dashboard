@@ -15,7 +15,7 @@ const routes=read('scripts/generate-static-routes.mjs');
 test('public identity is a vampire family and organization, not a criminal syndicate',()=>{
  assert.match(homepage,/a vampire house built on blood, loyalty, and secrets/i);
  assert.match(homepage,/BOUND <em>BY BLOOD/);
- assert.match(homepage,/household retainer, envoy, protector, researcher/);
+ assert.match(homepage,/Your character has ambitions, loyalties, and something to lose/);
  assert.doesNotMatch(homepage,/criminal syndicate|criminal enterprise|criminal families|underworld|smugglers/i);
 });
 
