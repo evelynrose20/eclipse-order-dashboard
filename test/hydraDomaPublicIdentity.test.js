@@ -51,3 +51,19 @@ test('thrall invitation describes player-directed snatch RP without publishing s
  assert.doesNotMatch(publicSite,/No additional branch exists yet/);
  assert.doesNotMatch(publicSite,/The Second Birth|The Taken|The Bound|The Attendant|The Devoted|The Aspirant/);
 });
+
+test('home uses gothic household history and invitation rather than the imperial Eclipse poster',()=>{
+ assert.match(publicSite,/A HOUSE KEPT IN SHADOW/);
+ assert.match(publicSite,/hydra-history-arch/);
+ assert.match(publicSite,/THE HOUSE OF HYDRA/);
+ assert.match(publicSite,/Bound by blood\. Kept in shadow\./);
+ assert.match(publicSite,/AN INVITATION TO THE HOUSE/);
+ assert.match(publicSite,/ON TONE\./);
+ assert.doesNotMatch(publicSite,/THE ECLIPSE|THE SERPENT|ENDURES|Under the eclipse/);
+ assert.match(gothic,/\.hydra-history-arch/);
+ assert.match(gothic,/\.order-public \.public-fit-card/);
+ assert.match(gothic,/\.order-public \.public-footer p/);
+ const baseTheme=read('src/imperial-theme.css');
+ assert.doesNotMatch(baseTheme,/content:'XIII'/);
+ assert.doesNotMatch(baseTheme,/\.order-public \.public-fit-card\{[^}]*clip-path:polygon/);
+});
