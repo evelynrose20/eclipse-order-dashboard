@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const publicSite=read('src/PublicSite.jsx');
+const chronicles=read('src/PublicChronicles.jsx');
+const gothic=read('src/hydra-public-home.css');
+const theme=read('src/imperial-theme.css');
+
+test('public identity is the secluded Doman household, never New Cassia or the Imperium',()=>{
+ assert.match(publicSite,/DOMA · THE MOUNTAIN SANCTUARY/);
+ assert.match(publicSite,/You need not share its bloodline/);
+ assert.doesNotMatch(publicSite,/New Cassia|Imperium Noctis|THE NATURE OF THE IMPERIUM/i);
+ assert.doesNotMatch(chronicles,/New Cassia|From Imperial Legacy|THE IMPERIUM'S CHRONICLE/i);
+ assert.match(chronicles,/LEGACY_PUBLIC_IDS/);
+});
+
+test('two founding branches and expandable household do not mutate server roles',()=>{
+ const names=publicSite.match(/\{name:'The (?:Veil|Thorn)'/g)||[];
+ assert.equal(names.length,2);
+ assert.match(publicSite,/PLAYER-FOUNDED/);
+ assert.match(publicSite,/const CLEARANCES=/);
+ for(let i=1;i<=10;i++)assert.match(publicSite,new RegExp("'"+String(i).padStart(3,'0')+"'"));
+ assert.match(publicSite,/const THRALL_PATH=/);
+ assert.match(publicSite,/informed OOC agreement/);
+});
+
+test('gothic home overrides industrial feature cards and estate silhouette',()=>{
+ assert.match(gothic,/\.order-public \.public-play-details article/);
+ assert.match(gothic,/\.order-public \.public-estate-card/);
+ assert.match(gothic,/clip-path:none/);
+ assert.match(gothic,/\.hydra-clearance-grid/);
+ assert.match(theme,/--imperial-heading:'Cormorant Garamond'/);
+ assert.match(theme,/\.eo-local\.app-shell \.panel/);
+});
