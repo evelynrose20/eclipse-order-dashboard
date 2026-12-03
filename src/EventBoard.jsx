@@ -21,10 +21,10 @@ const statusLabel=event=>{
  if(event.status==='draft')return 'Sign-ups open';
  if(event.status==='active')return 'In progress';
  if(event.status==='paused')return 'On hold';
- if(event.status==='finished')return 'Completed';
+ if(event.status==='completed')return 'Completed';
  return (event.status||'Scheduled').replaceAll('_',' ');
 };
-const statusClass=event=>event.status==='active'?'live':event.status==='finished'?'closed':'open';
+const statusClass=event=>event.status==='active'?'live':event.status==='completed'?'closed':'open';
 
 export default function EventBoard({userId,characters,onOpenProfile,onOpenConstruction,request,previewOnly=false,isStaff=false}){
  const [events,setEvents]=useState([]);

@@ -53,3 +53,4 @@ export const setAdultRPAccess=(...args)=>(useLocal?local:original).setAdultRPAcc
 
 export const listEventXpAwards=(...args)=>useLocal?local.listEventXpAwards(...args):Promise.reject(new Error('Event experience rewards require the Order member portal.'));
 export const awardEventXp=(...args)=>useLocal?local.awardEventXp(...args):Promise.reject(new Error('Event experience rewards require the Order member portal.'));
+export const previewEventXp=(...args)=>useLocal?local.previewEventXp(...args):Promise.reject(new Error('Event experience rewards require the Order member portal.'));

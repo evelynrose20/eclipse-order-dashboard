@@ -114,12 +114,20 @@ export async function encounterRoute(pool,req,path){
   }
   if(action==='state'){
    if(!['draft','active','paused','completed'].includes(b?.state))return err(400,'invalid_state');
+   if(e.status==='completed'||b.state==='completed')return err(409,'use_finish_action_to_complete_event');
+   const allowed={draft:[],active:['paused'],paused:['active']};
+   if(!allowed[e.status]?.includes(b.state))return err(409,'invalid_event_state_transition');
    await pool.execute('UPDATE order_encounters SET status=? WHERE id=?',[b.state,id]);
    return ok({status:'saved'});
   }
   if(action==='turn'){
    if(!['next','previous','reset','start','finish'].includes(b?.action))return err(400,'invalid_turn_action');
-   if(b.action==='finish'){await pool.execute('UPDATE order_encounters SET status="completed" WHERE id=?',[id]);return ok({status:'completed'});}
+   if(b.action==='finish'){
+    if(!['active','paused'].includes(e.status))return err(409,'start_event_before_finishing');
+    await pool.execute('UPDATE order_encounters SET status="completed" WHERE id=? AND status IN ("active","paused")',[id]);
+    return ok({status:'completed'});
+   }
+   if(e.status==='completed')return err(409,'event_already_completed');
    if(b.action==='start'){
     if(e.status!=='draft')return err(409,'already_started');
     const [existing]=await pool.execute('SELECT id FROM order_combatants WHERE encounter_id=? LIMIT 1',[id]);
