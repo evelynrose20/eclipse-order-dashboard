@@ -71,7 +71,7 @@ export async function runDailyPayroll(pool,now=new Date()){
   if(runs.length)return ok({status:'already_paid',cycle});
   // Lock treasury first; trade income and mission spending use the same serialization point.
   const before=await treasuryBalance(conn);
-  const [characters]=await conn.query('SELECT c.id,c.player_account_id,c.collar_bound FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status="approved" ORDER BY c.id');
+  const [characters]=await conn.query(`SELECT c.id,c.player_account_id,c.collar_bound FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status="approved" AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.sheet_json,'$.archived')),'false') NOT IN ('true','1') ORDER BY c.id`);
   const requested=characters.map(c=>({id:c.id,owner:c.player_account_id,payClass:c.collar_bound?'bound':'member',scheduled:c.collar_bound?Number(settings.bound_daily):Number(settings.member_daily)}));
   const requestedTotal=requested.reduce((n,p)=>n+p.scheduled,0);
   const allocations=distributePayroll(requested,before);
@@ -81,7 +81,7 @@ export async function runDailyPayroll(pool,now=new Date()){
    await conn.execute('INSERT INTO order_daily_payroll(cycle_date,character_id,owner_account_id,pay_class,scheduled_amount,paid_amount) VALUES(?,?,?,?,?,?)',[cycle,p.id,p.owner,p.payClass,p.scheduled,p.paid]);
    if(p.paid){
     const source=cycle+':'+p.id;
-    if(!await debitTreasury(conn,p.paid,'daily_pay',source,p.owner,p.id,'Order daily pay · '+cycle))return fail(409,'treasury_changed');
+    if(!await debitTreasury(conn,p.paid,'daily_pay',source,p.owner,p.id,'Household wages · '+cycle))return fail(409,'treasury_changed');
     await creditWallet(conn,p.id,p.paid,'daily_pay',source);
    }
   }
@@ -102,7 +102,25 @@ export async function treasuryRoute(pool,req,path){
    manage?pool.query('SELECT l.id,l.direction,l.category,l.amount,l.balance_after,l.note,l.created_at,c.character_name FROM order_treasury_ledger l LEFT JOIN characters c ON c.id=l.character_id ORDER BY l.id DESC LIMIT 70'):Promise.resolve([[]]),
    pool.execute('SELECT c.id,c.character_name,c.collar_bound,COALESCE(w.balance,0) AS wallet FROM characters c LEFT JOIN character_wallets w ON w.character_id=c.id WHERE c.player_account_id=? ORDER BY c.character_name',[actor.id])
   ]);
-  return ok({balance:Number(cash[0].balance),settings:settings[0],runs:manage?runs:[],ledger,characters,latest_run:runs[0]||null});
+  const [[headcount]]=await pool.query(`SELECT SUM(c.collar_bound=0) AS members,SUM(c.collar_bound<>0) AS thralls FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status='approved' AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.sheet_json,'$.archived')),'false') NOT IN ('true','1')`);
+  const [activity]=manage?await pool.query("SELECT DATE(created_at) AS day,direction,SUM(amount) AS total FROM order_treasury_ledger WHERE created_at>=UTC_DATE()-INTERVAL 29 DAY GROUP BY DATE(created_at),direction ORDER BY day"):[[]];
+  const [categories]=manage?await pool.query("SELECT category,direction,SUM(amount) AS total FROM order_treasury_ledger WHERE created_at>=UTC_DATE()-INTERVAL 29 DAY GROUP BY category,direction"):[[]];
+  const [[clock]]=await pool.query("SELECT DATE_FORMAT(UTC_DATE(),'%Y-%m-%d') AS today");
+  return ok({balance:Number(cash[0].balance),settings:settings[0],runs:manage?runs:[],ledger,characters,latest_run:runs[0]||null,manage,activity,categories,today:clock.today,headcount:{members:Number(headcount.members||0),thralls:Number(headcount.thralls||0)}});
+ }
+ if(path==='/treasury/ledger'&&req.method==='POST'){
+  if(!manage)return fail(403,'command_required');
+  const b=await read(req);if(!b||!['all','income','expense'].includes(b.direction)||!Number.isSafeInteger(b.page)||b.page<1||b.page>100000)return fail(400,'invalid_ledger_filter');
+  const filters=[],args=[];
+  if(b.direction!=='all'){filters.push('l.direction=?');args.push(b.direction)}
+  const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  if(b.from){if(!validDate(b.from))return fail(400,'invalid_date');filters.push('l.created_at>=?');args.push(b.from)}
+  if(b.to){if(!validDate(b.to)||b.from&&b.from>b.to)return fail(400,'invalid_date_range');filters.push('l.created_at<DATE_ADD(?,INTERVAL 1 DAY)');args.push(b.to)}
+  if(typeof b.search==='string'&&b.search.trim()){const term='%'+b.search.trim().slice(0,120)+'%';filters.push('(l.note LIKE ? OR l.category LIKE ? OR c.character_name LIKE ?)');args.push(term,term,term)}
+  const where=filters.length?' WHERE '+filters.join(' AND '):'',join=' FROM order_treasury_ledger l LEFT JOIN characters c ON c.id=l.character_id';
+  const [[count]]=await pool.execute('SELECT COUNT(*) AS n'+join+where,args);
+  const [rows]=await pool.execute('SELECT l.id,l.direction,l.category,l.amount,l.balance_after,l.note,l.created_at,c.character_name'+join+where+' ORDER BY l.id DESC LIMIT 40 OFFSET ?', [...args,(b.page-1)*40]);
+  return ok({rows,total:Number(count.n),page:b.page,pageSize:40});
  }
  const characterWallet=/^\/treasury\/characters\/([0-9a-f-]{36})$/.exec(path);
  if(characterWallet&&req.method==='GET'){
@@ -129,9 +147,10 @@ export async function treasuryRoute(pool,req,path){
  if(path==='/treasury/missions'&&req.method==='GET'){
   if(!manage)return fail(403,'command_required');
   const [events]=await pool.query('SELECT id,name,starts_at FROM order_encounters WHERE status="completed" ORDER BY updated_at DESC LIMIT 70');
-  const [people]=await pool.query('SELECT c.id,c.character_name,c.player_account_id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status="approved" ORDER BY c.character_name LIMIT 500');
+  const [people]=await pool.query(`SELECT c.id,c.character_name,c.player_account_id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status="approved" AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.sheet_json,'$.archived')),'false') NOT IN ('true','1') ORDER BY c.character_name LIMIT 500`);
   const [paid]=await pool.query('SELECT event_id,character_id,amount FROM order_mission_payments ORDER BY paid_at DESC LIMIT 500');
-  return ok({events,characters:people,paid});
+  const [attendance]=await pool.query("SELECT s.encounter_id AS event_id,s.character_id FROM order_event_signups s JOIN order_encounters e ON e.id=s.encounter_id WHERE s.status='approved' AND e.status='completed' UNION SELECT c.encounter_id AS event_id,c.character_id FROM order_combatants c JOIN order_encounters e ON e.id=c.encounter_id WHERE e.status='completed'");
+  return ok({events,characters:people,paid,attendance});
  }
  const mission=/^\/treasury\/missions\/([0-9a-f-]{36})\/pay\/([0-9a-f-]{36})$/.exec(path);
  if(mission&&req.method==='POST'){
@@ -141,7 +160,7 @@ export async function treasuryRoute(pool,req,path){
   return atomic(pool,async conn=>{
    const [events]=await conn.execute('SELECT id,status,name FROM order_encounters WHERE id=? FOR UPDATE',[eventId]);
    if(!events.length||events[0].status!=='completed')return fail(409,'event_must_be_completed');
-   const [characters]=await conn.execute('SELECT c.id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE c.id=? AND a.is_active=1 AND a.approval_status="approved" FOR UPDATE',[characterId]);
+   const [characters]=await conn.execute(`SELECT c.id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE c.id=? AND a.is_active=1 AND a.approval_status="approved" AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.sheet_json,'$.archived')),'false') NOT IN ('true','1') FOR UPDATE`,[characterId]);
    if(!characters.length)return fail(404,'character_not_eligible');
    const [attendance]=await conn.execute('SELECT 1 FROM order_event_signups WHERE encounter_id=? AND character_id=? AND status="approved" UNION SELECT 1 FROM order_combatants WHERE encounter_id=? AND character_id=? LIMIT 1',[eventId,characterId,eventId,characterId]);
    if(!attendance.length)return fail(403,'character_not_in_event');
