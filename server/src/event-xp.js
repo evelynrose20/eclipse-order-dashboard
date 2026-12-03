@@ -8,14 +8,14 @@ export async function eventXpRoute(pool,req,path){
  if(!pool)return err(503,'database_unavailable');
  const actor=await resolveSession(pool,req);
  if(!actor)return err(401,'not_authenticated');
- const route=/^\/events\/([a-f0-9-]{36})\/xp(?:\/([a-f0-9-]{36}))?$/.exec(path);
+ const route=/^\/events\/([a-f0-9-]{36})\/(xp|xp-preview)(?:\/([a-f0-9-]{36}))?$/.exec(path);
  if(!route)return err(404,'not_found');
- const [,eventId,characterId]=route;
+ const [,eventId,action,characterId]=route;
  if(!uuid(eventId)||(characterId&&!uuid(characterId)))return err(400,'invalid_identifier');
  const event=await getEvent(pool,eventId);
  if(!event)return err(404,'event_not_found');
  if(!gm(actor,event))return err(403,'director_required');
- if(!characterId&&req.method==='GET'){
+ if(action==='xp'&&!characterId&&req.method==='GET'){
   const [rows]=await pool.execute('SELECT character_id,amount,granted_at FROM order_event_xp_awards WHERE event_id=?',[eventId]);
   return ok({awards:rows});
  }
@@ -23,6 +23,22 @@ export async function eventXpRoute(pool,req,path){
  if(event.status!=='completed')return err(409,'finish_event_before_awarding_xp');
  const body=await read(req),amount=body?.amount;
  if(!Number.isSafeInteger(amount)||amount<1||amount>5000)return err(400,'invalid_experience_amount');
+ if(action==='xp-preview'){
+  const [rows]=await pool.execute('SELECT sheet_json FROM characters WHERE id=?',[characterId]);
+  if(!rows.length)return err(404,'character_not_found');
+  const [participation]=await pool.execute(
+   'SELECT 1 FROM order_event_signups WHERE encounter_id=? AND character_id=? AND status="approved" UNION SELECT 1 FROM order_combatants WHERE encounter_id=? AND character_id=? LIMIT 1',
+   [eventId,characterId,eventId,characterId]);
+  if(!participation.length)return err(403,'character_not_in_event');
+  const [prior]=await pool.execute('SELECT 1 FROM order_event_xp_awards WHERE event_id=? AND character_id=?',[eventId,characterId]);
+  if(prior.length)return err(409,'event_xp_already_awarded');
+  const old=unpack(rows[0].sheet_json);
+  if(old.progression_version!==1)return err(409,'legacy_character_requires_progression_setup');
+  const catalog=await loadClassCatalog(pool);
+  if(!catalog[old.class_id])return err(409,'class_unavailable');
+  const next=applyExperience(old,amount,catalog[old.class_id]);
+  return ok({amount,before:{level:old.level,experience:old.experience,max_hp:old.max_hp,hp:old.hp,armor_class:old.armor_class,proficiency_bonus:old.proficiency_bonus,ability_points:old.ability_points,max_spell_points:old.max_spell_points,class_features:old.class_features||[]},after:{level:next.level,experience:next.experience,max_hp:next.max_hp,hp:next.hp,armor_class:next.armor_class,proficiency_bonus:next.proficiency_bonus,ability_points:next.ability_points,max_spell_points:next.max_spell_points,class_features:next.class_features||[]}});
+ }
  const connection=await pool.getConnection();
  try{
   await connection.beginTransaction();
