@@ -11,6 +11,7 @@ import FCSettings from './FCSettings.jsx';
 import Factions from './Factions.jsx';
 import WorldAdministration from './WorldAdministration.jsx';
 import Workshop from './Workshop.jsx';
+import BloodProduction from './BloodProduction.jsx';
 import TradeWorkspace from './TradeWorkspace.jsx';
 import FreightLogistics from './FreightLogistics.jsx';
 import Treasury from './Treasury.jsx';
@@ -116,6 +117,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   ...(chamberAccess?[['chamber','Extraction Chamber','◇']]:[]),
   ...(broodAccess?[['breeding-pit','Breeding Pit','◇']]:[]),
   ['lineage-research','Bloodline Research','◇'],
+  ['blood-production','Blood Production','◇'],
   ['family','Family & Care','♡'],
   ['treasury','House Treasury','◈'],
   ['profile','My RP preferences','♡'],
@@ -208,6 +210,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='fronts'&&<Fronts request={request} characters={visibleCharacters} userId={profile.id} canManage={canManage(profile.role)||['gilded_talon','high_claw'].includes(profile.order_ranks?.golden_claws)} canApproveSite={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='freight'&&admin&&<FreightLogistics request={request} onNavigate={setTab} initialTab={freightInitialTab}/>}
     {tab==='trade'&&<TradeWorkspace request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
+    {tab==='blood-production'&&<BloodProduction request={request} readOnly={playerPreview}/>}
     {tab==='workshop'&&<Workshop request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='factions'&&<Factions request={request} canEdit={canManage(profile.role)} previewOnly={playerPreview}/>}
     {tab==='world'&&<WorldAdministration userId={profile.id} characters={visibleCharacters} request={request} readOnly={playerPreview} onNavigate={(target,subtab)=>{if(target==='freight'){setFreightInitialTab(subtab||'command');setTab('freight')}else setTab(target)}}/> }
