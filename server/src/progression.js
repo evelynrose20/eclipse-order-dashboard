@@ -4,6 +4,8 @@ export const ABILITIES=['str','dex','con','int','wis','cha'];
 export const SCORE_COST={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
 export const POINT_BUDGET=27;
 export const MAX_LEVEL=20;
+export const ABILITY_POINT_LEVELS=[4,8,12,16,19];
+export const abilityPointsEarned=(fromLevel,toLevel)=>ABILITY_POINT_LEVELS.filter(level=>level>fromLevel&&level<=toLevel).length*2;
 export const MAX_SKILL_PROFICIENCIES=3;
 export function skillProficiencyCount(skills){return skills&&typeof skills==='object'&&!Array.isArray(skills)?Object.values(skills).filter(value=>value===true).length:0;}
 export const CLASSES={
@@ -56,8 +58,7 @@ export function applyExperience(sheet,amount,definition){
  const experience=Math.max(0,Math.trunc(Number(sheet.experience)||0)+amount);
  const level=levelForXp(experience);
  const levelsGained=Math.max(0,level-prevLevel);
- const milestones=[4,8,12,16,19];
- const pointsGained=milestones.filter(n=>n>prevLevel&&n<=level).length*2;
+ const pointsGained=abilityPointsEarned(prevLevel,level);
  const maxHp=Math.max(1,Number(sheet.max_hp)||1)+levelsGained*Math.max(1,Math.floor((klass?.hit_die||8)/2)+1+abilityModifier(sheet.con));
  const pool=(casting,lvl)=>casting==='full'?2+2*lvl:casting==='half'?(lvl<2?0:1+Math.floor(lvl/2)):0;
  const oldLimit=Number.isInteger(sheet.max_spell_points)?sheet.max_spell_points:pool(klass?.casting,prevLevel);
