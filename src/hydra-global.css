@@ -106,3 +106,30 @@ html,body,#root{min-height:100%;background:var(--hydra-black);color:var(--hydra-
 :where(.eo-local,.app-shell) :is(.dossier-person h2,.wa-heading h2){
  font-family:var(--imperial-heading);
 }
+
+
+/* Dossier and world chrome: authoritative scoped treatments. Tactical map
+   symbols and faction/state colors are intentionally not recolored here. */
+.eo-local .dossier-root{--dossier-surface:#171012;--dossier-inset:#211417}
+.eo-local .dossier-hero{
+ background:radial-gradient(circle at 100% 0%,#671a29 0,transparent 45%),linear-gradient(125deg,#231317,#0d0a0b)!important;
+ border-color:#a52535!important;
+}
+.eo-local .dossier-frame,.eo-local .dossier-body{
+ background:#120e10!important;border-color:#63313a!important;
+}
+.eo-local .dossier-tabs{background:#0c0a0b!important;border-bottom-color:#63313a!important}
+.eo-local .dossier-tabs button.active{background:#3c1720!important;border-color:#c6a16a!important}
+.eo-local .dossier-chapter,.eo-local .dossier-integrated,.eo-local .dossier-chapter>.full-dnd{background:#120e10}
+.eo-local .dossier-field,.eo-local .dossier-story-card,.eo-local .dossier-stats>div,
+.eo-local .dossier-abilities>div,.eo-local .sheet-metadata>div,.eo-local .combat-stats>div,
+.eo-local .limited-grid>div,.eo-local .ability-card{
+ background:#211417!important;border-color:#63313a!important;
+}
+.eo-local .dossier-emblem{background:linear-gradient(135deg,#651b29,#271218)!important}
+.eo-local .dossier-root .panel{background:#171012!important;border-color:#63313a!important}
+.eo-local .dossier-root .full-banner{background:#28151b!important;border-color:#a52535!important}
+.eo-local .dossier-eyebrow{color:#c6a16a}
+.eo-local .wa-industry,.eo-local .wa-panel,.eo-local .wa-controls,.eo-local .wa-tabs{
+ --wa-metal:#151012;--wa-border:#63313a;
+}
