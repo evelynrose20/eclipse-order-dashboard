@@ -3,6 +3,8 @@ import {resolveSession} from './auth.js';
 import {createProgression,classArmor,abilityModifier,skillProficiencyCount,MAX_SKILL_PROFICIENCIES} from './progression.js';
 import {loadClassCatalog,schoolSlots} from './class-catalog.js';
 
+import {RETIRED_GENERIC_CLASSES,vampireStatus,vampireAction} from './vampire.js';
+
 const commands=new Set(['domina','high_command']);
 // Old catalog codes remain available to read historical assignments, but only
 // these five specimen grades may be assigned going forward.
@@ -30,7 +32,7 @@ function view(row,account){
   rank:row.collar_bound?(row.servitude_title||labels[row.bound_rank]||'Bound · Unranked'):'Unbound: Free',
   servitude_rank:row.collar_bound?(row.servitude_rank||null):null};
  const full=commands.has(account.account_role)||(account.account_role==='handler'&&row.handler_account_id===account.id)||!row.collar_bound;
- if(full){const {gil,...visible}=record;return {...visible,view_mode:'full'};}
+ if(full){const {gil,...visible}=record;return {...visible,vampire_status:vampireStatus(data),view_mode:'full'};}
  return {id:record.id,name:record.name,archived:record.archived,player:record.player||'',owner:record.owner||'',specialty:record.specialty||'',
   rank:record.rank,hp:record.hp,collar_bound:true,player_user_id:row.player_account_id,view_mode:'bound'};
 }
@@ -69,7 +71,9 @@ export async function characterRoute(pool,req,path){
   const rank=bound?ranks.get(data.rank)||'rank_i':null;
   const id=randomUUID();
   const catalog=await loadClassCatalog(pool);
-  const initial=createProgression(data,catalog[data.class_id]);
+  if(RETIRED_GENERIC_CLASSES.has(data.class_id)||!catalog[data.class_id])return err(400,'choose_active_job');
+  if(data.subclass_id!=null&&!['','vampire'].includes(data.subclass_id))return err(400,'invalid_subclass');
+  const initial=createProgression({...data,subclass_id:data.subclass_id==='vampire'?'vampire':'',blood_thirst:0,blood_thirst_at:new Date().toISOString()},catalog[data.class_id]);
   if(initial.error)return err(400,initial.error);
   const {gil:discardedGil,player_user_id:ignoredOwner,handler_user_id:ignoredHandler,...cleanInitial}=initial;
   const saved={...cleanInitial,id,name,collar_bound:bound,rank:bound?labels[rank]:'Unbound: Free'};
@@ -77,6 +81,34 @@ export async function characterRoute(pool,req,path){
    'INSERT INTO characters(id,character_name,player_account_id,handler_account_id,collar_bound,bound_rank,sheet_json) VALUES(?,?,?,?,?,?,?)',
    [id,name,owner,handler,bound?1:0,rank,JSON.stringify(saved)]);
   return {status:201,body:{id}};
+ }
+ const bloodAction=/^\/characters\/([a-f0-9-]{36})\/vampire$/.exec(path);
+ if(bloodAction&&req.method==='POST'){
+  const body=await payload(req),id=bloodAction[1],cn=await pool.getConnection();
+  try{
+   await cn.beginTransaction();
+   const [[row]]=await cn.execute('SELECT player_account_id,collar_bound,sheet_json FROM characters WHERE id=? FOR UPDATE',[id]);
+   if(!row){await cn.rollback();return err(404,'character_not_found')}
+   const owner=row.player_account_id===actor.id&&!row.collar_bound;
+   if(!owner&&!commands.has(actor.account_role)){await cn.rollback();return err(403,'forbidden')}
+   let sheet=typeof row.sheet_json==='string'?JSON.parse(row.sheet_json):row.sheet_json;
+   if(sheet.archived){await cn.rollback();return err(409,'character_archived')}
+   if(body?.action==='assign'){
+    if(!commands.has(actor.account_role)||body.subclass_id!=='vampire'){await cn.rollback();return err(403,'command_required')}
+    if(sheet.subclass_id!=='vampire')sheet={...sheet,subclass_id:'vampire',blood_thirst:0,blood_thirst_at:new Date().toISOString()};
+   }else{
+    if(!owner){await cn.rollback();return err(403,'character_owner_required')}
+    if(body?.confirm!==true){await cn.rollback();return err(400,'confirmation_required')}
+    const [ongoing]=await cn.execute('SELECT 1 FROM order_combatants c JOIN order_encounters e ON e.id=c.encounter_id WHERE c.character_id=? AND e.status IN ("active","paused") LIMIT 1',[id]);
+    if(ongoing.length){await cn.rollback();return err(409,'action_unavailable_during_active_encounter')}
+    const result=vampireAction(sheet,body.action);
+    if(result.error){await cn.rollback();return err(409,result.error)}
+    sheet=result.sheet;
+   }
+   await cn.execute('UPDATE characters SET sheet_json=? WHERE id=?',[JSON.stringify(sheet),id]);
+   await cn.execute('INSERT INTO audit_log(actor_account_id,action,entity_type,entity_id,details_json) VALUES(?,?,?,?,?)',[actor.id,'vampire_'+body.action,'character',id,JSON.stringify({thirst:vampireStatus(sheet)?.thirst})]);
+   await cn.commit();return {status:200,body:{vampire_status:vampireStatus(sheet)}};
+  }catch(e){await cn.rollback().catch(()=>{});throw e}finally{cn.release()}
  }
  const spellAction=/^\/characters\/([a-f0-9-]{36})\/(cast|rest)$/.exec(path);
  if(spellAction&&req.method==='POST'){
@@ -226,7 +258,7 @@ export async function characterRoute(pool,req,path){
   if(!body||typeof body!=='object'||Array.isArray(body))return err(400,'invalid_character');
   const old=typeof row.sheet_json==='string'?JSON.parse(row.sheet_json):row.sheet_json;
   // Never accept ownership, handler assignment, collar or bound-rank changes through normal sheet save.
-  const blocked=new Set(['id','player_user_id','handler_user_id','collar_bound','rank','view_mode','gil','hp','max_hp','armor_class','class_id','class_name']);
+  const blocked=new Set(['id','player_user_id','handler_user_id','collar_bound','rank','view_mode','gil','hp','max_hp','armor_class','class_id','class_name','subclass_id','blood_thirst','blood_thirst_at','vampire_status']);
   if(old.progression_version===1){
    for(const key of ['progression_version','class_features','ability_points','level','experience','class_id','class_name','proficiency_bonus','hit_dice','max_hp','gil','saving_throws','spell_points','max_spell_points'])blocked.add(key);
    // Levelled ability growth must be granted by server rules, not arbitrary sheet edits.
