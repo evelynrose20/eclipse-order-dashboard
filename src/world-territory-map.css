@@ -220,7 +220,7 @@
 .wtm-stage .wtm-pin[data-type="capital"] .wtm-pin-icon i.fa-solid{font-size:21px!important}
 .wtm-stage .wtm-pin.selected .wtm-pin-icon > i.fa-solid,.wtm-stage .wtm-pin.origin .wtm-pin-icon > i.fa-solid{color:#1b2530!important;text-shadow:none}
 .wtm-stage button.wtm-junction.selected,.app-shell.eo-local .wtm-stage button.wtm-junction.selected{border-color:#fff3cc!important;background:#aa7246!important;outline:2px solid #f7d99c!important;outline-offset:2px!important}
-.wtm-junction-editor{display:grid;gap:12px;padding:12px;margin:10px 0;background:#1b2a36;border:1px solid #bfa67b;color:#e5e9e7}
+.wtm-junction-editor{display:grid;gap:12px;padding:12px;margin:10px 0;background:#201217;border:1px solid #bfa67b;color:#e5e9e7}
 .wtm-junction-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .wtm-junction-fields label{display:grid;gap:5px;font-size:11px;font-weight:800}
 .wtm-junction-fields input,.wtm-junction-fields select{min-width:0;width:100%;padding:9px;background:#101e29;border:1px solid #6d7d88;color:#f6eee0}
@@ -388,8 +388,8 @@
 .wtm-crossing-editor .wtm-route-grid input,.wtm-crossing-editor .wtm-route-grid select{width:100%;min-width:0}
 .wtm-crossing-entry{display:flex;align-items:center;color:#f0d3a2;font-size:12px}
 .wtm-crossing-list{display:grid;gap:6px;margin-top:12px}
-.wtm-crossing-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:#192831;border:1px solid #40515b;padding:8px;font-size:12px}
-.wtm-crossing-row strong{color:#e7e9e7}
+.wtm-crossing-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:#192831;border:1px solid #63313a;padding:8px;font-size:12px}
+.wtm-crossing-row strong{color:#f0e7e1}
 .wtm-crossing-row span{flex:1;color:#aebbc1}
 .wtm-crossing-row select{min-width:120px}
 .wtm-crossing-row button{padding:5px 9px}
