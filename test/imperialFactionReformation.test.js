@@ -36,7 +36,7 @@ test('member portal exposes enterprises but retains existing API and record iden
 });
 
 test('world administration preserves distinct control and occupation and retired venue stays off routes',()=>{
- assert.match(world,/Control and occupation are tracked separately/);
+ assert.match(world,/Control and occupation remain separate/);
  assert.match(app,/if\(memberRoute\)return <LocalAccounts\/>/);
  assert.doesNotMatch(app,/return <VenueSite\/>/);
  assert.doesNotMatch(routes,/route: '\/venue/);
