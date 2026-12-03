@@ -29,11 +29,10 @@ const NAV=[
  ['questions','Questions']
 ];
 const ORDER_BRANCHES=[
- {name:'The Veil',short:'SECRETS · DIPLOMACY',symbol:'fa-eye',summary:'Intelligence, diplomacy, investigation, and the quiet influence of the house.',ranks:['Whisper','Envoy','Keeper of Secrets'],lead:'Keeper of Secrets'},
+ {name:'RNA',short:'RESEARCH & ALCHEMY',symbol:'fa-flask',summary:'The house’s research and alchemical work: studying the bloodline, preserving rare knowledge, and developing its remedies and rituals.',ranks:['Research Apprentice','Alchemist','Master Researcher'],lead:'Master Researcher'},
  {name:'The Thorn',short:'WARDENS · PROTECTION',symbol:'fa-shield-halved',summary:'Protecting the household, escorting its members, and safeguarding its hidden estate.',ranks:['Sentinel','Warden','Thornkeeper'],lead:'Thornkeeper'}
 ];
 const CLEARANCES=[['001','Guest'],['002','Initiate'],['003','Sworn'],['004','Retainer'],['005','Keeper'],['006','Warden'],['007','Castellan'],['008','Seneschal'],['009','Blood Regent'],['010','The Two Sovereigns']];
-const THRALL_PATH=[['I','The Taken'],['II','The Bound'],['III','The Attendant'],['IV','The Devoted'],['V','The Aspirant']];
 const ESTATE=[['WORLD','Dynamis'],['DATA CENTER','Seraph'],['RESIDENTIAL DISTRICT','The Goblet'],['WARD','5'],['PLOT','41']];
 const MODES=[
  {name:'Story',mark:'I',heading:'Hydra remembers.',body:'An arrangement made in one scene may change the next. Rivalries, debts, fragile trust, and personal loyalties build an ongoing shared story.'},
@@ -147,7 +146,7 @@ export default function PublicSite(){
       <article className="hydra-branch hydra-branch-open"><i className="fa-solid fa-feather-pointed" aria-hidden="true"/><span>PLAYER-FOUNDED</span><h3>A place for another branch</h3><p>Members may propose a new branch with its own purpose and leadership when space permits. No additional branch exists yet.</p></article></div>
      <div className="public-other-standing hydra-standing">
       <article><span className="public-branch-kicker">MEMBERSHIP</span><h3>Belonging without blood</h3><p>Ordinary members are welcome without becoming vampires or entering the bloodline. A character may serve the house and retain their own identity.</p></article>
-      <article><span className="public-branch-kicker">VAMPIRE THRALLS · FIVE STAGES</span><h3>The path of the Thrall</h3><p>Thralls are held in servitude within the fiction. Ascension is possible but rare: a difficult, painful journey of service, discipline, and proof of worth before the two Ladies of the bloodline. Ordinary members may voluntarily choose this same path if they seek induction into the family, giving up in-character freedom along the way.</p><ol>{THRALL_PATH.map(([grade,name])=><li key={grade}>{grade} · {name}</li>)}</ol></article>
+      <article><span className="public-branch-kicker">VAMPIRE THRALLS · ASCENSION</span><h3>The path of the Thrall</h3><p>Thralls serve the household in-character, often without freedom. Ascension into the bloodline is possible but rare, requiring a difficult, painful path of service and proof of worth before the two Ladies. Ordinary members may also choose to pursue that path, but membership alone never requires thrall status. The thrall ranks have not yet been named.</p></article>
      </div>
      <p className="public-footnote">Thrall status, bloodline induction, and character clearance are separate from OOC account permissions. Enslavement, painful transformation, and loss of freedom are fictional themes requiring informed OOC agreement, with boundaries and withdrawal always respected.</p>
     </div>
