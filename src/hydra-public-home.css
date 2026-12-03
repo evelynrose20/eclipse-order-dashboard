@@ -250,3 +250,12 @@
  .order-public .public-footer-upper>div:first-child{padding-left:15px}
 }
 @media(prefers-reduced-motion:reduce){.hydra-clearance-card{transition:none}.hydra-clearance-card:hover{transform:none}}
+
+
+/* Short household privileges belong beneath each clearance title. */
+.hydra-clearance-card{min-height:204px;justify-content:flex-start;gap:10px;padding:24px 16px 21px}
+.hydra-clearance-card h3{margin:3px 0 0}
+.hydra-clearance-card p{margin:2px auto 0;max-width:225px;font:400 12px/1.65 'IBM Plex Sans',Arial,sans-serif;color:#d2c0b9;text-wrap:pretty}
+.hydra-clearance-card.highest p{color:#ead2be}
+@media(max-width:900px){.hydra-clearance-card{min-height:185px}}
+@media(max-width:620px){.hydra-clearance-card{padding:20px 13px;min-height:200px}.hydra-clearance-card p{font-size:12px}}

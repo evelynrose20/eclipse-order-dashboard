@@ -79,3 +79,21 @@ test('legacy rank IDs remain stable while member pages use gothic titles',async(
  assert.match(workspace,/displayHydraRank\(r.title,r.code,r.track\)/);
  assert.doesNotMatch(publicSite,/Peregrinus|Civis/);
 });
+
+test('all ten household clearances describe meaningful privileges without claiming website authorization',()=>{
+ const rows=publicSite.match(/^ \['0\d\d','[^']+','[^']+'\][,]?$/gm)||[];
+ assert.equal(rows.length,10);
+ assert.match(publicSite,/May visit approved common rooms/);
+ assert.match(publicSite,/May attend introductions/);
+ assert.match(publicSite,/May attend household gatherings/);
+ assert.match(publicSite,/May move through shared household areas/);
+ assert.match(publicSite,/May oversee assigned rooms/);
+ assert.match(publicSite,/May guard the estate/);
+ assert.match(publicSite,/May supervise estate operations/);
+ assert.match(publicSite,/May coordinate branches/);
+ assert.match(publicSite,/authority is expressly delegated/);
+ assert.match(publicSite,/Hold final authority over the house/);
+ assert.match(publicSite,/CLEARANCES\.map\(\(\[code,title,privileges\]\)/);
+ assert.doesNotMatch(publicSite,/not their website permissions/);
+ assert.match(gothic,/\.hydra-clearance-card p/);
+});
