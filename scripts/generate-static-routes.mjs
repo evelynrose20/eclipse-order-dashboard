@@ -13,8 +13,8 @@ const basePath = '/eclipse-order-dashboard';
 const pages = [
   {
     route: '/',
-    title: 'Imperium Noctis | FFXIV Garlean Roleplay FC',
-    description: 'Discover Imperium Noctis, a Garlean-aligned Final Fantasy XIV roleplay free company. Explore New Cassia, our story, recruitment, and events.',
+    title: 'Hydra | FFXIV Vampire Family Roleplay',
+    description: 'Discover Hydra, a vampire-family Final Fantasy XIV roleplay community. Explore New Cassia, our story, recruitment, and events.',
   },
 ];
 
@@ -44,8 +44,8 @@ for (const page of pages) {
 }
 
 const privateHtml = render({
-  title: 'Imperium Noctis Member Portal',
-  description: 'Private member access for Imperium Noctis.',
+  title: 'Hydra Member Portal',
+  description: 'Private member access for Hydra.',
   canonical: '',
   indexable: false,
 });
@@ -54,8 +54,8 @@ for (const route of ['portal', 'app']) {
   await writeFile(new URL(`${route}/index.html`, dist), privateHtml);
 }
 await writeFile(new URL('404.html', dist), render({
-  title: 'Page Not Found | Imperium Noctis',
-  description: 'The requested Imperium Noctis page could not be found.',
+  title: 'Page Not Found | Hydra',
+  description: 'The requested Hydra page could not be found.',
   canonical: '',
   indexable: false,
 }));

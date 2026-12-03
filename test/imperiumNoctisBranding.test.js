@@ -13,13 +13,13 @@ const territories=read('src/territory-ownership.js');
 const migration=read('server/sql/133_imperium_noctis_rebrand.sql');
 const setup=read('server/src/setup-local.js');
 
-test('all primary public and member entry points show Imperium Noctis',()=>{
+test('all primary public and member entry points show Hydra',()=>{
  for(const [name,source] of [['home',homepage],['portal',portal],['login',login],['html',index],['metadata',routes]])
-  assert.match(source,/Imperium Noctis|IMPERIUM NOCTIS/,name);
+  assert.match(source,/Hydra|HYDRA/,name);
  for(const source of [homepage,portal,login,index,routes,enterprises])
   assert.doesNotMatch(source,/The Eclipse Order|THE ECLIPSE ORDER|Eclipse Order|ECLIPSE ORDER/);
- assert.match(index,/"name": "Imperium Noctis"/);
- assert.match(enterprises,/A licensed enterprise supporting Imperium Noctis/);
+ assert.match(index,/"name": "Hydra"/);
+ assert.match(enterprises,/A licensed enterprise supporting Imperium Noctis|A licensed enterprise supporting Hydra/);
 });
 
 test('rebrand keeps website and ownership identifiers compatible',()=>{

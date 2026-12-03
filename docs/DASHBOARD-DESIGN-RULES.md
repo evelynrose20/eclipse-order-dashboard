@@ -1,16 +1,16 @@
-# Imperium Noctis Dashboard — Mandatory UI/UX Design Rules
+# Hydra Dashboard — Mandatory UI/UX Design Rules
 
 **Status:** Required for all future frontend work  
 **Applies to:** The authenticated Imperium Noctis dashboard, including World Administration, Industry & Projects, maps, diplomacy, settlement management, military systems, economy, crafting, and staff tools.  
 **Reference implementation:** `src/imperial-theme.css`, `src/world-administration.css`, `src/world-industry.css`, `src/portal-controls.css`, `src/order-navigation.css`.  
 **Anti-reference:** The original `src/military-installations.css` purple-panel treatment is **not** a visual precedent.  
-**Design direction:** An immersive **Garlean / New Cassia imperial command interface** that is polished, readable, responsive, consistent, and feels like a strategy game instead of an administrative form.
+**Design direction:** An immersive **Hydra vampire-family gothic command interface** that is polished, readable, responsive, consistent, and feels like a strategy game instead of an administrative form.
 
 > **Primary rule:** New functionality must look native to the EXISTING dashboard. Match the surrounding section before designing any new components. No independent visual rebrands.
 
 ## 1. What the site should feel like
 
-- A coherent dark **iron, steel, military-blue/charcoal** command console, with restrained **scarlet**, **brass**, and pale neutral accents; use existing design tokens and local styles.
+- A coherent dark **oxblood, blackened plum, charcoal and aged parchment** family command interface, with restrained **crimson**, **antique gold**, and pale neutral accents; use existing design tokens and local styles.
 - A game-like strategy / grand-strategy control room, informed by Hearts of Iron IV-style management density, **not** a generic SaaS analytics dashboard, mobile app, or purple fantasy RPG.
 - Elegant but functional: data-rich, purposeful, grounded in the existing map and simulation. Show real states, inventories, ownership, capabilities, production, and consequences.
 - Real UI text for Order personnel or players. No developer notes, schema names, migration messages, architectural explanations, “fictional” disclaimers, or implementation commentary visible on gameplay screens.
@@ -18,22 +18,22 @@
 
 ## 2. Colors and themes — mandatory
 
-Use the existing imperial and World Administration theme, not new arbitrary palettes. Existing values to follow:
+Use the shared Hydra theme in `src/imperial-theme.css` (historical filename retained for compatibility), not new arbitrary palettes. Hydra values to follow:
 
 | Purpose | Existing reference |
 |---|---|
-| Main page / application background | `#131b23`, `#141e29`, `#11161c` |
-| World Administration panel background | `#1a2530`, `#182733`, `#1b2a36` |
-| Input / inset surfaces | `#202a33`, `#101f2a` |
-| Borders / dividers | `#40515b`, `#405462`, `#435565` |
-| Primary text | `#e7e9e7`, `#e7e4df` |
-| Muted labels | `#a1b0b9`, `#acbdc9` |
-| Brass / gold emphasis | `#cca673`, `#debf8c`, `#f1dabc` |
-| Imperial scarlet / danger | `#a8313d`, `#963f49`, `#bd545c` |
+| Main page / application background | `#100b10`, `#140e13`, `#09070b` |
+| World Administration panel background | `#211820`, `#281c25`, `#180f17` |
+| Input / inset surfaces | `#180f17`, `#281c25` |
+| Borders / dividers | `#513742`, `#60414c`, `#644452` |
+| Primary text | `#f0e5dc`, `#d5c9c9` |
+| Muted labels | `#b6a4ad`, `#b9a8ad` |
+| Brass / gold emphasis | `#c6a37a`, `#dfc4a5`, `#f0e5dc` |
+| Imperial scarlet / danger | `#9f263f`, `#a3324c`, `#d75c70` |
 | Operational / success state | existing muted green (`#a9dfc3`) |
 
 Rules:
-1. **No purple or violet page/panel palette** for new work. The purple Military Installations panel was a visual regression.
+1. **No neon purple or violet page/panel palette** for new work; subdued oxblood/plum is part of Hydra's approved theme. The purple Military Installations panel was a visual regression.
 2. Keep sidebar, page headings, tabs, panels, forms, badges, overlays, and buttons within one coherent visual system.
 3. Accent colors have meaning: brass for active/selected/important; scarlet for critical/danger/destructive actions; green for functioning/ready; amber for damaged/rebuilding; muted gray for unavailable.
 4. Avoid neon colors, candy gradients, bright card fills, glassmorphism, giant shadows, glow-heavy effects, and decorative noise.
@@ -43,7 +43,7 @@ Rules:
 ## 3. Shape, typography, and scale
 
 - Use **compact military-console geometry**: square or slightly softened corners, typically **2–6 px** in the existing authenticated UI. Do not introduce unrelated 13–16 px rounded cards, pill-heavy designs, or oversized curved banners.
-- Use the existing font stack: `--imperial-heading` (Barlow Condensed), `--imperial-display` (Rajdhani), and `--imperial-ui` (IBM Plex Sans). Inherit from the current section where possible.
+- Use the shared font stack: `--imperial-heading` (Cormorant Garamond), `--imperial-display` (Cinzel), and `--imperial-ui` (IBM Plex Sans). Historical variable names are kept for compatibility. Inherit from the current section where possible.
 - Hierarchy: major section heading ~22–28 px; panel heading ~15–20 px; normal UI text ~12–14 px; labels and supporting metadata ~10–12 px. Preserve readability and responsive scaling, rather than forcing fixed sizes everywhere.
 - Uppercase + tracked labels are for small military section headings or status metadata, **not every sentence**.
 - Buttons, tabs, inputs, tables and selectors should have consistent height, padding, border weight, hover, focus and disabled states.
@@ -95,7 +95,7 @@ Rules:
 
 ## 8. What was wrong with the Military Installations screenshot (2026-11-09)
 
-The new panel visually diverged from the parent Industry & Projects page:
+The panel visually diverged from the parent Industry & Projects page at the time:
 
 - A **purple/lavender-black theme** replaced the surrounding steel-blue/charcoal imperial palette.
 - Very rounded 13–16 px card corners conflicted with the existing 2–6 px geometry.

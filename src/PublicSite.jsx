@@ -8,7 +8,7 @@ import {SERVITUDE_RANKS} from './servitudeRanks.js';
 
 const DISCORD_INVITE='https://discord.gg/ksqTw4SHYn';
 const FC_ACTIVITIES=[
- {icon:'fa-flag',title:'War campaigns',subtitle:'Campaigns with lasting stakes',description:'Take part in unfolding military campaigns, territorial struggles, and the decisions that shape the Imperium’s future.'},
+ {icon:'fa-flag',title:'War campaigns',subtitle:'Campaigns with lasting stakes',description:'Take part in unfolding military campaigns, territorial struggles, and the decisions that shape the Hydra’s future.'},
  {icon:'fa-chess-knight',title:'Political intrigue',subtitle:'Influence is its own battlefield',description:'Navigate negotiations, rival factions, shifting alliances, and schemes whose consequences reach beyond a single event.'},
  {icon:'fa-shield-halved',title:'Combat events',subtitle:'Fight for what matters',description:'Enter story-driven confrontations, tactical encounters, and dangerous missions where the outcome is not guaranteed.'},
  {icon:'fa-users',title:'Character gatherings',subtitle:'The stories between missions',description:'Share quieter moments, build relationships, and develop personal stories through informal member-led roleplay.'}
@@ -16,7 +16,7 @@ const FC_ACTIVITIES=[
 const RECRUITMENT_LABELS={open:'RECRUITMENT OPEN',limited:'LIMITED RECRUITMENT',closed:'RECRUITMENT CLOSED'};
 const RECRUITMENT_API=(import.meta.env.VITE_ECLIPSE_API_URL||'').replace(/\/+$/,'');
 const NAV=[
- ['about','Imperium Noctis'],
+ ['about','Hydra'],
  ['history','Our History'],
  ['chronicles','Chronicles'],
 
@@ -36,8 +36,8 @@ const ORDER_BRANCHES=[
 ];
 const ESTATE=[['WORLD','Dynamis'],['DATA CENTER','Seraph'],['RESIDENTIAL DISTRICT','The Goblet'],['WARD','5'],['PLOT','41']];
 const MODES=[
- {name:'Story',mark:'I',heading:'Imperium Noctis remembers.',body:'An arrangement made in one scene may change the next. Rivalries, debts, fragile trust, and personal loyalties build an ongoing shared story.'},
- {name:'Events',mark:'II',heading:'Every assignment has stakes.',body:'Posted events can carry a difficulty rating, an impact rating, and a sequence of chapters. FC MSQ marks the stories that advance the Imperium’s central narrative.'},
+ {name:'Story',mark:'I',heading:'Hydra remembers.',body:'An arrangement made in one scene may change the next. Rivalries, debts, fragile trust, and personal loyalties build an ongoing shared story.'},
+ {name:'Events',mark:'II',heading:'Every assignment has stakes.',body:'Posted events can carry a difficulty rating, an impact rating, and a sequence of chapters. FC MSQ marks the stories that advance the Hydra’s central narrative.'},
  {name:'Combat',mark:'III',heading:'A tabletop beneath the tale.',body:'The companion portal brings together level-based jobs, character sheets, dice checks, initiative, and tactical encounters. DMs can direct enemies and allied NPCs.'}
 ];
 function Mark({className=''}){return <span className={'public-mark '+className} aria-hidden="true"><OrderEmblem className="public-mark-emblem"/></span>}
@@ -84,7 +84,7 @@ export default function PublicSite(){
   return()=>{active=false;controller.abort();document.removeEventListener('visibilitychange',onVisible)};
  },[]);
  useEffect(()=>{
-  document.title='Imperium Noctis — A Final Fantasy XIV Roleplay Free Company';
+  document.title='Hydra — A Final Fantasy XIV Roleplay Free Company';
   const handleEscape=e=>{if(e.key==='Escape'){setLetterOpen(false);setMenuOpen(false)}};
   window.addEventListener('keydown',handleEscape);
   return()=>window.removeEventListener('keydown',handleEscape);
@@ -95,7 +95,7 @@ export default function PublicSite(){
  return <div className="order-public">
   <a href="#content" className="public-skip">Skip to content</a>
   <header className="public-header">
-   <a href="#home" className="public-brand" aria-label="Imperium Noctis home" onClick={closeMenu}><Mark/><span><strong>IMPERIUM NOCTIS</strong><small>NEW CASSIA · ILSABARD</small></span></a>
+   <a href="#home" className="public-brand" aria-label="Hydra home" onClick={closeMenu}><Mark/><span><strong>HYDRA</strong><small>NEW CASSIA · ILSABARD</small></span></a>
    <nav aria-label="Public site" className={'public-nav '+(menuOpen?'open':'')}>{NAV.map(([id,title])=><a key={id} href={'#'+id} onClick={closeMenu}>{title}</a>)}<a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>Join Discord</a><a className="public-mobile-portal" href="?portal">Member sign-in</a></nav>
    <div className="public-header-actions"><a className={'public-recruitment-link public-recruitment-'+(recruitment||'unknown')} href="#membership"><span className="public-status-dot" aria-hidden="true"/> {recruitmentLabel}</a><a className="public-header-discord" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-discord" aria-hidden="true"/> Join Discord</a><a className="public-portal-link" href="?portal">Member sign-in</a>{applicationsAccepted&&<a className="public-top-cta" href="?portal">Request membership <span aria-hidden="true">↗</span></a>}</div>
    <button className="public-menu-toggle" type="button" onClick={()=>setMenuOpen(x=>!x)} aria-expanded={menuOpen} aria-label={menuOpen?'Close navigation':'Open navigation'}>{menuOpen?'✕':'☰'}</button>
@@ -104,23 +104,23 @@ export default function PublicSite(){
    <section className="public-hero" id="home">
     <div className="public-hero-geometry" aria-hidden="true">
      <div className="imperial-architecture"><span className="imperial-structure imperial-structure-left"/><span className="imperial-structure imperial-structure-center"/><span className="imperial-structure imperial-structure-right"/><span className="imperial-crown"/><span className="imperial-spire"/><span className="imperial-gate"/><span className="imperial-citadel-crest"><i className="fa-solid fa-chess-rook"/></span><span className="imperial-cityline"/></div>
-     <span className="imperial-vertical-copy">ILSABARD · NEW CASSIA · IMPERIUM NOCTIS</span>
+     <span className="imperial-vertical-copy">ILSABARD · NEW CASSIA · HYDRA</span>
     </div>
     <div className="public-hero-content">
-     <span className="public-kicker"><span className="public-kicker-line"/> NEW CASSIA · ILSABARD <span className="imperial-kicker-number">01 / THE IMPERIUM</span></span>
-     <h1>AN EMPIRE<br/><span className="imperial-headline-line">BUILDING AN <em>EMPIRE.</em></span></h1>
-     <p className="public-hero-subtitle">From the ashes of Garlemald, Imperium Noctis rises with ambitions of its own. Under Imperatrix Rosa, this imperial villain faction pursues territory, political authority, magitek strength, and an empire in New Cassia.</p>
-     <div className="public-hero-cta"><a href="#about" className="public-button-primary">Discover the Imperium <span aria-hidden="true">↗</span></a><a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" className="public-button-ghost"><i className="fa-brands fa-discord" aria-hidden="true"/> Join our Discord <span aria-hidden="true">↗</span></a><button type="button" className="public-button-ghost" onClick={()=>setLetterOpen(true)}>Read the invitation <span aria-hidden="true">◇</span></button></div>
+     <span className="public-kicker"><span className="public-kicker-line"/> NEW CASSIA · ILSABARD <span className="imperial-kicker-number">01 / THE FAMILY</span></span>
+     <h1>ONE BLOODLINE<br/><span className="imperial-headline-line">MANY <em>HEADS.</em></span></h1>
+     <p className="public-hero-subtitle">A family bound by blood, loyalty, and ambition. Hydra moves through the shadows of Eorzea as both a vampire lineage and an organization whose influence reaches far beyond its ancestral halls.</p>
+     <div className="public-hero-cta"><a href="#about" className="public-button-primary">Discover Hydra <span aria-hidden="true">↗</span></a><a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" className="public-button-ghost"><i className="fa-brands fa-discord" aria-hidden="true"/> Join our Discord <span aria-hidden="true">↗</span></a><button type="button" className="public-button-ghost" onClick={()=>setLetterOpen(true)}>Read the invitation <span aria-hidden="true">◇</span></button></div>
      <div className="public-hero-bad-end"><span aria-hidden="true">◆</span> BAD END FC / 18+ / CONSEQUENCE-DRIVEN ROLEPLAY</div>
-     <div className="public-hero-notes"><span>01 · IMPERIAL REMNANTS</span><span>02 · IMPERIAL ASCENDANCY</span><span>03 · NEW CASSIA</span></div>
+     <div className="public-hero-notes"><span>01 · THE BLOODLINE</span><span>02 · THE INNER CIRCLE</span><span>03 · NEW CASSIA</span></div>
      <div className="public-hero-location"><span>THE GOBLET · WARD 5 · PLOT 41</span><a href="#membership" className={'public-recruitment-'+(recruitment||'unknown')}><span className="public-status-dot" aria-hidden="true"/> {recruitmentLabel}</a></div>
     </div>
     <div className="public-scroll-cue" aria-hidden="true"><span>ENTER THE DOSSIER</span><i/></div>
    </section>
    <section className="public-section public-introduction" id="about">
     <div className="public-section-inner">
-     <SectionTag number="01">IMPERIUM NOCTIS</SectionTag>
-     <div className="public-intro-grid"><div><h2>NO BANNERS.<br/><em>NO SAVIORS.</em></h2></div><div className="public-intro-copy"><p className="public-lead">Imperium Noctis is a Garlean-influenced imperial villain faction within Final Fantasy XIV. Beneath the Imperatrix, its members pursue unity, authority, and power—even when their ambitions put them at odds with the realm.</p><p>Our roleplay is character-driven and continuous. Imperium Noctis is a setting for intrigue, alliances, personal conflicts, dangerous expeditions, and the small moments that make a family out of people who never expected to belong anywhere.</p><a className="public-text-link" href="#roleplay">How our stories work <span aria-hidden="true">↗</span></a></div></div>
+     <SectionTag number="01">HYDRA</SectionTag>
+     <div className="public-intro-grid"><div><h2>BLOOD BINDS.<br/><em>LOYALTY ENDURES.</em></h2></div><div className="public-intro-copy"><p className="public-lead">Hydra is both a vampire family and a powerful organization within Final Fantasy XIV roleplay. Blood ties, chosen loyalties, and carefully guarded secrets shape the house and everyone drawn into its orbit.</p><p>Our roleplay is character-driven and continuous. Hydra is a setting for intrigue, alliances, personal conflicts, dangerous expeditions, and the small moments that make a family out of people who never expected to belong anywhere.</p><a className="public-text-link" href="#roleplay">How our stories work <span aria-hidden="true">↗</span></a></div></div>
      <div className="public-principles">
       <article><span>Ⅰ</span><h3>Consequences matter</h3><p>The decisions characters make leave an impression on the people and stories around them.</p></article>
       <article><span>Ⅱ</span><h3>Every role has weight</h3><p>Not everyone commands an army. Intelligence, diplomacy, artistry, and quiet loyalty all have their place.</p></article>
@@ -132,7 +132,7 @@ export default function PublicSite(){
     <div className="public-section-inner">
      <SectionTag number="02">A HISTORY WRITTEN IN SHADOW</SectionTag>
      <div className="public-history-grid"><div className="public-history-art" aria-hidden="true"><div className="public-history-seal"><Mark/><span>THE ECLIPSE<br/>ENDURES</span></div><span className="public-art-caption">THE SERPENT · THE ECLIPSE · THE OATH</span></div>
-      <div><h2>AN ORDER<br/><em>BUILT IN SHADOW.</em></h2><p className="public-lead">Imperium Noctis draws on Garlean imperial traditions, military discipline, and the determination to establish its own authority in northern Ilsabard. Its loyalty to the Imperatrix and its ambitions for New Cassia define the faction.</p><p>Imperium Noctis’s Legions, Garlean Shadows, and Officium Aerarii serve its imperial ambitions through military command, intelligence, diplomacy, commerce, and reconstruction. Its present organization is centered on the rebuilding of New Cassia.</p><p>The Final Days shattered much of the Imperium’s strength and forced it into dormancy. Its rebirth in New Cassia begins an independent imperial project of reconstruction, military expansion, diplomacy, and contested rule.</p><div className="public-history-quote">GARLEAN LEGACY / NEW CASSIA / IMPERIAL REBIRTH</div></div>
+      <div><h2>A FAMILY<br/><em>IN THE SHADOWS.</em></h2><p className="public-lead">Hydra's strength rests in its family, its enduring bonds, and the influence its members wield beyond the household. Behind every public alliance lies a private history.</p><p>Its organization brings together distinct branches for intelligence, defense, diplomacy, and the affairs of the house. Each serves the family while pursuing its own ambitions.</p><p>Its stories span old debts, inherited rivalries, dangerous bargains, and the consequences of belonging to a family that does not easily release its own.</p><div className="public-history-quote">BLOODLINE / LOYALTY / LEGACY</div></div>
      </div>
     </div>
    </section>
@@ -141,9 +141,9 @@ export default function PublicSite(){
     <div className="public-section-inner">
      <SectionTag number="04">THE IMPERIAL BRANCHES</SectionTag>
      <div className="public-section-heading"><div><h2>Many paths.<br/><em>One eclipse.</em></h2></div><p>A unified chain of command governs four specialist branches. Membership standing and Specimen Classification are separate from operational authority.</p></div>
-     <div className="imperial-coc" role="group" aria-label="Imperium Noctis chain of command">
+     <div className="imperial-coc" role="group" aria-label="Hydra chain of command">
       <div className="imperial-coc-chain">
-       <article className="imperial-coc-node imperial-coc-sovereign"><span className="imperial-coc-eyebrow"><i className="fa-solid fa-crown" aria-hidden="true"/> SUPREME COMMAND</span><h3>Imperatrix</h3><p>Rosa · Sovereign and final authority over Imperium Noctis.</p></article>
+       <article className="imperial-coc-node imperial-coc-sovereign"><span className="imperial-coc-eyebrow"><i className="fa-solid fa-crown" aria-hidden="true"/> SUPREME COMMAND</span><h3>Imperatrix</h3><p>Rosa · Sovereign and final authority over Hydra.</p></article>
        <article className="imperial-coc-node imperial-coc-deputy"><span className="imperial-coc-eyebrow">EXECUTIVE COMMAND</span><h3>Consul</h3><p>Principal deputy; coordinates imperial administration and branch command.</p></article>
        <article className="imperial-coc-node imperial-coc-council"><span className="imperial-coc-eyebrow">IMPERIAL SENATE</span><h3>Senatus Imperialis</h3><p>The imperial governing chamber advises on policy, operations, appointments, and resources under the Imperatrix.</p></article>
       </div>
@@ -158,8 +158,8 @@ export default function PublicSite(){
      </div>
      <div className="public-branch-intro"><h3>Imperial appointments</h3><p>Authority flows from the Imperatrix through imperial command to the four operational branches. Each branch maintains its own specialty and promotion track.</p></div>
      <div className="public-other-standing">
-      <article><span className="public-branch-kicker">MEMBERSHIP</span><h3>Peregrinus <em>→</em> Civis</h3><p>Imperium Noctis's membership standing is distinct from a character's branch duties.</p></article>
-      <article><span className="public-branch-kicker">IMPERIAL RESEARCH REGISTRY</span><h3>Aan · Specimen Registry</h3><p>In Garlean usage, <strong>aan</strong> denotes the lowest subject status and is not exclusively a word for slave. Within Imperium Noctis, an Aan may also be registered under one of five specimen research grades. These designations are managed separately from military rank, citizenship, and OOC consent. A higher grade indicates research priority, not required physical alteration.</p><ol>{SERVITUDE_RANKS.map(name=><li key={name}>{name}</li>)}</ol></article>
+      <article><span className="public-branch-kicker">MEMBERSHIP</span><h3>Peregrinus <em>→</em> Civis</h3><p>Hydra's membership standing is distinct from a character's branch duties.</p></article>
+      <article><span className="public-branch-kicker">IMPERIAL RESEARCH REGISTRY</span><h3>Aan · Specimen Registry</h3><p>In Garlean usage, <strong>aan</strong> denotes the lowest subject status and is not exclusively a word for slave. Within Hydra, an Aan may also be registered under one of five specimen research grades. These designations are managed separately from military rank, citizenship, and OOC consent. A higher grade indicates research priority, not required physical alteration.</p><ol>{SERVITUDE_RANKS.map(name=><li key={name}>{name}</li>)}</ol></article>
      </div>
      <p className="public-footnote">In-character command, citizenship, specimen classification, and out-of-character account permissions are separate.</p>
     </div>
@@ -174,7 +174,7 @@ export default function PublicSite(){
      </div>
      <div className="public-play-details">
       <article><span>01</span><h3>Character dossiers</h3><p>Keep your character’s identity, class, abilities, and progress in one place.</p></article>
-      <article><span>02</span><h3>Event chapters</h3><p>Join story events, including FC MSQ arcs that move the Imperium’s main narrative forward.</p></article>
+      <article><span>02</span><h3>Event chapters</h3><p>Join story events, including FC MSQ arcs that move the Hydra’s main narrative forward.</p></article>
       <article><span>03</span><h3>Dice & encounters</h3><p>Settle uncertain outcomes with custom dice rules, initiative, and a tactical battle map.</p></article>
      </div>
     </div>
@@ -182,16 +182,16 @@ export default function PublicSite(){
    <section className="public-section public-activities" id="activities" aria-labelledby="public-activities-heading">
     <div className="public-section-inner">
      <SectionTag number="05 / FIELD OPERATIONS">LIFE WITHIN THE IMPERIUM</SectionTag>
-     <div className="public-section-heading"><div><h2 id="public-activities-heading">More than a title.<br/><em>A world to take part in.</em></h2></div><p>From campaigns in the field to quiet deals behind closed doors, Imperium Noctis events give members different ways to shape our shared story.</p></div>
+     <div className="public-section-heading"><div><h2 id="public-activities-heading">More than a title.<br/><em>A world to take part in.</em></h2></div><p>From campaigns in the field to quiet deals behind closed doors, Hydra events give members different ways to shape our shared story.</p></div>
      <div className="public-activities-grid">{FC_ACTIVITIES.map(activity=><article className="public-activity-card" key={activity.title}><div className="public-activity-top"><span className="public-activity-symbol" aria-hidden="true"><i className={'fa-solid '+activity.icon}/></span><span className="public-activity-category">FC EVENTS</span></div><h3>{activity.title}</h3><strong>{activity.subtitle}</strong><p>{activity.description}</p></article>)}</div>
-     <div className="public-activities-after"><div><h3>Your character matters beyond events.</h3><p>Character-led roleplay, expeditions, intrigue, trade, crafting, and the Imperium’s ongoing story connect what happens between major events. Not every member needs to be a fighter to have a place here.</p><small>Event dates and participation details are shared through our community channels; no fixed schedule is promised here.</small></div><a className="public-button-primary" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-discord" aria-hidden="true"/> Join our community <span aria-hidden="true">↗</span></a></div>
+     <div className="public-activities-after"><div><h3>Your character matters beyond events.</h3><p>Character-led roleplay, expeditions, intrigue, trade, crafting, and the Hydra’s ongoing story connect what happens between major events. Not every member needs to be a fighter to have a place here.</p><small>Event dates and participation details are shared through our community channels; no fixed schedule is promised here.</small></div><a className="public-button-primary" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-discord" aria-hidden="true"/> Join our community <span aria-hidden="true">↗</span></a></div>
     </div>
    </section>
    <section className="public-section public-bad-end" id="bad-end">
     <div className="public-section-inner">
      <SectionTag number="06">THE NATURE OF THE IMPERIUM</SectionTag>
      <div className="public-bad-end-layout">
-      <div><div className="public-bad-end-label"><span aria-hidden="true">✦</span> ADULT ROLEPLAY · BAD END FC</div><h2>Not every story<br/><em>ends in freedom.</em></h2><p className="public-lead">Imperium Noctis is a Bad End-focused Free Company. This is a core part of our storytelling, not a hidden twist.</p></div>
+      <div><div className="public-bad-end-label"><span aria-hidden="true">✦</span> ADULT ROLEPLAY · BAD END FC</div><h2>Not every story<br/><em>ends in freedom.</em></h2><p className="public-lead">Hydra is a Bad End-focused Free Company. This is a core part of our storytelling, not a hidden twist.</p></div>
       <div className="public-bad-end-explanation">
        <h3>What a Bad End means here</h3>
        <p>Characters can lose power, freedom, status, and even their lives. Captivity, servitude, coercion, betrayal, and permanent consequences can be part of the in-character world. Being defeated may shape a character’s future rather than return them to the way things were.</p>
@@ -206,20 +206,20 @@ export default function PublicSite(){
    <section className="public-section public-conduct" id="conduct">
     <div className="public-section-inner">
      <SectionTag number="07">BEYOND THE MASK</SectionTag>
-     <div className="public-conduct-grid"><div><h2>Dark stories.<br/><em>Clear boundaries.</em></h2></div><div><p className="public-lead">Imperium Noctis can be ruthless in-character. Our community should never be.</p><p>Character conflict is not player conflict. We expect members to respect consent, keep in-character and out-of-character matters separate, and collaborate before imposing lasting consequences on another person’s character.</p><p>The strongest stories are possible when everyone involved knows where their boundaries lie.</p><div className="public-conduct-principles"><span>CONSENT</span><span>RESPECT</span><span>COMMUNICATION</span></div></div></div>
+     <div className="public-conduct-grid"><div><h2>Dark stories.<br/><em>Clear boundaries.</em></h2></div><div><p className="public-lead">Hydra can be ruthless in-character. Our community should never be.</p><p>Character conflict is not player conflict. We expect members to respect consent, keep in-character and out-of-character matters separate, and collaborate before imposing lasting consequences on another person’s character.</p><p>The strongest stories are possible when everyone involved knows where their boundaries lie.</p><div className="public-conduct-principles"><span>CONSENT</span><span>RESPECT</span><span>COMMUNICATION</span></div></div></div>
     </div>
    </section>
    <section className="public-section public-visit" id="visit">
     <div className="public-section-inner">
-     <SectionTag number="08">FIND IMPERIUM NOCTIS</SectionTag>
+     <SectionTag number="08">FIND HYDRA</SectionTag>
      <div className="public-visit-grid">
-      <div className="public-visit-story"><h2>From Ilsabard.<br/><em>Into the shadows.</em></h2><p className="public-lead">New Cassia in Ilsabard is the Imperium’s renewed seat of power and the center of its growing ambitions.</p><p>Here, imperial loyalists, rival governments, contested settlements, and uneasy allies shape new stories. Our Eorzean estate remains the place to meet us in Final Fantasy XIV; New Cassia is part of our roleplay setting.</p>
-       <a href="?lore" className="public-text-link">Explore the Imperium’s chronicles <span aria-hidden="true">↗</span></a>
-       <div className="public-visit-mountain"><span aria-hidden="true">⌁</span><div><strong>NEW CASSIA · ILSABARD</strong><small>IMPERIUM NOCTIS · IN-CHARACTER HOME</small></div></div>
+      <div className="public-visit-story"><h2>From Ilsabard.<br/><em>Into the shadows.</em></h2><p className="public-lead">New Cassia in Ilsabard is the Hydra’s renewed seat of power and the center of its growing ambitions.</p><p>Here, imperial loyalists, rival governments, contested settlements, and uneasy allies shape new stories. Our Eorzean estate remains the place to meet us in Final Fantasy XIV; New Cassia is part of our roleplay setting.</p>
+       <a href="?lore" className="public-text-link">Explore the Hydra’s chronicles <span aria-hidden="true">↗</span></a>
+       <div className="public-visit-mountain"><span aria-hidden="true">⌁</span><div><strong>NEW CASSIA · ILSABARD</strong><small>HYDRA · IN-CHARACTER HOME</small></div></div>
       </div>
-      <aside className="public-estate-card" aria-label="Imperium Noctis in-game estate address">
+      <aside className="public-estate-card" aria-label="Hydra in-game estate address">
        <span className="public-estate-corner top-left" aria-hidden="true"/><span className="public-estate-corner top-right" aria-hidden="true"/><span className="public-estate-corner bottom-left" aria-hidden="true"/><span className="public-estate-corner bottom-right" aria-hidden="true"/>
-       <div className="public-estate-eyebrow">IMPERIUM NOCTIS · IN THE REALM</div>
+       <div className="public-estate-eyebrow">HYDRA · IN THE REALM</div>
        {ESTATE.map(([label,value])=><div className="public-estate-field" key={label}><small>{label}</small><strong>{value}</strong></div>)}
        <div className={'public-estate-note public-recruitment-'+(recruitment||'unknown')}><span className="public-status-dot" aria-hidden="true"/> {recruitmentLabel}</div>
        <button className="public-copy-address" type="button" onClick={async()=>{try{await navigator.clipboard.writeText('Dynamis · Seraph · The Goblet · Ward 5 · Plot 41');setAddressCopied(true)}catch{setAddressCopied(false)}}}>{addressCopied?'Address copied ✓':'Copy estate address'} <span aria-hidden="true">↗</span></button>
@@ -255,7 +255,7 @@ export default function PublicSite(){
       </article>
      </div>
      <aside className="public-fit-lore">
-      <p><strong>ON CHARACTERS AND LORE.</strong> We bend lore; we don't break it. Original Garlean characters, imperial loyalists, former enemies, and morally complex outsiders are welcome. Bring your own story, not the realm's main cast. Imperium Noctis is an antagonist faction, but individual members may have sincere ideals and conflicting loyalties; it is not a home for would-be saviors.</p>
+      <p><strong>ON CHARACTERS AND LORE.</strong> We bend lore; we don't break it. Original Garlean characters, imperial loyalists, former enemies, and morally complex outsiders are welcome. Bring your own story, not the realm's main cast. Hydra is an antagonist faction, but individual members may have sincere ideals and conflicting loyalties; it is not a home for would-be saviors.</p>
      </aside>
      <div className="public-fit-invitation"><p>Sound like your sort of trouble?</p><a href="#membership" className="public-text-link">Find your place in the Imperium <span aria-hidden="true">↗</span></a></div>
     </div>
@@ -263,8 +263,8 @@ export default function PublicSite(){
    <section className="public-section public-membership" id="membership">
     <div className="public-section-inner">
      <SectionTag number="10">{recruitment==='closed'?'THE DOOR IS CLOSED':recruitment==='limited'?'AN INVITATION BY CONSIDERATION':'THE DOOR IS OPEN'}</SectionTag>
-     <div className="public-membership-grid"><div><h2>Every oath begins<br/><em>with a choice.</em></h2><p>Whether you arrive as an ambitious operative, a quiet specialist, or someone with nowhere else left to go, the story begins when you decide to knock.</p>{applicationsAccepted?<a className="public-button-primary" href="?portal">Request membership <span aria-hidden="true">↗</span></a>:<span className="public-membership-closed">{recruitment==='closed'?'Imperium Noctis is not accepting new members at present.':'Recruitment status is temporarily unavailable.'}</span>}{recruitment==='closed'&&<div className="public-recruitment-announcement" role="status"><strong>Notice from the Imperium</strong><p>{recruitmentReason||'Recruitment is presently closed.'}</p>{reopeningNote&&<p className="public-reopening-date">{reopeningNote}</p>}{recruitmentReopens&&<p className="public-reopening-date"><span>Anticipated reopening</span> <time dateTime={recruitmentReopens}>{new Date(recruitmentReopens+'T12:00:00').toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</time></p>}</div>}<span className="public-membership-note">{recruitment==='closed'?'Existing members may continue to enter through the member portal.':recruitment==='limited'?'Imperium Noctis is considering applications selectively. Discord membership and approval by Imperial command are required.':'Discord server membership and approval by Imperial command are both required before portal access is granted.'}</span></div>
-      <div className="public-membership-steps"><a className="public-membership-discord" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-discord" aria-hidden="true"/> Join the community Discord <span aria-hidden="true">↗</span></a>{[{title:'Introduce yourself',text:'Authorize Discord and, if needed, request to join the server.'},{title:'Meet the Imperium',text:'Imperial command reviews your Discord-linked membership and the Bad End RP expectations.'},{title:'Begin your story',text:'Once approved, build your character dossier and explore the Imperium’s events.'}].map((step,i)=><div className="public-membership-step" key={step.title}><span>0{i+1}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></div>)}</div>
+     <div className="public-membership-grid"><div><h2>Every oath begins<br/><em>with a choice.</em></h2><p>Whether you arrive as an ambitious operative, a quiet specialist, or someone with nowhere else left to go, the story begins when you decide to knock.</p>{applicationsAccepted?<a className="public-button-primary" href="?portal">Request membership <span aria-hidden="true">↗</span></a>:<span className="public-membership-closed">{recruitment==='closed'?'Hydra is not accepting new members at present.':'Recruitment status is temporarily unavailable.'}</span>}{recruitment==='closed'&&<div className="public-recruitment-announcement" role="status"><strong>Notice from the Imperium</strong><p>{recruitmentReason||'Recruitment is presently closed.'}</p>{reopeningNote&&<p className="public-reopening-date">{reopeningNote}</p>}{recruitmentReopens&&<p className="public-reopening-date"><span>Anticipated reopening</span> <time dateTime={recruitmentReopens}>{new Date(recruitmentReopens+'T12:00:00').toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</time></p>}</div>}<span className="public-membership-note">{recruitment==='closed'?'Existing members may continue to enter through the member portal.':recruitment==='limited'?'Hydra is considering applications selectively. Discord membership and approval by Imperial command are required.':'Discord server membership and approval by Imperial command are both required before portal access is granted.'}</span></div>
+      <div className="public-membership-steps"><a className="public-membership-discord" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-discord" aria-hidden="true"/> Join the community Discord <span aria-hidden="true">↗</span></a>{[{title:'Introduce yourself',text:'Authorize Discord and, if needed, request to join the server.'},{title:'Meet the Imperium',text:'Imperial command reviews your Discord-linked membership and the Bad End RP expectations.'},{title:'Begin your story',text:'Once approved, build your character dossier and explore the Hydra’s events.'}].map((step,i)=><div className="public-membership-step" key={step.title}><span>0{i+1}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></div>)}</div>
      </div>
     </div>
    </section>
@@ -274,14 +274,14 @@ export default function PublicSite(){
      <div className="public-section-heading"><h2>What would you<br/><em>like to know?</em></h2><p>An invitation should come with a few answers.</p></div>
      <div className="public-faq-list">
       {faqEntries.map(entry=><div key={entry.id} className={'public-faq-item '+(expandedFAQ===entry.id?'open':'')}><button type="button" aria-expanded={expandedFAQ===entry.id} onClick={()=>setExpandedFAQ(expandedFAQ===entry.id?null:entry.id)}><span>{entry.question}</span><span aria-hidden="true">{expandedFAQ===entry.id?'−':'+'}</span></button>{expandedFAQ===entry.id&&<p>{entry.answer}</p>}</div>)}
-      {faqStatus==='unavailable'&&<p className="public-faq-message">Imperium Noctis's answers are temporarily unavailable.</p>}
-      {faqStatus==='loading'&&<p className="public-faq-message">Opening the Imperium's answers…</p>}
+      {faqStatus==='unavailable'&&<p className="public-faq-message">Hydra's answers are temporarily unavailable.</p>}
+      {faqStatus==='loading'&&<p className="public-faq-message">Opening the Hydra's answers…</p>}
       {faqStatus==='ready'&&!faqEntries.length&&<p className="public-faq-message">No public questions have been published yet.</p>}
      </div>
     </div>
    </section>
-   <footer className="public-footer"><div className="public-footer-upper"><div><Mark/><h2>Imperium Noctis</h2><p>Under the eclipse, our stories endure.</p></div><div><span>EXPLORE</span><a href="#about">Imperium Noctis</a><a href="#history">Our History</a><a href="#ranks">Hierarchy</a><a href="#roleplay">Roleplay</a><a href="#activities">FC Activities</a><a href="#bad-end">Bad End RP</a><a href="#visit">Visit Us</a><a href="#who-fits">Who Fits In</a><a href="#chronicles">Chronicles</a></div><div><span>ENTER</span><a href="#membership">Membership</a><a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">Join Discord</a><a href="?portal">Member sign-in</a><a href="#questions">Questions</a></div></div><div className="public-footer-lower"><span>© {new Date().getFullYear()} Imperium Noctis</span><span>A Final Fantasy XIV roleplay community. FINAL FANTASY XIV © SQUARE ENIX. Not affiliated with Square Enix.</span><a href="#home">Back to the top ↑</a></div></footer>
+   <footer className="public-footer"><div className="public-footer-upper"><div><Mark/><h2>Hydra</h2><p>Under the eclipse, our stories endure.</p></div><div><span>EXPLORE</span><a href="#about">Hydra</a><a href="#history">Our History</a><a href="#ranks">Hierarchy</a><a href="#roleplay">Roleplay</a><a href="#activities">FC Activities</a><a href="#bad-end">Bad End RP</a><a href="#visit">Visit Us</a><a href="#who-fits">Who Fits In</a><a href="#chronicles">Chronicles</a></div><div><span>ENTER</span><a href="#membership">Membership</a><a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">Join Discord</a><a href="?portal">Member sign-in</a><a href="#questions">Questions</a></div></div><div className="public-footer-lower"><span>© {new Date().getFullYear()} Hydra</span><span>A Final Fantasy XIV roleplay community. FINAL FANTASY XIV © SQUARE ENIX. Not affiliated with Square Enix.</span><a href="#home">Back to the top ↑</a></div></footer>
   </main>
-  {letterOpen&&<div className="public-letter-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setLetterOpen(false)}}><div className="public-letter" role="dialog" aria-modal="true" aria-labelledby="invitation-title"><button type="button" aria-label="Close invitation" className="public-letter-close" onClick={()=>setLetterOpen(false)}>✕</button><Mark/><span className="public-letter-kicker">A LETTER WITHOUT A SIGNATURE</span><h2 id="invitation-title">To the one who found this.</h2><p>Rumors have a way of reaching the people they are meant for. Perhaps you followed one here. Perhaps you had nowhere else to turn. Imperium Noctis does not care how the first thread came into your hands.</p><p>What matters is what you do with it.</p><p>There is a place for those who understand the cost of loyalty, and for those willing to learn. But understand this: nothing worth carrying comes without weight.</p><p className="public-letter-signoff">— Beneath the Eclipse</p><button type="button" className="public-button-primary" onClick={()=>{setLetterOpen(false);document.querySelector('#about')?.scrollIntoView({behavior:'smooth'})}}>Read the Imperium’s story <span aria-hidden="true">↗</span></button></div></div>}
+  {letterOpen&&<div className="public-letter-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setLetterOpen(false)}}><div className="public-letter" role="dialog" aria-modal="true" aria-labelledby="invitation-title"><button type="button" aria-label="Close invitation" className="public-letter-close" onClick={()=>setLetterOpen(false)}>✕</button><Mark/><span className="public-letter-kicker">A LETTER WITHOUT A SIGNATURE</span><h2 id="invitation-title">To the one who found this.</h2><p>Rumors have a way of reaching the people they are meant for. Perhaps you followed one here. Perhaps you had nowhere else to turn. Hydra does not care how the first thread came into your hands.</p><p>What matters is what you do with it.</p><p>There is a place for those who understand the cost of loyalty, and for those willing to learn. But understand this: nothing worth carrying comes without weight.</p><p className="public-letter-signoff">— Beneath the Eclipse</p><button type="button" className="public-button-primary" onClick={()=>{setLetterOpen(false);document.querySelector('#about')?.scrollIntoView({behavior:'smooth'})}}>Read the Hydra’s story <span aria-hidden="true">↗</span></button></div></div>}
  </div>;
 }
