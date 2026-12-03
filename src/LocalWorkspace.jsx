@@ -98,7 +98,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   ['overview','Overview','◈'],
   ['roster','Character roster','▦'],
   ['sheet','Character dossiers','◇'],
-  ...(!playerPreview&&profile.role==='domina'?[['members','Imperial accounts','♛']]:[]),
+  ...(!playerPreview&&profile.role==='domina'?[['members','Household accounts','♛']]:[]),
   ...(!playerPreview?[['governance','Governance','♛']]:[]),
   ['encounters','Encounters & dice','⚄'],
   ['events','Events & signups','◷'],
@@ -106,20 +106,20 @@ export default function LocalWorkspace({profile,request,onLogout}){
   // Industry & Projects is the sole permanent construction navigation entry.
   ['factions','Factions & diplomacy','✧'],
   ['world','World Administration','▧'],
-  ['lore','Imperial Chronicles','✦'],
+  ['lore','House Chronicles','✦'],
   ['workshop','Workshop & Garden','♧'],
   ['trade','Trade Routes','♜'],
   ...(!playerPreview&&canManage(profile.role)?[['freight','Logistics & Freight','▣']]:[]),
-  ['fronts','Imperial Enterprises','♛'],
+  ['fronts','House Enterprises','♛'],
   ...(chamberAccess?[['chamber','Extraction Chamber','◇']]:[]),
   ...(broodAccess?[['breeding-pit','Breeding Pit','◇']]:[]),
-  ['lineage-research','Imperial Lineage Project','◇'],
+  ['lineage-research','Bloodline Research','◇'],
   ['family','Family & Care','♡'],
-  ['treasury','Imperial Treasury','◈'],
+  ['treasury','House Treasury','◈'],
   ['profile','My RP preferences','♡'],
   ['directory','Member RP profiles','♧'],
   ['transitions','Binding requests','◇'],
-  ['settings','Imperial regulations','⚙']
+  ['settings','Household regulations','⚙']
  ];
  const act=async(id,action,payload={})=>{
   setBusy(true);setMessage('');
