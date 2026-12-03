@@ -32,6 +32,7 @@ import './dashboard.css';
 import './local-accounts.css';
 import './portal-controls.css';
 import './imperial-theme.css';
+import './hydra-dashboard-gothic.css';
 
 const memberIdentity=member=>{
  const label=String(member?.discord_username||member?.display_name||'').trim();
