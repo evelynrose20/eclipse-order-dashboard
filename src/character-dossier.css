@@ -42,3 +42,5 @@
 .blood-dialog label{display:grid;gap:6px;font-size:12px}.blood-dialog input{width:100%;min-width:0;box-sizing:border-box}.blood-dialog p{margin:0;font-size:13px}
 .blood-error{color:#e8a1a1;font-size:12px;margin:0}
 @media(max-width:680px){.blood-card{padding:14px}.blood-card-grid{grid-template-columns:minmax(0,1fr)}}
+
+.birth-stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:6px}.birth-stages>div{display:grid;gap:4px;padding:10px;border:1px solid #563137;color:#b9a8ad;background:#100e0f}.birth-stages>div span{font-size:11px;color:#c6a16a}.birth-stages>div.current{border-color:#c6a16a;background:#381c25;color:#f0e5dc}.birth-stages>div.complete{border-color:#507e67;color:#a9dfc3}.blood-card label{display:grid;gap:5px;min-width:0}.blood-card select{max-width:100%}

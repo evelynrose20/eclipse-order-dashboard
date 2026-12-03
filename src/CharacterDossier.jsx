@@ -4,6 +4,7 @@ import CharacterProgression from './CharacterProgression.jsx';
 import ClassSpellbook from './ClassSpellbook.jsx';
 import CharacterEquipment from './CharacterEquipment.jsx';
 import BloodFeeding from './BloodFeeding.jsx';
+import SecondBirth from './SecondBirth.jsx';
 import BloodBagInventory from './BloodBagInventory.jsx';
 import ContributionPreferences from './ContributionPreferences.jsx';
 import BroodHostSettings from './BroodHostSettings.jsx';
@@ -30,7 +31,11 @@ export default function CharacterDossier({
  const canViewChamber=canViewCharacterChamber(character,userId,{staff:canViewChamberStaff,playerPreview});
  const recordOwner=!playerPreview&&character?.player_user_id===userId;
  const personalRecord=!playerPreview&&(recordOwner||canCommand||canViewPregnancyStaff);
- const allowed=[...dossierTabs(character,playerPreview),...(!playerPreview&&(recordOwner||canCommand)?[{id:'blood',label:'Blood',icon:'♦'}]:[]),...(canViewChamber?[{id:'contributions',label:'Chamber',icon:'◇'}]:[]),...(personalRecord?[...(character?.collar_bound?[{id:'brood-host',label:'Brood Pit',icon:'✧'}]:[]),...(character?.collar_bound?[{id:'binding-cycle',label:'Binding cycle',icon:'◌'}]:[]),{id:'pregnancy',label:'Pregnancy',icon:'○'},{id:'parenthood',label:'Parenthood',icon:'♧'}]:[])];
+ const [birth,setBirth]=useState(null),[donor,setDonor]=useState(false);
+ const loadBirth=async()=>setBirth(await request('/second-birth'));
+ useEffect(()=>{if(playerPreview)return;loadBirth().catch(()=>setBirth(null));if(recordOwner)request('/characters/'+character.id+'/blood-feeding').then(d=>setDonor(d.requests.some(r=>r.state==='pending')||d.reserve<100)).catch(()=>setDonor(false))},[character.id,playerPreview,recordOwner]);
+ const birthVisible=!playerPreview&&birth&&(birth.sovereign||birth.sources.length>0||birth.records.some(r=>r.candidate_id===character.id&&['pending','active','paused'].includes(r.state)));
+ const allowed=[...dossierTabs(character,playerPreview),...(!playerPreview&&!restricted&&character.subclass_id==='vampire'&&(recordOwner||canCommand)?[{id:'blood',label:'Blood',icon:'♦'}]:[]),...(!playerPreview&&recordOwner&&character.subclass_id!=='vampire'&&donor?[{id:'donations',label:'Feeding requests',icon:'♦'}]:[]),...(birthVisible?[{id:'second-birth',label:'The Second Birth',icon:'✧'}]:[]),...(canViewChamber?[{id:'contributions',label:'Chamber',icon:'◇'}]:[]),...(personalRecord?[...(character?.collar_bound?[{id:'brood-host',label:'Brood Pit',icon:'✧'}]:[]),...(character?.collar_bound?[{id:'binding-cycle',label:'Binding cycle',icon:'◌'}]:[]),{id:'pregnancy',label:'Pregnancy',icon:'○'},{id:'parenthood',label:'Parenthood',icon:'♧'}]:[])];
  const [bloodBusy,setBloodBusy]=useState(false),[bloodError,setBloodError]=useState('');
  async function bloodAction(action){if(!window.confirm(action==='assign'?'Assign Vampire subclass to this character?':action==='feed'?'Record a completed fictional feeding scene?':'Spend blood reserves to recover health?'))return;setBloodBusy(true);setBloodError('');try{await request('/characters/'+character.id+'/vampire',{method:'POST',body:{action,confirm:true,subclass_id:'vampire'}});await onRefresh?.()}catch(e){setBloodError(e.message)}finally{setBloodBusy(false)}}
  const [section,setSection]=useState(()=>defaultDossierTab(character,playerPreview));
@@ -62,6 +67,7 @@ export default function CharacterDossier({
     <p>{restricted?(summary.specialty+' · Bound record'):[summary.species,summary.className||summary.specialty].filter(Boolean).join(' · ')||'An unwritten chapter'}</p>
     <div className="dossier-tags"><span>{restricted?'Sealed view':'Character record'}</span><span>{summary.rank||'Order member'}</span>{!restricted&&<span>Level {summary.level}</span>}{!restricted&&character.subclass_id==='vampire'&&<span>Vampire</span>}{!restricted&&<span>{character.player_user_id?character.player_user_id===userId?'Linked to your account':'Linked to another account':'No player account linked'}</span>}</div>
    </div>
+   {birthVisible&&birth.targets.some(t=>t.id===character.id)&&<button type="button" className="btn secondary" onClick={()=>setSection('second-birth')}>Bite</button>}
    {canEdit&&!restricted&&<button type="button" className="btn primary dossier-edit" onClick={onEdit}>Edit character</button>}
   </header>
 
@@ -73,8 +79,10 @@ export default function CharacterDossier({
     {allowed.map(t=><button key={t.id} type="button" className={active===t.id?'active':''} aria-current={active===t.id?'page':undefined} onClick={()=>setSection(t.id)}><span aria-hidden="true">{t.icon}</span>{t.label}</button>)}
    </nav>
    <div className="dossier-body">
+    {active==='second-birth'&&birthVisible&&<SecondBirth data={birth} character={character} request={request} reload={loadBirth} onRefresh={onRefresh}/>}
+    {active==='donations'&&recordOwner&&<BloodFeeding character={character} request={request} onRefresh={onRefresh} recordOwner={recordOwner}/>}
+
     {active==='blood'&&!playerPreview&&(recordOwner||canCommand)&&<Chapter eyebrow="HOUSEHOLD / BLOOD" title="Blood & feeding" description="Blood reserves and feeding records.">
-  {!restricted&&personalRecord&&canCommand&&character.subclass_id!=='vampire'&&!character.archived&&<div className="blood-toolbar"><button type="button" className="btn secondary" disabled={bloodBusy} onClick={()=>bloodAction('assign')}><i className="fa-solid fa-droplet" aria-hidden="true"/> Assign Vampire</button></div>}
   {bloodError&&<p role="alert" className="blood-error">{bloodError}</p>}
   {!playerPreview&&(recordOwner||canCommand)&&<BloodFeeding key={character.id} character={character} request={request} onRefresh={onRefresh} recordOwner={recordOwner} onRecover={()=>bloodAction('recover')} recoveryBusy={bloodBusy}/>}
     </Chapter>}
