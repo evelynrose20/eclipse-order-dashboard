@@ -1,0 +1,44 @@
+/* Public homepage visual authority. Imported after the older public theme so
+   the Hydra identity is not overwritten by historical imperial selectors. */
+.order-public{
+ --p-ink:#f0e7e1;
+ --p-faded:#c4b1b0;
+ --p-rose:#b83b4b;
+ --p-gold:#c6a16a;
+ --p-line:#63313a;
+ --p-bg:#080808;
+ --imperial-void:#080808;
+ --imperial-iron:#151012;
+ --imperial-steel:#211316;
+ --imperial-crimson:#a52535;
+ --imperial-bright:#c23a4b;
+ --imperial-silver:#f0e7e1;
+ --imperial-parchment:#f0e7e1;
+ --imperial-line:#63313a;
+ --imperial-muted:#c4b1b0;
+ --imperial-brass:#c6a16a;
+ --imperial-heading:'Cormorant Garamond',Georgia,serif;
+ --imperial-display:'Cinzel',Georgia,serif;
+ background:#080808;
+ color:#f0e7e1;
+}
+.order-public .public-header{background:#0e0b0df5;border-bottom:1px solid #63313a}
+.order-public .public-hero{background-color:#090809}
+.order-public .public-hero:before{background-color:transparent}
+.order-public :is(.public-section,.public-visit,.public-membership,.public-questions,.public-activities,.public-history,.public-ranks,.public-roleplay,.public-footer){
+ border-color:#63313a;
+}
+.order-public :is(.public-button-primary,.public-membership-cta){
+ background:#a52535;border-color:#c23a4b;color:#fff4ee;
+}
+.order-public :is(.public-button-primary,.public-membership-cta):hover{background:#c23a4b}
+.order-public :is(.public-brand strong,.public-hero h1,.public-section h2,.public-visit h2,.public-membership h2){
+ color:#f0e7e1;
+}
+.order-public :is(.public-kicker,.public-branch-kicker,.public-section-tag,.public-brand small){
+ color:#c6a16a;
+}
+.order-public :is(.public-branch-intro,.public-branch-card,.public-activity-card,.public-membership-card,.public-faq-item){
+ border-color:#63313a;
+}
+.order-public :is(a,button):focus-visible{outline:2px solid #c6a16a;outline-offset:3px}
