@@ -171,7 +171,6 @@
  background:#21131b;color:#d6b893;
  font-family:var(--imperial-ui);
 }
-.eo-local.app-shell :is(td,tr):not(.selected){color:inherit}
 .eo-local.app-shell :is(details,summary){border-color:#6f4550}
 .eo-local.app-shell :is(dialog,[role='dialog'],[aria-modal='true'],.eo-modal,.modal-content,.se-window){
  color:#f0e7e1;
