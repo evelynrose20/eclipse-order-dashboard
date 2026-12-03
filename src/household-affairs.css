@@ -1,0 +1,20 @@
+.household-affairs{display:grid;gap:14px;min-width:0;color:var(--imperial-parchment,#f0e7e1)}
+.ha-heading,.ha-panel,.ha-sovereigns>div{border:1px solid var(--imperial-line,#63343d);background:#191016;padding:14px 16px;min-width:0}
+.ha-heading,.ha-panel-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ha-heading{box-shadow:inset 0 0 0 4px #100b10,inset 0 0 0 5px #a07a5c44;padding:16px 20px}
+.ha-heading span,.ha-muted,.ha-record small,.ha-sovereigns small{color:var(--imperial-brass,#c6a16a);font-size:11px}
+.ha-heading h2,.ha-panel h3,.ha-sovereigns h3,.ha-dialog h3{font-family:var(--imperial-heading,Georgia,serif);margin:4px 0;font-size:23px}
+.ha-heading p,.ha-panel p{margin:6px 0;overflow-wrap:anywhere}
+.household-affairs button{border:1px solid #80515a;background:#24141a;color:#f0e7e1;border-radius:2px;padding:8px 12px;cursor:pointer;font:inherit}
+.household-affairs button:disabled{opacity:.55;cursor:not-allowed}
+.ha-tabs,.ha-actions,.ha-votes{display:flex;flex-wrap:wrap;gap:6px}
+.ha-tabs button[aria-current],.ha-record.selected,.ha-actions button[aria-pressed=true]{background:#481d2d;border-color:#c6a16a}
+.ha-layout{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);gap:12px;align-items:start}
+.ha-record{display:grid;gap:5px;text-align:left;width:100%;margin-top:6px;overflow-wrap:anywhere}
+.ha-sovereigns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:center}
+.ha-sovereigns i{color:#c6a16a}
+.ha-body,.ha-comment{white-space:pre-wrap}
+.ha-comment{border-left:2px solid #80515a;padding:8px 12px}
+.ha-dialog{position:fixed;inset:0;margin:auto;width:min(540px,calc(100% - 32px));max-height:85vh;overflow:auto;z-index:1000;background:#191016;color:#f0e7e1;border:1px solid #80515a;padding:20px;box-sizing:border-box}
+.ha-dialog form,.ha-dialog label,.ha-detail label{display:grid;gap:8px}.ha-dialog label,.ha-detail label{margin:10px 0}.household-affairs input,.household-affairs textarea,.household-affairs select{min-width:0;width:100%;box-sizing:border-box;padding:8px;font:inherit}.ha-error{color:#ef9b9b}
+@media(max-width:720px){.ha-layout{grid-template-columns:1fr}.ha-heading{padding:12px}.ha-sovereigns{grid-template-columns:1fr}}

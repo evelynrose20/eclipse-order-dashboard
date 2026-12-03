@@ -1,0 +1,62 @@
+import {resolveSession} from './auth.js';
+const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
+const valid=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.trim().length<=n;
+const categories=['funding','business','research','expedition','branch','appointment','clearance','dispute','other'];
+const kinds=['branch','petition','appointment','decree','charter'];
+const idValid=v=>/^[0-9]+$/.test(String(v))&&Number.isSafeInteger(Number(v))&&Number(v)>0;
+async function read(req){let size=0;const chunks=[];for await(const p of req){size+=p.length;if(size>32000)throw Object.assign(new Error('request_too_large'),{status:413});chunks.push(p)}try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return null}}
+export function householdDecisionAllowed(actor,row){return actor.account_role==='domina'&&row.state==='submitted'&&row.author_id!==actor.id}
+export function householdCanRead(actor,row,court=false){return actor.account_role==='domina'||row.author_id===actor.id||(row.kind==='petition'?court&&row.category!=='dispute'&&row.category!=='clearance':row.state==='approved'||row.kind==='charter'&&row.state==='archived')}
+async function isCourt(pool,actor){const [[r]]=await pool.execute("SELECT 1 AS eligible FROM hydra_household_records h JOIN characters c ON c.id=h.character_id WHERE h.kind='appointment' AND h.category='court' AND h.state='approved' AND c.player_account_id=? LIMIT 1",[actor.id]);return !!r}
+async function tx(pool,fn){const conn=await pool.getConnection();try{await conn.beginTransaction();const result=await fn(conn);if(result.status===200)await conn.commit();else await conn.rollback();return result}catch(e){await conn.rollback();throw e}finally{conn.release()}}
+export async function householdAffairsRoute(pool,req,path){
+ if(!pool)return fail(503,'database_unavailable');
+ const actor=await resolveSession(pool,req);if(!actor)return fail(401,'not_authenticated');
+ const manage=actor.account_role==='domina',court=await isCourt(pool,actor);
+ if(path==='/household-affairs'&&req.method==='GET'){
+  const [all]=await pool.execute("SELECT h.*,c.character_name FROM hydra_household_records h LEFT JOIN characters c ON c.id=h.character_id ORDER BY h.id DESC LIMIT 1000");
+  const rows=all.filter(r=>householdCanRead(actor,r,court));
+  const ids=rows.map(r=>Number(r.id));let comments=[],votes=[];
+  if(ids.length){const marks=ids.map(()=>'?').join(',');[comments]=await pool.execute('SELECT id,record_id,detail,created_at,author_id FROM hydra_household_comments WHERE record_id IN ('+marks+') ORDER BY id',ids);[votes]=await pool.execute('SELECT record_id,vote,account_id FROM hydra_household_votes WHERE record_id IN ('+marks+')',ids)}
+  const [characters]=manage?await pool.execute("SELECT c.id,c.character_name AS name FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status='approved' ORDER BY c.character_name"):[[]];
+  return ok({manage,court,characters,records:rows.map(r=>({id:r.id,kind:r.kind,title:r.title,detail:r.detail,category:r.category,state:r.state,character_name:r.character_name,created_at:r.created_at,decided_at:r.decided_at,decision_note:r.decision_note,own:r.author_id===actor.id,comments:comments.filter(c=>Number(c.record_id)===Number(r.id)).map(c=>({id:c.id,detail:c.detail,created_at:c.created_at,own:c.author_id===actor.id})),votes:['yes','no','abstain'].map(v=>({vote:v,count:votes.filter(x=>Number(x.record_id)===Number(r.id)&&x.vote===v).length})),my_vote:votes.find(x=>Number(x.record_id)===Number(r.id)&&x.account_id===actor.id)?.vote||null}))});
+ }
+ if(path==='/household-affairs'&&req.method==='POST'){
+  const b=await read(req);if(!kinds.includes(b?.kind)||!valid(b?.title,160)||!valid(b?.detail,12000))return fail(400,'invalid_household_record');
+  if(b.kind!=='petition'&&!manage)return fail(403,'household_authority_required');
+  if(b.kind==='petition'&&!categories.includes(b.category))return fail(400,'invalid_petition_category');
+  if(b.kind==='appointment'&&(!['court','office'].includes(b.category)||!valid(b.character_id,36)))return fail(400,'invalid_appointment');
+  return tx(pool,async conn=>{
+   if(b.kind==='appointment'){const [[c]]=await conn.execute("SELECT c.id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE c.id=? AND a.is_active=1 AND a.approval_status='approved'",[b.character_id]);if(!c)return fail(400,'character_not_eligible')}
+   if(b.kind==='charter'){await conn.execute("UPDATE hydra_household_records SET state='archived' WHERE kind='charter' AND state='approved'")}
+   const [r]=await conn.execute('INSERT INTO hydra_household_records(kind,title,detail,category,state,author_id,character_id) VALUES(?,?,?,?,?,?,?)',[b.kind,b.title.trim(),b.detail.trim(),b.kind==='petition'||b.kind==='appointment'?b.category:'',b.kind==='petition'?'submitted':'approved',actor.id,b.kind==='appointment'?b.character_id:null]);
+   return ok({id:r.insertId});
+  });
+ }
+ const match=/^\/household-affairs\/(\d+)\/(decision|comment|vote|withdraw|archive)$/.exec(path);
+ if(!match||!idValid(match[1])||req.method!=='POST')return fail(404,'not_found');
+ const b=await read(req);if(!b)return fail(400,'invalid_request');
+ return tx(pool,async conn=>{
+  const [[r]]=await conn.execute('SELECT * FROM hydra_household_records WHERE id=? FOR UPDATE',[match[1]]);
+  if(!r||!householdCanRead(actor,r,court))return fail(404,'not_found');
+  const action=match[2];
+  if(action==='decision'){
+   if(r.kind!=='petition'||!householdDecisionAllowed(actor,r))return fail(403,'decision_not_allowed');
+   if(!['approved','rejected'].includes(b.state)||!valid(b.note,4000))return fail(400,'decision_note_required');
+   await conn.execute('UPDATE hydra_household_records SET state=?,reviewer_id=?,decision_note=?,decided_at=UTC_TIMESTAMP() WHERE id=?',[b.state,actor.id,b.note.trim(),r.id]);
+  }else if(action==='withdraw'){
+   if(r.kind!=='petition'||r.state!=='submitted'||r.author_id!==actor.id)return fail(403,'withdrawal_not_allowed');
+   await conn.execute("UPDATE hydra_household_records SET state='withdrawn' WHERE id=?",[r.id]);
+  }else if(action==='archive'){
+   if(!manage||r.state!=='approved'||!['branch','appointment','decree'].includes(r.kind))return fail(403,'archive_not_allowed');
+   await conn.execute("UPDATE hydra_household_records SET state='archived',reviewer_id=?,decided_at=UTC_TIMESTAMP() WHERE id=?",[actor.id,r.id]);
+  }else if(action==='comment'){
+   if(r.kind!=='petition'||r.state!=='submitted'||!valid(b.detail,4000))return fail(400,'comment_not_allowed');
+   await conn.execute('INSERT INTO hydra_household_comments(record_id,author_id,detail) VALUES(?,?,?)',[r.id,actor.id,b.detail.trim()]);
+  }else if(action==='vote'){
+   if(!court||r.kind!=='petition'||r.state!=='submitted'||r.author_id===actor.id||['dispute','clearance'].includes(r.category)||!['yes','no','abstain'].includes(b.vote))return fail(403,'advisory_vote_not_allowed');
+   await conn.execute('INSERT INTO hydra_household_votes(record_id,account_id,vote) VALUES(?,?,?) ON DUPLICATE KEY UPDATE vote=VALUES(vote)',[r.id,actor.id,b.vote]);
+  }
+  return ok({saved:true});
+ });
+}

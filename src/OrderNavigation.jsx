@@ -31,7 +31,7 @@ const DESCRIPTIONS={
  'lineage-research':'Restricted heredity research and gestation studies',
  profile:'Preferences and boundaries',directory:'Member introductions',
  transitions:'Character requests',members:'Roles and applications',
- governance:'The Hydra’s governing chamber and charter',
+ governance:'Petitions, branches, appointments and household decisions',
  settings:'Rules and records',lore:'The Hydra’s history, figures and places',world:'Territories, climate, civilians and supplies'
 };
 
