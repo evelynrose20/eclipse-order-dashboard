@@ -9,7 +9,7 @@ test('hero has custom industrial fortress instead of the old circle illustration
  assert.doesNotMatch(site,/public-hero-ring|public-hero-disk|public-hero-stars/);
  assert.match(site,/BUILDING AN <em>EMPIRE\.<\/em>/);
 });
-test('crest is a custom geometric symbol and the page uses an industrial lettering system',()=>{
+test('crest is a custom geometric symbol and the page uses an Hydra gothic lettering system',()=>{
  const emblem=get('src/OrderEmblem.jsx');
  assert.ok(emblem.includes('<svg className={className} viewBox="0 0 64 72"'));
  assert.ok(site.includes('<OrderEmblem className="public-mark-emblem"/>'));
@@ -20,7 +20,7 @@ test('crest is a custom geometric symbol and the page uses an industrial letteri
  assert.match(theme,/\.imperial-architecture/);
  assert.match(theme,/\.imperial-structure-center/);
 });
-test('full public site and authenticated portal share the imperial visual language',()=>{
+test('full public site and authenticated portal share the Hydra visual language',()=>{
  for(const section of ['public-introduction','public-history','imperial-chronicles','public-hierarchy','public-play','public-bad-end','public-conduct','public-visit','public-recruit-fit','public-membership','public-faq','public-footer'])assert.ok(theme.includes('public-'+section.replace(/^public-/,''))||theme.includes('.order-public .'+section),section);
  for(const element of ['.order-nav','.topbar','.page-intro h1','.panel','.eo-character','.btn.primary','.eo-auth-card','.lore-hero','.lore-editor'])assert.ok(theme.includes(element),element);
  assert.match(portal,/import '\.\/imperial-theme\.css'/);
