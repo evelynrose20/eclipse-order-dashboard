@@ -42,10 +42,10 @@ Rules:
 
 ## 3. Shape, typography, and scale
 
-- Use **compact military-console geometry**: square or slightly softened corners, typically **2–6 px** in the existing authenticated UI. Do not introduce unrelated 13–16 px rounded cards, pill-heavy designs, or oversized curved banners.
+- Use **compact gothic folio geometry**: square or slightly softened corners, typically **2–6 px** in the existing authenticated UI. Do not introduce unrelated 13–16 px rounded cards, pill-heavy designs, or oversized curved banners.
 - Use the shared font stack: `--imperial-heading` (Cormorant Garamond), `--imperial-display` (Cinzel), and `--imperial-ui` (IBM Plex Sans). Historical variable names are kept for compatibility. Inherit from the current section where possible.
 - Hierarchy: major section heading ~22–28 px; panel heading ~15–20 px; normal UI text ~12–14 px; labels and supporting metadata ~10–12 px. Preserve readability and responsive scaling, rather than forcing fixed sizes everywhere.
-- Uppercase + tracked labels are for small military section headings or status metadata, **not every sentence**.
+- Uppercase + tracked labels are reserved for small household register headings or status metadata, **not every sentence**.
 - Buttons, tabs, inputs, tables and selectors should have consistent height, padding, border weight, hover, focus and disabled states.
 - Use the existing Font Awesome icon system already in the dashboard. Prefer relevant icons; do not use emoji as application icons.
 - Avoid gratuitous full-width hero sections: only one compact section heading when the parent page already provides a header.
@@ -85,7 +85,7 @@ Rules:
 
 ## 7. Copywriting / player-facing text
 
-**Use:** “Military Installations,” “Castrum,” “Garrison,” “War Stores,” “Stationed Magitek,” “Structural Integrity,” “Rebuilding,” “Operational,” “Supply Depot.”  
+**Use where systems require it:** “Military Installations,” “Garrison,” “Structural Integrity,” “Rebuilding,” “Operational,” “Supply Depot.” For household-level pages use “Household,” “Record,” “Registry,” “Council,” and “Estate.” Keep legitimate in-world settlement and military data names where they belong.  
 **Avoid:** “Turn crafting into a living storyline,” “legacy records retained,” “the Windows API requires migration,” “project materials are committed explicitly,” or other technical meta-commentary in visible gameplay screens.
 
 - Keep introductions to **one brief in-world sentence**, or omit them when the title and controls are self-explanatory.
@@ -103,7 +103,7 @@ The panel visually diverged from the parent Industry & Projects page at the time
 - A large empty center, an isolated miniature sidebar, and duplicated “Establish installation” buttons wasted screen space.
 - The UI looked like a separate application dropped into a tab rather than a polished part of World Administration.
 
-**Correct direction:** Keep the existing page frame and tab bar. Make the Military Installations tab a compact native steel-blue workspace with a small action toolbar, a practical location list, meaningful installation detail/status, and modal-based creation/editing. Show its operational substance instead of another dashboard heading.
+**Correct direction:** Keep the existing page frame and tab bar. Make the Military Installations tab a compact native black-and-oxblood gothic workspace with a small action toolbar, a practical location list, meaningful installation detail/status, and modal-based creation/editing. Show its operational substance instead of another dashboard heading.
 
 ## 9. Implementation acceptance criteria — EVERY frontend PR
 
@@ -131,8 +131,12 @@ Before committing or merging a new screen:
 5. **Preserve:** Do not roll back unrelated working features, reset live records, or delete archived state.
 6. **Review:** The visual standard is a required acceptance gate. A working API is not enough if the UI looks out of place.
 
-**When existing code conflicts with this document, follow the existing coherent World Administration / imperial design direction, then correct the divergent code. Do not treat the latest addition as the new design standard.**
+**When existing code conflicts with this document, follow the shared Hydra gothic design in `src/hydra-dashboard-gothic.css` and the public homepage's established typography and framing. Preserve semantic map and simulation colors while removing legacy steel-blue imperial chrome.**
 
 ## Public identity (December 2026)
 
 Hydra is a vampire household secluded in the mountains of **Doma**, not an imperial reconstruction in New Cassia. Membership does not require joining the vampire bloodline. Public hierarchy describes **001–010 household clearances**, with **010 belonging to two sovereigns**, and **two founding branches**, with future player-proposed branches subject to available room and approval. Thrall stages and potential bloodline induction are separate in-character paths and are never substitutes for explicit out-of-character consent or server-side access controls. The Goblet estate address, if displayed, is identified as an in-game meeting place rather than the Doman in-character residence. Public pages must not introduce Garlean fortress motifs, industrial steel-blue cards, clipped command-polygon borders, or legacy New Cassia copy.
+
+## Authenticated dashboard shared theme (December 2026)
+
+The authoritative active-portal presentation is `src/hydra-dashboard-gothic.css`, imported after the historical theme by `LocalWorkspace.jsx` and `LocalAccounts.jsx`. Match the homepage's Cormorant Garamond and Cinzel typography, black/oxblood layers, restrained antique gold and engraved folio framing. Use this shared treatment before adding feature-specific styles. Do not reintroduce military propaganda posters, steel-blue administration cards, generic uppercase command headings or old Imperium Noctis/New Cassia copy in **generic site chrome**. Existing historical records, map geography, world simulation identifiers, military asset labels, tactical terrain and semantic status colors remain data, and should not be globally recolored or renamed by a theme change. Keep modal keyboard and functional workflows intact.
