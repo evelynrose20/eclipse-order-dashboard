@@ -168,3 +168,85 @@
 .order-public .public-play-content h3{font-family:'Cormorant Garamond',Georgia,serif!important;font-weight:500!important;text-transform:none!important;letter-spacing:0!important}
 .order-public .public-play-symbol{color:#bc9675}
 .order-public .public-hero-bad-end{border-color:#8f4955;background:#301620b3;color:#e5c8c0}
+
+
+/* The House of Hydra — final public visual pass. No Garlean poster geometry. */
+.order-public .public-history{background:radial-gradient(ellipse at 18% 42%,#35121c47,transparent 48%),#0e0b0e}
+.order-public .public-history-grid{align-items:center}
+.order-public .public-history-art{
+ position:relative;isolation:isolate;min-height:540px;overflow:hidden;
+ border:1px solid #78505b;clip-path:none;
+ background:radial-gradient(circle at 50% 19%,#6d314350,transparent 38%),linear-gradient(155deg,#201219,#09080b 78%);
+ box-shadow:inset 0 0 0 8px #130d12,inset 0 0 0 9px #8f6e554f,0 22px 65px #0008;
+}
+.order-public .public-history-art:before{
+ content:'';position:absolute;inset:18px;border:1px solid #966b635e;pointer-events:none
+}
+.order-public .public-history-art:after{content:none!important}
+.hydra-history-arch{
+ position:relative;width:min(74%,330px);aspect-ratio:3/4.2;align-self:center;justify-self:center;
+ border:2px solid #88665c;border-radius:48% 48% 4px 4px/25% 25% 4px 4px;
+ background:radial-gradient(ellipse at 50% 15%,#a7434d38,transparent 45%),linear-gradient(140deg,#491d2b,#180f17 65%,#070608);
+ box-shadow:0 0 0 7px #140e12,0 0 0 8px #926d5869,inset 0 0 0 9px #0e0a0e,inset 0 0 0 10px #a27c6459,0 12px 40px #000a;
+ overflow:hidden
+}
+.hydra-history-arch:before,.hydra-history-arch:after{content:'';position:absolute;top:8%;bottom:9%;width:1px;background:#a47d5c4a}
+.hydra-history-arch:before{left:27%}.hydra-history-arch:after{right:27%}
+.hydra-history-arch-inner{position:absolute;inset:12% 5% 8%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:28px}
+.hydra-history-halo{position:absolute;top:6%;left:50%;transform:translateX(-50%);width:68%;aspect-ratio:1;border:1px solid #a9896e77;border-radius:50%;box-shadow:0 0 0 18px #bd8d6620,0 0 0 42px #a9444821}
+.order-public .hydra-history-arch .public-mark{position:relative;z-index:1;width:clamp(92px,12vw,148px);height:clamp(92px,12vw,148px);border-radius:50%;clip-path:none;background:radial-gradient(circle,#310f1b,#0a070b)}
+.order-public .hydra-history-arch .public-mark-emblem{max-width:75%;max-height:75%;object-fit:contain}
+.hydra-history-inscription{font:500 clamp(12px,1.25vw,16px)/1.6 'Cinzel',Georgia,serif;text-align:center;letter-spacing:.16em;color:#ebd3b7;z-index:1}
+.order-public .public-art-caption{position:absolute;bottom:37px;left:20px;right:20px;text-align:center;font:500 10px 'Cinzel',serif;letter-spacing:.16em;color:#c6a16a}
+.order-public .public-history h2{font:500 clamp(50px,5.9vw,92px)/.95 'Cormorant Garamond',Georgia,serif!important;letter-spacing:0!important;text-transform:none!important}
+.order-public .public-history h2 em{font-style:italic;color:#d9a9a3}
+.order-public .public-history .public-lead{font:400 clamp(18px,1.8vw,24px)/1.6 'Cormorant Garamond',Georgia,serif!important;color:#eeded7!important}
+.order-public .public-history-grid>div:last-child>p:not(.public-lead){color:#d0bfc0;line-height:1.8}
+.order-public .public-history-quote{font:500 13px 'Cinzel',Georgia,serif!important;letter-spacing:.12em;color:#c7a17d;border-left:2px solid #995366}
+.order-public .public-hierarchy .public-section-heading>p{max-width:470px;color:#cfc0ba;line-height:1.75}
+.hydra-clearance-grid{gap:15px;margin-top:29px}
+.hydra-clearance-card{
+ display:flex;flex-direction:column;justify-content:center;min-height:126px;padding:24px 12px;
+ background:linear-gradient(155deg,#23131b,#100b10);
+ border:1px solid #7b505c;box-shadow:inset 0 0 0 5px #110c10,inset 0 0 0 6px #9b705446;
+ transition:border-color .18s ease,transform .18s ease
+}
+.hydra-clearance-card:hover{border-color:#a98473;transform:translateY(-2px)}
+.hydra-clearance-card.highest{border:1px solid #c6a16a;background:radial-gradient(ellipse at 50% 75%,#6b243546,#221019 70%)}
+.hydra-clearance-card h3{line-height:1.07}
+.order-public .public-recruit-fit{
+ background:radial-gradient(ellipse at 85% 15%,#3b152333,transparent 50%),linear-gradient(145deg,#110b10,#0a090b 75%);
+ border-color:#51303a
+}
+.order-public .public-recruit-fit:before{content:none}
+.order-public .public-recruit-fit .public-fit-title{font:500 clamp(50px,5.8vw,87px)/1 'Cormorant Garamond',Georgia,serif!important;letter-spacing:0!important;text-transform:none!important}
+.order-public .public-recruit-fit .public-fit-title em{font-style:italic;color:#dcb4a5}
+.order-public .public-fit-grid{gap:25px}
+.order-public .public-fit-card{
+ clip-path:none!important;position:relative;background:linear-gradient(160deg,#1d1118,#0d0a0f 78%)!important;
+ border:1px solid #80545b!important;box-shadow:inset 0 0 0 6px #120c11,inset 0 0 0 7px #94705547,0 18px 40px #0005;
+ padding:clamp(26px,3vw,43px)
+}
+.order-public .public-fit-card:before{content:'✧';position:absolute;top:13px;right:17px;font:24px Georgia,serif;color:#b99165}
+.order-public .public-fit-card h3{font:600 clamp(27px,2.5vw,37px)/1.1 'Cormorant Garamond',Georgia,serif!important;text-transform:none!important;letter-spacing:0!important}
+.order-public .public-fit-card li{font:400 14px/1.75 'IBM Plex Sans',Arial,sans-serif;color:#d3c3bd;border-bottom:1px solid #704b4f6b;padding-top:15px;padding-bottom:15px}
+.order-public .public-fit-card li:before{content:'✧';color:#c39b76}
+.order-public .public-fit-symbol{border:1px solid #9b7165;border-radius:50%;color:#d1ad8c}
+.order-public .public-fit-lore{max-width:100%;background:linear-gradient(120deg,#26151d,#120b10)!important;border:1px solid #805159!important;box-shadow:inset 0 0 0 5px #110d11;padding:25px 30px}
+.order-public .public-fit-lore p{font:400 15px/1.8 'IBM Plex Sans',Arial,sans-serif;color:#d7c9c2}
+.order-public .public-fit-lore strong{font:500 13px/1.6 'Cinzel',Georgia,serif;color:#dab78f;letter-spacing:.12em}
+.order-public .public-recruit-fit .public-fit-invitation p{font:italic 26px 'Cormorant Garamond',Georgia,serif;color:#ebd1c5}
+.order-public .public-footer{background:#0b080b;border-top:1px solid #70414a}
+.order-public .public-footer h2{font:600 45px 'Cormorant Garamond',Georgia,serif;letter-spacing:.03em;text-transform:none}
+.order-public .public-footer p{font:italic 22px/1.3 'Cormorant Garamond',Georgia,serif;color:#d6b29f;max-width:320px}
+.order-public .public-footer-upper>div:first-child{border-left:2px solid #8d4b53;padding-left:22px}
+.order-public .public-footer-upper>div:not(:first-child)>span{color:#bfa078;font-family:'Cinzel',Georgia,serif}
+.order-public .public-footer-upper a{color:#d4bdb2}
+@media(max-width:900px){.order-public .public-history-art{min-height:410px}.order-public .public-fit-grid{gap:15px}}
+@media(max-width:620px){
+ .order-public .public-history-art{min-height:380px}
+ .hydra-history-arch{width:min(68%,280px)}
+ .order-public .public-fit-card{padding:26px 22px}
+ .order-public .public-footer-upper>div:first-child{padding-left:15px}
+}
+@media(prefers-reduced-motion:reduce){.hydra-clearance-card{transition:none}.hydra-clearance-card:hover{transform:none}}
