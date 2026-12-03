@@ -1,12 +1,12 @@
 .app-shell:has(.order-nav){background:radial-gradient(ellipse at 80% 0%,#211316 0,transparent 45%),#0c0b0c}
-.eo-local.app-shell .order-nav,.app-shell .order-nav{width:278px;min-width:278px;height:100vh;min-height:100vh;position:sticky;top:0;display:flex;flex-direction:column;gap:0;padding:0;background:linear-gradient(180deg,#0c0b0c,#0c0b0c);border-right:1px solid #29343e;z-index:35}
-.order-nav-brand{display:flex;align-items:center;gap:12px;padding:26px 17px 20px;border-bottom:1px solid #29343e}
+.eo-local.app-shell .order-nav,.app-shell .order-nav{width:278px;min-width:278px;height:100vh;min-height:100vh;position:sticky;top:0;display:flex;flex-direction:column;gap:0;padding:0;background:linear-gradient(180deg,#0c0b0c,#0c0b0c);border-right:1px solid #25171b;z-index:35}
+.order-nav-brand{display:flex;align-items:center;gap:12px;padding:26px 17px 20px;border-bottom:1px solid #25171b}
 .order-nav-brand-icon{height:40px;width:40px;flex:none;display:grid;place-items:center;border-radius:2px;background:linear-gradient(135deg,#923943,#211316);border:1px solid #bd545c;color:#f0e7e1;font-size:23px}
 .order-nav-brand strong{font-size:12px;letter-spacing:.1em;color:#f0e7e1;white-space:nowrap}
 .order-nav-brand small{display:block;font-size:9px;letter-spacing:.16em;color:#c8a38e;margin-top:5px}
 .app-shell .order-nav-close{display:none}
-.order-nav-workspace{display:flex;align-items:flex-start;gap:8px;padding:17px 21px 14px;color:#c6cfd0;font-size:12px;font-weight:650}
-.order-nav-workspace small{display:block;color:#87959d;font-weight:400;margin-top:4px;font-size:11px}
+.order-nav-workspace{display:flex;align-items:flex-start;gap:8px;padding:17px 21px 14px;color:#d8c5c0;font-size:12px;font-weight:650}
+.order-nav-workspace small{display:block;color:#b7a5a7;font-weight:400;margin-top:4px;font-size:11px}
 .order-nav-pulse{margin-top:5px;height:7px;width:7px;border-radius:50%;background:#adcdaf;box-shadow:0 0 0 3px #adcdaf20}
 .order-nav-search{display:flex;align-items:center;margin:5px 14px 16px;padding:0 10px;border:1px solid #592e36;border-radius:2px;background:#211316;min-height:41px}
 .order-nav-search:focus-within{border-color:#df8584}
@@ -18,17 +18,17 @@
 .app-shell .order-nav-group-head{width:100%;display:flex;align-items:center;justify-content:space-between;background:transparent;border:0;color:#cbb8b6;font-size:10px;letter-spacing:.16em;font-weight:800;padding:12px 11px 9px;text-align:left;border-radius:2px}
 .app-shell .order-nav-group-head:hover{color:#f0e7e1;background:#211316}
 .order-nav-items{display:grid;gap:2px}
-.app-shell .order-nav-item{width:100%;display:flex;align-items:center;gap:11px;min-height:52px;text-align:left;padding:8px 11px;border:1px solid transparent;border-radius:2px;background:transparent;color:#c6cfd0;position:relative}
+.app-shell .order-nav-item{width:100%;display:flex;align-items:center;gap:11px;min-height:52px;text-align:left;padding:8px 11px;border:1px solid transparent;border-radius:2px;background:transparent;color:#d8c5c0;position:relative}
 .app-shell .order-nav-item:hover{background:#211316;color:#f9eded}
 .app-shell .order-nav-item.active{background:linear-gradient(90deg,#923943,#211316);border-color:#bd545c;color:#fff0ef;box-shadow:inset 3px 0 0 #df8584}
 .order-nav-symbol{width:24px;flex:none;text-align:center;font-size:17px;color:#cbb8b6}
 .order-nav-text{min-width:0;display:block;flex:1}
 .order-nav-text strong{display:block;font-size:12px;line-height:1.3;font-weight:650;white-space:normal}
-.order-nav-text small{display:block;color:#87959d;font-size:10px;margin-top:3px;line-height:1.25}
-.order-nav-item.active .order-nav-text small{color:#c6cfd0}
+.order-nav-text small{display:block;color:#b7a5a7;font-size:10px;margin-top:3px;line-height:1.25}
+.order-nav-item.active .order-nav-text small{color:#d8c5c0}
 .order-nav-current{width:6px;height:6px;border-radius:100%;background:#df8584}
 .order-nav-empty{font-size:12px;color:#cbb8b6;padding:16px}
-.order-nav-footer{border-top:1px solid #29343e;margin-top:auto;padding:16px 15px 20px;min-width:0}
+.order-nav-footer{border-top:1px solid #25171b;margin-top:auto;padding:16px 15px 20px;min-width:0}
 .order-nav-footer .side-bottom{display:flex!important;margin:0;padding:0;border:0}
 .order-nav-footer .side-bottom strong{font-size:12px}
 .order-nav-footer .side-bottom small{font-size:10px;overflow-wrap:anywhere}
