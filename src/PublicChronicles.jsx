@@ -4,7 +4,7 @@ import './public-chronicles.css';
 
 const API=(import.meta.env.VITE_ECLIPSE_API_URL||'').replace(/\/+$/,'');
 const eraName=era=>ERAS.find(([id])=>id===era)?.[1]||era;
-const CHAPTERS=['garlemald','arr','heavensward','stormblood','shadowbringers','endwalker','dawntrail','present'];
+const CHAPTERS=['present']; // Display the current house records until the new family history is written.
 // Published founding summaries remain readable while the archive loads.
 const FOUNDING_RECORDS=[
  {id:'hydra-bloodline',title:'The Remaining Bloodline',era:'present',kind:'history',published:true,summary:'Two surviving vampires guard the last of their line.',body:'The old bloodline lives on through two soon-to-be-wed vampires. Their household is bound by loyalty, secrecy, and the difficult obligations of belonging.'},
