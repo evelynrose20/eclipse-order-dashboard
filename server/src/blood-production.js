@@ -32,10 +32,7 @@ export async function bloodProductionRoute(pool,req,path){
  if(req.method!=='POST'||path!=='/blood-production')return fail(404,'not_found');
  const b=await read(req);if(!b||b.confirm!==true)return fail(400,'confirmation_required');
  return tx(pool,async c=>{
-  if(b.action==='register'){
-   if(!manage||typeof b.name!=='string'||!b.name.trim()||b.name.length>120)return fail(400,'invalid_npc');
-   try{await c.execute('INSERT INTO hydra_blood_npc_donors(id,name,updated_at,created_by) VALUES(?,?,UTC_TIMESTAMP(3),?)',[randomUUID(),b.name.trim(),a.id])}catch(e){if(e.code==='ER_DUP_ENTRY')return fail(409,'npc_already_registered');throw e}return ok({saved:true});
-  }
+  if(b.action==='register')return fail(403,'npc_recruitment_required');
   if(b.action==='npc_collect'||b.action==='npc_retire'){
    if(!manage||!uuid(b.donor_id))return fail(403,'command_required');
    const [[n]]=await c.execute('SELECT *,TIMESTAMPDIFF(MICROSECOND,updated_at,UTC_TIMESTAMP(3))/3600000000 AS elapsed FROM hydra_blood_npc_donors WHERE id=? FOR UPDATE',[b.donor_id]);
