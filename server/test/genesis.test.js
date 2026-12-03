@@ -8,3 +8,6 @@ import {researchRoll,observationDays} from '../src/genesis-research.js';
 import {bothApproved} from '../src/second-birth.js';
 test('D100 uses inclusive probability and distinct final review delay',()=>{assert.equal(researchRoll(45,45),true);assert.equal(researchRoll(46,45),false);assert.equal(researchRoll(100,100),true);assert.equal(observationDays,21)});
 test('completion requires two distinct current sovereign accounts',()=>{const seats=[{character_id:'a',player_account_id:'1'},{character_id:'b',player_account_id:'2'}];assert.equal(bothApproved(seats,[{character_id:'a',account_id:'1'}]),false);assert.equal(bothApproved(seats,[{character_id:'a',account_id:'1'},{character_id:'b',account_id:'2'}]),true);assert.equal(bothApproved([seats[0],{character_id:'b',player_account_id:'1'}],[{character_id:'a',account_id:'1'},{character_id:'b',account_id:'1'}]),false)});
+
+import {pairedSamplesReady} from '../src/genesis.js';
+test('both founding samples are required',()=>{assert.equal(pairedSamplesReady([{recorded:true}]),false);assert.equal(pairedSamplesReady([{recorded:true},{recorded:false}]),false);assert.equal(pairedSamplesReady([{recorded:true},{recorded:true}]),true)});
