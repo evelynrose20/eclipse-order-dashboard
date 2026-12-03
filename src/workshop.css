@@ -1,8 +1,8 @@
-.fc-workshop{display:grid;gap:22px}.fc-workshop-heading h2{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:32px;font-weight:400;color:#f0e7e1;margin:7px 0}.fc-workshop-heading p,.fc-action-card p,.fc-garden-intro p,.fc-upgrade p{color:#cbb8b6;font-size:13px;line-height:1.6}.fc-workshop-notice{color:#a8e2c2}.fc-workshop-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.fc-workshop-stats>div{border:1px solid #923943;background:#211316;padding:18px;border-radius:2px;display:grid;gap:5px}.fc-workshop-stats strong{font-size:25px;color:#f0e7e1}.fc-workshop-stats span{font-size:12px;color:#cbb8b6}.fc-workshop-tabs{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #923943;padding-bottom:11px}.fc-workshop-tabs button{padding:10px 15px;color:#c6cfd0;background:#211316;border:1px solid #923943;border-radius:2px}.fc-workshop-tabs button.selected{background:#923943;color:#f0e7e1;border-color:#bd545c}.fc-workshop-character{display:grid;gap:8px;max-width:360px;color:#c6cfd0;font-size:12px}.fc-workshop input,.fc-workshop select{min-height:39px;padding:8px;border-radius:2px;border:1px solid #923943;background:#211316;color:#f0e7e1}.fc-workshop-grid,.fc-recipe-grid,.fc-garden-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px}.fc-stock-card,.fc-action-card,.fc-garden-intro,.fc-upgrade{border:1px solid #923943;background:radial-gradient(circle at 95% 5%,#211316,#211316 60%);border-radius:2px;padding:20px}.fc-stock-card{display:flex;justify-content:space-between;gap:12px}.fc-stock-card h3,.fc-action-card h3,.fc-garden-intro h3{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-weight:400;font-size:21px;color:#f0e7e1;margin:8px 0}.fc-stock-card small{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#c6cfd0}.fc-stock-card p{font-size:12px;color:#cbb8b6;line-height:1.5;margin:0}.fc-stock-card>strong{color:#f0e7e1;font-size:25px;font-variant-numeric:tabular-nums}.fc-workshop-subtitle{margin:10px 0 0;font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-weight:400}.fc-ledger{display:grid;gap:1px;border:1px solid #923943;border-radius:2px;overflow:hidden}.fc-ledger>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px;background:#211316}.fc-ledger span{display:grid;gap:4px}.fc-ledger small{color:#cbb8b6;font-size:11px}.fc-ledger .gain{color:#a6dcbf}.fc-ledger .loss{color:#df8584}.fc-action-card{display:grid;align-content:start;gap:11px}.fc-action-fields{display:flex;gap:12px;flex-wrap:wrap}.fc-action-fields label{display:grid;gap:6px;color:#c6cfd0;font-size:12px;flex:1;min-width:140px}.fc-recipe-output{color:#c6cfd0!important}.fc-ingredients{display:grid;gap:7px;margin:6px 0 9px}.fc-ingredients>div{display:flex;justify-content:space-between;gap:9px;font-size:12px;color:#c6cfd0}.fc-garden-intro,.fc-upgrade{display:flex;align-items:center;justify-content:space-between;gap:18px}.fc-garden-level{display:grid;justify-items:center;gap:5px;min-width:110px;color:#c6cfd0}.fc-garden-level strong{font-size:32px}.fc-garden-level small{font-size:10px;color:#cbb8b6}.fc-progress-head{display:flex;justify-content:space-between;color:#c6cfd0;font-size:12px}.fc-progress{height:10px;background:#29343e;border-radius:2px;overflow:hidden}.fc-progress span{display:block;height:100%;background:#bd545c;border-radius:2px}.fc-progress.health span{background:#83b79d}.fc-garden-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.fc-garden-actions button{flex:1;min-width:75px}.fc-upgrade p{margin-bottom:0}.fc-workshop button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:650px){.fc-workshop-stats{grid-template-columns:1fr}.fc-garden-intro,.fc-upgrade{align-items:flex-start;flex-direction:column}}
+.fc-workshop{display:grid;gap:22px}.fc-workshop-heading h2{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:32px;font-weight:400;color:#f0e7e1;margin:7px 0}.fc-workshop-heading p,.fc-action-card p,.fc-garden-intro p,.fc-upgrade p{color:#cbb8b6;font-size:13px;line-height:1.6}.fc-workshop-notice{color:#a8e2c2}.fc-workshop-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.fc-workshop-stats>div{border:1px solid #923943;background:#211316;padding:18px;border-radius:2px;display:grid;gap:5px}.fc-workshop-stats strong{font-size:25px;color:#f0e7e1}.fc-workshop-stats span{font-size:12px;color:#cbb8b6}.fc-workshop-tabs{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #923943;padding-bottom:11px}.fc-workshop-tabs button{padding:10px 15px;color:#c6cfd0;background:#211316;border:1px solid #923943;border-radius:2px}.fc-workshop-tabs button.selected{background:#923943;color:#f0e7e1;border-color:#bd545c}.fc-workshop-character{display:grid;gap:8px;max-width:360px;color:#c6cfd0;font-size:12px}.fc-workshop input,.fc-workshop select{min-height:39px;padding:8px;border-radius:2px;border:1px solid #923943;background:#211316;color:#f0e7e1}.fc-workshop-grid,.fc-recipe-grid,.fc-garden-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px}.fc-stock-card,.fc-action-card,.fc-garden-intro,.fc-upgrade{border:1px solid #923943;background:radial-gradient(circle at 95% 5%,#211316,#211316 60%);border-radius:2px;padding:20px}.fc-stock-card{display:flex;justify-content:space-between;gap:12px}.fc-stock-card h3,.fc-action-card h3,.fc-garden-intro h3{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-weight:400;font-size:21px;color:#f0e7e1;margin:8px 0}.fc-stock-card small{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#c6cfd0}.fc-stock-card p{font-size:12px;color:#cbb8b6;line-height:1.5;margin:0}.fc-stock-card>strong{color:#f0e7e1;font-size:25px;font-variant-numeric:tabular-nums}.fc-workshop-subtitle{margin:10px 0 0;font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-weight:400}.fc-ledger{display:grid;gap:1px;border:1px solid #923943;border-radius:2px;overflow:hidden}.fc-ledger>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px;background:#211316}.fc-ledger span{display:grid;gap:4px}.fc-ledger small{color:#cbb8b6;font-size:11px}.fc-ledger .gain{color:#a6dcbf}.fc-ledger .loss{color:#df8584}.fc-action-card{display:grid;align-content:start;gap:11px}.fc-action-fields{display:flex;gap:12px;flex-wrap:wrap}.fc-action-fields label{display:grid;gap:6px;color:#c6cfd0;font-size:12px;flex:1;min-width:140px}.fc-recipe-output{color:#c6cfd0!important}.fc-ingredients{display:grid;gap:7px;margin:6px 0 9px}.fc-ingredients>div{display:flex;justify-content:space-between;gap:9px;font-size:12px;color:#c6cfd0}.fc-garden-intro,.fc-upgrade{display:flex;align-items:center;justify-content:space-between;gap:18px}.fc-garden-level{display:grid;justify-items:center;gap:5px;min-width:110px;color:#c6cfd0}.fc-garden-level strong{font-size:32px}.fc-garden-level small{font-size:10px;color:#cbb8b6}.fc-progress-head{display:flex;justify-content:space-between;color:#c6cfd0;font-size:12px}.fc-progress{height:10px;background:#24161a;border-radius:2px;overflow:hidden}.fc-progress span{display:block;height:100%;background:#bd545c;border-radius:2px}.fc-progress.health span{background:#83b79d}.fc-garden-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.fc-garden-actions button{flex:1;min-width:75px}.fc-upgrade p{margin-bottom:0}.fc-workshop button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:650px){.fc-workshop-stats{grid-template-columns:1fr}.fc-garden-intro,.fc-upgrade{align-items:flex-start;flex-direction:column}}
 
 /* Playful estate activity hub */
 .fc-play{gap:18px;--fc-line:#923943;--fc-glow:#df8584}
-.fc-play-banner{display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:185px;padding:30px 36px;border:1px solid #bd545c;border-radius:2px;background:radial-gradient(circle at 90% 25%,#592e3670,transparent 34%),linear-gradient(128deg,#29343e,#211316 70%);overflow:hidden}
+.fc-play-banner{display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:185px;padding:30px 36px;border:1px solid #bd545c;border-radius:2px;background:radial-gradient(circle at 90% 25%,#592e3670,transparent 34%),linear-gradient(128deg,#24161a,#211316 70%);overflow:hidden}
 .fc-play-banner h2{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:clamp(26px,3.4vw,43px);font-weight:400;line-height:1.1;color:#f0e7e1;margin:12px 0 10px}
 .fc-play-banner p{max-width:560px;font-size:14px;line-height:1.65;color:#c6cfd0;margin:0}
 .fc-play-eyebrow,.fc-scene-title>div>span,.fc-catalog-dialog header span,.fc-garden-upgrade span{font-size:10px;color:#df8584;letter-spacing:.18em;font-weight:700}
@@ -23,22 +23,22 @@
 .fc-scene-title{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
 .fc-scene-title h3{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:clamp(24px,3vw,33px);font-weight:400;color:#f0e7e1;margin:9px 0}
 .fc-scene-title p{font-size:13px;line-height:1.65;color:#cbb8b6;max-width:650px;margin:0}
-.fc-garden-badge,.fc-expedition-counter{border:1px solid #87959d;background:#29343e;color:#f0e7e1;padding:12px;border-radius:2px;white-space:nowrap}
+.fc-garden-badge,.fc-expedition-counter{border:1px solid #87959d;background:#24161a;color:#f0e7e1;padding:12px;border-radius:2px;white-space:nowrap}
 .fc-garden-world{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .fc-garden-bed,.fc-garden-locked{min-width:0;border:1px solid #bd545c;background:#211316;border-radius:2px;overflow:hidden}
-.fc-bed-sky{position:relative;height:165px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 100%,#923943,#29343e 70%);overflow:hidden}
+.fc-bed-sky{position:relative;height:165px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 100%,#923943,#24161a 70%);overflow:hidden}
 .fc-bed-glow{position:absolute;bottom:-70px;width:85%;height:180px;background:#c6cfd022;filter:blur(30px);border-radius:50%}
 .fc-bed-plant{position:absolute;z-index:2;bottom:14px;font-size:75px;color:#add5a6;text-shadow:0 5px 20px #b8efa266;animation:fc-sway 4s ease-in-out infinite alternate;transform-origin:bottom center}
 .fc-bed-plant.stage-growing{font-size:83px;color:#b0d3a3}
 .fc-bed-plant.stage-grown{font-size:98px;color:#c6cfd0}
-.fc-bed-earth{position:absolute;bottom:0;width:100%;height:31px;background:linear-gradient(#592e36,#29343e);border-top:3px solid #87959d;clip-path:ellipse(80% 100% at 50% 100%)}
+.fc-bed-earth{position:absolute;bottom:0;width:100%;height:31px;background:linear-gradient(#592e36,#24161a);border-top:3px solid #87959d;clip-path:ellipse(80% 100% at 50% 100%)}
 .fc-bed-content{padding:18px;display:grid;gap:10px}
 .fc-bed-content>span{font-size:10px;color:#cbb8b6;letter-spacing:.15em}
 .fc-bed-content h4{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);color:#f0e7e1;font-size:23px;font-weight:400;margin:0}
 .fc-bed-content p{font-size:12px;color:#cbb8b6;line-height:1.5;min-height:34px;margin:0}
 .fc-bed-meter{display:grid;gap:5px}
 .fc-bed-meter label{display:flex;justify-content:space-between;color:#c6cfd0;font-size:11px}
-.fc-bed-meter>div{height:9px;background:#29343e;border-radius:2px;overflow:hidden}
+.fc-bed-meter>div{height:9px;background:#24161a;border-radius:2px;overflow:hidden}
 .fc-bed-meter>div>span{display:block;height:100%;background:linear-gradient(90deg,#bd545c,#df8584);border-radius:2px;transition:width .5s ease}
 .fc-bed-meter.healthy>div>span{background:linear-gradient(90deg,#639581,#a7d5b2)}
 .fc-bed-actions{display:flex;gap:8px}
@@ -49,17 +49,17 @@
 .fc-garden-locked>span{font-size:62px}
 .fc-garden-locked h4{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:20px;margin:0}
 .fc-garden-locked p{font-size:12px;margin:0}
-.fc-garden-upgrade{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px;border:1px solid #923943;border-radius:2px;background:#29343e}
+.fc-garden-upgrade{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px;border:1px solid #923943;border-radius:2px;background:#24161a}
 .fc-garden-upgrade>div{display:grid;gap:5px}
 .fc-garden-upgrade strong{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:20px;color:#f0e7e1;font-weight:400}
 .fc-garden-upgrade p{font-size:12px;color:#cbb8b6;margin:0}
 .fc-expedition-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .fc-expedition-node{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:9px;padding:22px 12px;border:1px solid #923943;border-radius:2px;background:#211316;color:#f0e7e1;text-align:center;min-height:210px}
-.fc-expedition-node.chosen{border-color:#df8584;background:#29343e;box-shadow:0 0 0 2px #df85841f}
-.fc-expedition-art{width:78px;height:78px;display:grid;place-items:center;border-radius:50%;border:1px solid #63313a;background:radial-gradient(#63313a,#29343e);font-size:42px;color:#f0e7e1}
+.fc-expedition-node.chosen{border-color:#df8584;background:#24161a;box-shadow:0 0 0 2px #df85841f}
+.fc-expedition-art{width:78px;height:78px;display:grid;place-items:center;border-radius:50%;border:1px solid #63313a;background:radial-gradient(#63313a,#24161a);font-size:42px;color:#f0e7e1}
 .fc-expedition-node strong{font-size:14px}.fc-expedition-node small{font-size:11px;color:#cbb8b6}
 .fc-expedition-stock{font-size:11px;color:#a8d2bc;margin-top:auto}
-.fc-expedition-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;background:#29343e;border:1px solid #592e36;border-radius:2px;padding:20px}
+.fc-expedition-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;background:#24161a;border:1px solid #592e36;border-radius:2px;padding:20px}
 .fc-expedition-footer strong{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:22px;font-weight:400;color:#f0e7e1}
 .fc-expedition-footer p,.fc-scene-hint{font-size:12px;color:#cbb8b6;line-height:1.6;margin:5px 0}
 .fc-craft-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:15px}
@@ -72,7 +72,7 @@
 .fc-craft-bench h4{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:28px;font-weight:400;margin:0;color:#f0e7e1}
 .fc-craft-bench p{font-size:12px;color:#c6cfd0;margin:0}
 .fc-craft-chain{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:18px 0}
-.fc-craft-ingredient,.fc-craft-product{flex:1;min-width:105px;max-width:170px;display:grid;justify-items:center;gap:8px;text-align:center;padding:16px 10px;border:1px solid #923943;border-radius:2px;background:#29343e}
+.fc-craft-ingredient,.fc-craft-product{flex:1;min-width:105px;max-width:170px;display:grid;justify-items:center;gap:8px;text-align:center;padding:16px 10px;border:1px solid #923943;border-radius:2px;background:#24161a}
 .fc-craft-ingredient>span,.fc-craft-product>span{font-size:34px;color:#c6cfd0}
 .fc-craft-ingredient strong,.fc-craft-product strong{font-size:12px;color:#f0e7e1}
 .fc-craft-ingredient small,.fc-craft-product small{font-size:12px;color:#cbb8b6}
@@ -96,7 +96,7 @@
 .fc-catalog-dialog header{display:flex;justify-content:space-between;gap:20px;align-items:start}
 .fc-catalog-dialog header h3{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:27px;font-weight:400;color:#f0e7e1;margin:7px 0}
 .fc-catalog-dialog header button{background:none;border:0;color:#c6cfd0;font-size:26px;cursor:pointer}
-.fc-catalog-switch{display:flex;gap:8px;flex-wrap:wrap}.fc-catalog-switch button{padding:10px 13px;background:#29343e;color:#c6cfd0;border:1px solid #592e36;border-radius:2px;cursor:pointer}.fc-catalog-switch button.selected{background:#923943;border-color:#c6cfd0;color:white}
+.fc-catalog-switch{display:flex;gap:8px;flex-wrap:wrap}.fc-catalog-switch button{padding:10px 13px;background:#24161a;color:#c6cfd0;border:1px solid #592e36;border-radius:2px;cursor:pointer}.fc-catalog-switch button.selected{background:#923943;border-color:#c6cfd0;color:white}
 .fc-catalog-fields{display:grid;gap:13px}.fc-catalog-fields label{display:grid;gap:6px;font-size:12px;color:#c6cfd0}
 .fc-catalog-fields input,.fc-catalog-fields textarea,.fc-catalog-fields select{width:100%}.fc-catalog-fields textarea{min-height:75px}
 .fc-catalog-input{display:grid;grid-template-columns:minmax(0,1fr) 85px 38px;gap:7px;align-items:center}.fc-catalog-input button{min-height:39px;background:#923943;color:white;border:0;border-radius:2px}
@@ -108,8 +108,8 @@
 @media(prefers-reduced-motion:reduce){.fc-bed-plant,.fc-reveal>span{animation:none}}
 
 .fc-expedition-approaches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.fc-expedition-approaches button{display:grid;grid-template-columns:35px 1fr;gap:3px 12px;align-items:center;text-align:left;padding:17px;background:#29343e;border:1px solid #592e36;color:#f0e7e1;border-radius:2px;cursor:pointer}
-.fc-expedition-approaches button.chosen{background:#29343e;border-color:#c6cfd0;box-shadow:inset 0 0 0 1px #c6cfd044}
+.fc-expedition-approaches button{display:grid;grid-template-columns:35px 1fr;gap:3px 12px;align-items:center;text-align:left;padding:17px;background:#24161a;border:1px solid #592e36;color:#f0e7e1;border-radius:2px;cursor:pointer}
+.fc-expedition-approaches button.chosen{background:#24161a;border-color:#c6cfd0;box-shadow:inset 0 0 0 1px #c6cfd044}
 .fc-expedition-approaches button>span{grid-row:span 2;display:grid;place-items:center;font-size:27px;color:#c6cfd0}
 .fc-expedition-approaches button strong{font-size:13px;color:#f0e7e1}
 .fc-expedition-approaches button small{font-size:11px;color:#cbb8b6}
@@ -123,7 +123,7 @@ button.fc-craft-ingredient.staged{background:#3a4b41;border-color:#9fd1ad;box-sh
 .fc-craft-ingredient.staged em{color:#b6e5c2}
 .fc-craft-product[ondrop]{border-style:dashed}
 
-.fc-mature-opt{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border:1px solid #63313a;background:#29343e;border-radius:2px;font-size:12px;line-height:1.6;color:#c6cfd0}
+.fc-mature-opt{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border:1px solid #63313a;background:#24161a;border-radius:2px;font-size:12px;line-height:1.6;color:#c6cfd0}
 .fc-mature-opt input{flex:0 0 auto;min-height:0!important;width:18px;height:18px;margin-top:1px;accent-color:#df8584}
 .fc-encounter-continue{padding:12px;border-left:3px solid #c6cfd0;background:#92394350;color:#f0e7e1;font-size:12px}
 .fc-encounter-dialog{width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:16px;justify-items:center;text-align:center;padding:clamp(24px,4vw,38px);border:1px solid #df8584;border-radius:2px;background:radial-gradient(circle at 50% 0%,#923943,#211316 65%);box-shadow:0 28px 100px #0c0b0c}
@@ -134,15 +134,15 @@ button.fc-craft-ingredient.staged{background:#3a4b41;border-color:#9fd1ad;box-sh
 .fc-encounter-health{width:100%;display:grid;gap:7px;text-align:left}
 .fc-encounter-health label{display:flex;justify-content:space-between;font-size:12px;color:#f0e7e1}
 .fc-encounter-health small{font-size:11px;color:#cbb8b6}
-.fc-healthbar{height:12px;overflow:hidden;border-radius:2px;background:#29343e}
+.fc-healthbar{height:12px;overflow:hidden;border-radius:2px;background:#24161a}
 .fc-healthbar>span{height:100%;display:block;background:linear-gradient(90deg,#669e8f,#b0dbb4);transition:width .25s}
 .fc-healthbar.hostile>span{background:linear-gradient(90deg,#bd545c,#df8584)}
-.fc-encounter-feedback{width:100%;padding:13px;border-left:3px solid #c6cfd0;background:#29343e;color:#f0e7e1!important;text-align:left;font-size:12px!important}
+.fc-encounter-feedback{width:100%;padding:13px;border-left:3px solid #c6cfd0;background:#24161a;color:#f0e7e1!important;text-align:left;font-size:12px!important}
 .fc-encounter-actions{width:100%;display:flex;gap:11px;flex-wrap:wrap}
 .fc-encounter-actions button{flex:1;min-width:160px;padding:13px;border:1px solid #c6cfd0;border-radius:2px;background:#923943;color:#fff0f6;font-weight:700;cursor:pointer}
-.fc-encounter-actions button.secondary{background:#29343e;border-color:#63313a}
+.fc-encounter-actions button.secondary{background:#24161a;border-color:#63313a}
 .fc-encounter-library{display:flex;gap:7px;overflow-x:auto;padding:3px 0 9px}
-.fc-encounter-library button{flex:0 0 auto;border:1px solid #592e36;border-radius:2px;padding:10px;background:#29343e;color:#c6cfd0;cursor:pointer}
+.fc-encounter-library button{flex:0 0 auto;border:1px solid #592e36;border-radius:2px;padding:10px;background:#24161a;color:#c6cfd0;cursor:pointer}
 .fc-encounter-library button.selected{border-color:#c6cfd0;background:#592e36}
 .fc-encounter-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .fc-encounter-enabled{display:flex!important;flex-direction:row;align-items:center}
@@ -151,15 +151,15 @@ button.fc-craft-ingredient.staged{background:#3a4b41;border-color:#9fd1ad;box-sh
 @media(max-width:520px){.fc-encounter-settings{grid-template-columns:1fr}}
 
 .fc-zone-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.fc-zone-card{min-height:160px;display:grid;align-content:start;gap:9px;text-align:left;border:1px solid #63313a;border-radius:2px;padding:20px;background:radial-gradient(circle at 90% 10%,#592e3655,transparent 60%),#29343e;color:#f0e7e1;cursor:pointer}
-.fc-zone-card.chosen{border-color:#df8584;box-shadow:inset 0 0 0 1px #df858454;background:#29343e}
+.fc-zone-card{min-height:160px;display:grid;align-content:start;gap:9px;text-align:left;border:1px solid #63313a;border-radius:2px;padding:20px;background:radial-gradient(circle at 90% 10%,#592e3655,transparent 60%),#24161a;color:#f0e7e1;cursor:pointer}
+.fc-zone-card.chosen{border-color:#df8584;box-shadow:inset 0 0 0 1px #df858454;background:#24161a}
 .fc-zone-card>span{font-size:10px;letter-spacing:.13em;color:#c6cfd0}
 .fc-zone-card strong{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-weight:400;font-size:23px}
 .fc-zone-card small{font-size:12px;color:#c6cfd0;line-height:1.5}
 .fc-zone-card em{font-size:11px;font-style:normal;color:#a6d9ba}
 .fc-zone-resources{display:grid;gap:14px;padding:16px;border:1px solid #592e36;border-radius:2px;background:#211316}
 .fc-zone-resources-title{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#f0e7e1}
-.fc-zone-resources-title button,.fc-recipe-level-edit{border:1px solid #87959d;background:#29343e;color:#f0e7e1;padding:7px 12px;border-radius:2px;cursor:pointer}
+.fc-zone-resources-title button,.fc-recipe-level-edit{border:1px solid #87959d;background:#24161a;color:#f0e7e1;padding:7px 12px;border-radius:2px;cursor:pointer}
 .fc-zone-material-edit{display:grid;grid-template-columns:minmax(0,1fr) 88px 35px;gap:7px}
 .fc-zone-material-edit button{background:#923943;border:1px solid #63313a;color:#f0e7e1;border-radius:2px}
 .fc-expedition-node:disabled{opacity:.42;cursor:not-allowed}
@@ -173,7 +173,7 @@ button.fc-craft-ingredient.staged{background:#3a4b41;border-color:#9fd1ad;box-sh
 
 /* Distinct recipe professions within the Order workshop. */
 .fc-craft-categories{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap}
-.fc-craft-categories button{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-width:135px;max-width:100%;padding:12px 15px;border:1px solid #63313a;border-radius:2px;background:#29343e;color:#c6cfd0;font-size:12px;font-weight:700;cursor:pointer}
+.fc-craft-categories button{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-width:135px;max-width:100%;padding:12px 15px;border:1px solid #63313a;border-radius:2px;background:#24161a;color:#c6cfd0;font-size:12px;font-weight:700;cursor:pointer}
 .fc-craft-categories button.chosen{background:#923943;border-color:#df8584;color:#fff0f6;box-shadow:inset 0 -2px 0 #df8584}
 .fc-craft-categories button small{font-size:11px;color:#c6cfd0;background:#21131655;padding:3px 7px;border-radius:2px}
 .fc-recipe-management{display:flex;flex-wrap:wrap;gap:8px}
@@ -182,21 +182,21 @@ button.fc-craft-ingredient.staged{background:#3a4b41;border-color:#9fd1ad;box-sh
 
 /* One unified crafting station: all professions share the same bench. */
 .fc-play .fc-craft-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
-.fc-play .fc-craft-categories button{max-width:none;min-width:0;min-height:54px;justify-content:center;gap:9px;flex-wrap:wrap;text-align:center;border-radius:2px;background:linear-gradient(150deg,#29343e,#211316);border:1px solid #923943;color:#c6cfd0;font:600 12px/1.4 inherit;box-shadow:inset 0 1px #f0e7e10a}
-.fc-play .fc-craft-categories button.chosen{border-color:#c6cfd0;background:linear-gradient(135deg,#592e36,#29343e);color:#f0e7e1;box-shadow:inset 0 -3px 0 #df8584}
+.fc-play .fc-craft-categories button{max-width:none;min-width:0;min-height:54px;justify-content:center;gap:9px;flex-wrap:wrap;text-align:center;border-radius:2px;background:linear-gradient(150deg,#24161a,#211316);border:1px solid #923943;color:#c6cfd0;font:600 12px/1.4 inherit;box-shadow:inset 0 1px #f0e7e10a}
+.fc-play .fc-craft-categories button.chosen{border-color:#c6cfd0;background:linear-gradient(135deg,#592e36,#24161a);color:#f0e7e1;box-shadow:inset 0 -3px 0 #df8584}
 .fc-play .fc-craft-layout{grid-template-columns:minmax(220px,.88fr) minmax(0,1.8fr);align-items:stretch;gap:15px}
 .fc-play .fc-recipe-index{align-content:start;padding:10px;max-height:710px;overflow-y:auto;border:1px solid #592e36;background:#211316;border-radius:2px}
-.fc-play .fc-recipe-index button{display:grid;min-height:72px;grid-template-columns:44px 1fr;align-items:center;padding:13px;border:1px solid #592e36;border-radius:2px;background:linear-gradient(120deg,#29343e,#211316);transition:background .15s,border-color .15s}
+.fc-play .fc-recipe-index button{display:grid;min-height:72px;grid-template-columns:44px 1fr;align-items:center;padding:13px;border:1px solid #592e36;border-radius:2px;background:linear-gradient(120deg,#24161a,#211316);transition:background .15s,border-color .15s}
 .fc-play .fc-recipe-index button>span{display:grid;place-items:center;width:39px;height:39px;border-radius:2px;border:1px solid #87959d;background:#592e36;color:#f0e7e1}
 .fc-play .fc-recipe-index button strong{color:#f0e7e1;font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-weight:400;font-size:16px;line-height:1.2}
 .fc-play .fc-recipe-index button small{color:#cbb8b6;font-size:10px}
 .fc-play .fc-recipe-index button.chosen{background:#592e36;border-color:#c6cfd0;box-shadow:inset 3px 0 0 #c6cfd0}
-.fc-play .fc-craft-bench{border:1px solid #bd545c;border-radius:2px;padding:clamp(18px,3vw,32px);background:radial-gradient(ellipse at 52% 13%,#592e36 0%,#29343e 45%,#211316 95%);box-shadow:inset 0 0 0 7px #2113163d;align-content:start;gap:14px;min-height:485px}
+.fc-play .fc-craft-bench{border:1px solid #bd545c;border-radius:2px;padding:clamp(18px,3vw,32px);background:radial-gradient(ellipse at 52% 13%,#592e36 0%,#24161a 45%,#211316 95%);box-shadow:inset 0 0 0 7px #2113163d;align-content:start;gap:14px;min-height:485px}
 .fc-play .fc-craft-bench>span{font-size:10px;letter-spacing:.16em;color:#c6cfd0;font-weight:700}
 .fc-play .fc-craft-bench h4{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:clamp(27px,3vw,38px);letter-spacing:-.02em;color:#f0e7e1;margin:0;font-weight:400}
 .fc-play .fc-craft-bench>p:not(.fc-scene-hint){font-size:13px;color:#c6cfd0;line-height:1.6}
 .fc-play .fc-craft-chain{position:relative;display:flex;gap:11px;align-items:stretch;justify-content:center;flex-wrap:wrap;padding:20px 14px;background:linear-gradient(135deg,#211316aa,#29343eaa);border:1px solid #63313a;border-radius:2px}
-.fc-play .fc-craft-ingredient,.fc-play .fc-craft-product{flex:1 1 130px;min-width:114px;max-width:none;min-height:145px;padding:16px 11px;border:1px solid #63313a;background:radial-gradient(circle at 50% 0%,#592e36,#29343e 75%);border-radius:2px;justify-content:center;gap:7px}
+.fc-play .fc-craft-ingredient,.fc-play .fc-craft-product{flex:1 1 130px;min-width:114px;max-width:none;min-height:145px;padding:16px 11px;border:1px solid #63313a;background:radial-gradient(circle at 50% 0%,#592e36,#24161a 75%);border-radius:2px;justify-content:center;gap:7px}
 .fc-play .fc-craft-ingredient>span,.fc-play .fc-craft-product>span{font-size:41px;text-shadow:0 0 19px #f0e7e15a}
 .fc-play .fc-craft-ingredient strong,.fc-play .fc-craft-product strong{font-size:13px}
 .fc-play .fc-craft-ingredient small,.fc-play .fc-craft-product small{font-size:12px;color:#c6cfd0}
@@ -217,11 +217,11 @@ button.fc-craft-ingredient.staged{background:#3a4b41;border-color:#9fd1ad;box-sh
 .fc-crafted-gear-bonuses small{font-size:10px;color:#c6cfd0;margin-left:auto}
 
 .fc-reserve-choice{display:grid;gap:6px;color:#f0e7e1;font-size:12px}
-.fc-reserve-choice select{min-height:40px;max-width:250px;padding:8px 12px;border:1px solid #87959d;border-radius:2px;background:#29343e;color:#f0e7e1}
-.fc-reserved-panel{display:grid;gap:10px;margin:12px 0 16px;padding:17px 19px;border:1px solid #63313a;border-radius:2px;background:linear-gradient(135deg,#29343e,#211316)}
+.fc-reserve-choice select{min-height:40px;max-width:250px;padding:8px 12px;border:1px solid #87959d;border-radius:2px;background:#24161a;color:#f0e7e1}
+.fc-reserved-panel{display:grid;gap:10px;margin:12px 0 16px;padding:17px 19px;border:1px solid #63313a;border-radius:2px;background:linear-gradient(135deg,#24161a,#211316)}
 .fc-reserved-panel>div>strong{font:400 21px var(--imperial-heading, 'Arial Narrow', sans-serif);color:#f0e7e1}
 .fc-reserved-panel>div>p{font-size:11px;line-height:1.6;color:#c6cfd0;margin:5px 0}
-.fc-reserved-panel article{display:flex;align-items:center;gap:11px;flex-wrap:wrap;background:#29343e;border:1px solid #592e36;padding:12px;border-radius:2px}
+.fc-reserved-panel article{display:flex;align-items:center;gap:11px;flex-wrap:wrap;background:#24161a;border:1px solid #592e36;padding:12px;border-radius:2px}
 .fc-reserved-panel article>div{display:grid;gap:4px;flex:1;min-width:140px}
 .fc-reserved-panel article strong{font-size:13px;color:#f0e7e1}
 .fc-reserved-panel article small,.fc-reserved-panel>small{font-size:11px;color:#c6cfd0}

@@ -3,10 +3,10 @@
 .wa-industry .military-panel{
  --military-bg:#191014;
  --military-inset:#201217;
- --military-deep:#101f2a;
- --military-hover:#314450;
+ --military-deep:#151012;
+ --military-hover:#24161a;
  --military-border:#563039;
- --military-line:#3c5061;
+ --military-line:#24161a;
  --military-brass:#debf8c;
  --military-text:#e7e4df;
  --military-muted:#a1b3c1;
@@ -27,7 +27,7 @@
 .military-hero p{margin:4px 0 0;color:#acbdc9;font-size:12px;line-height:1.45}
 .wa-industry .military-panel :is(.military-hero,.military-heading,.military-editline,.military-actions,.military-modal footer,.military-empty)>button,
 .wa-industry .military-panel .military-line button{
- min-height:35px;background:#304553;border:1px solid #927d64;
+ min-height:35px;background:#24161a;border:1px solid #927d64;
  color:#f1ddc1;padding:8px 12px;border-radius:4px;font-size:12px;font-weight:650;
 }
 .wa-industry .military-panel button:hover:not(:disabled){filter:brightness(1.12)}
@@ -38,26 +38,26 @@
  min-width:0;background:var(--military-bg);border:1px solid var(--military-border);border-radius:5px;
 }
 .military-directory{padding:0;max-height:690px;overflow-y:auto;display:grid;align-content:start;gap:0}
-.military-directory h4{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--military-brass);margin:0;padding:13px 14px;background:#1e2d39;border-bottom:1px solid var(--military-line)}
+.military-directory h4{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--military-brass);margin:0;padding:13px 14px;background:#151012;border-bottom:1px solid var(--military-line)}
 .wa-industry .military-directory button{
  width:100%;display:grid;gap:4px;text-align:left;min-height:67px;
- padding:11px 13px;background:transparent;border:0;border-bottom:1px solid #2c4051;border-radius:0;
+ padding:11px 13px;background:transparent;border:0;border-bottom:1px solid #24161a;border-radius:0;
  color:var(--military-text);
 }
 .wa-industry .military-directory button:hover:not(:disabled){background:var(--military-hover);filter:none}
-.wa-industry .military-directory button.selected{background:#2b3e49;border-left:3px solid #ccb089;padding-left:10px}
+.wa-industry .military-directory button.selected{background:#24161a;border-left:3px solid #ccb089;padding-left:10px}
 .military-directory button strong{font-size:13px;font-weight:700}
 .military-directory button small{color:#b9c6ce;font-size:11px}
 .military-directory button span{color:var(--military-brass);font-size:10px}
 .military-directory>p{margin:0;padding:15px;color:var(--military-muted);font-size:12px}
 .military-detail{display:grid;gap:0;min-height:125px;overflow:hidden}
-.military-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:15px 17px;background:#1e2d39;border-bottom:1px solid var(--military-line)}
+.military-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:15px 17px;background:#151012;border-bottom:1px solid var(--military-line)}
 .military-heading small{color:var(--military-brass);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 .military-heading h3{margin:4px 0;font-size:20px;color:#f2debd;font-family:var(--imperial-heading,'Barlow Condensed',Arial,sans-serif)}
 .military-heading p{margin:4px 0 0;color:var(--military-muted);font-size:12px}
 .military-integrity,.military-block{background:transparent;border:0;border-radius:0;padding:15px 17px;border-bottom:1px solid var(--military-line);min-width:0}
 .military-integrity>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#dfcfb5;font-size:12px}
-.military-integrity progress{display:block;width:100%;height:10px;margin:10px 0 12px;accent-color:#b2aa7c;background:var(--military-deep);border:1px solid #516577;border-radius:2px}
+.military-integrity progress{display:block;width:100%;height:10px;margin:10px 0 12px;accent-color:#b2aa7c;background:var(--military-deep);border:1px solid #63343d;border-radius:2px}
 .military-integrity progress::-webkit-progress-bar{background:var(--military-deep)}
 .military-integrity progress::-webkit-progress-value{background:#a9be9c}
 .military-integrity progress::-moz-progress-bar{background:#a9be9c}
@@ -69,13 +69,13 @@
 .military-block p{color:var(--military-muted);margin:6px 0;font-size:12px;line-height:1.5}
 .military-block small{font-size:11px;color:var(--military-muted)}
 .military-large{font-size:19px;color:#f1dabc;display:block;margin:8px 0}
-.military-line{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #344955;padding:9px 0;color:var(--military-text)}
+.military-line{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #24161a;padding:9px 0;color:var(--military-text)}
 .military-line span small{display:block;margin-top:3px}
 .military-line strong{font-size:12px;color:#e8cb9c;font-weight:700}
 .military-editline{padding-top:10px}
 .military-editline label{display:grid;gap:5px;color:#b7c3cb;font-size:11px;min-width:130px}
 .wa-industry .military-panel :is(input,select,textarea){
- background:#101f2a;border:1px solid #526879;border-radius:4px;color:#e7e8e9;
+ background:#151012;border:1px solid #63343d;border-radius:4px;color:#e7e8e9;
  padding:8px 10px;min-width:0;max-width:100%;font:inherit;min-height:36px;
 }
 .wa-industry .military-panel input[type=number]{width:95px}
@@ -86,14 +86,14 @@
 .military-empty button{display:none}
 .military-overlay{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:#080e14d9;padding:18px}
 .wa-industry .military-modal{
- background:#191014;border:1px solid #627584;border-radius:5px;color:var(--military-text);
+ background:#191014;border:1px solid #ad9899;border-radius:5px;color:var(--military-text);
  width:min(600px,100%);max-height:min(88vh,850px);overflow:auto;padding:0;
  box-shadow:0 16px 60px #080d13b3;
 }
-.military-modal header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 17px;background:#233543;border-bottom:1px solid var(--military-line)}
+.military-modal header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 17px;background:#24161a;border-bottom:1px solid var(--military-line)}
 .military-modal header h3{font-size:17px;color:#f1dabc;margin:0}
 .wa-industry .military-modal header button,.wa-industry .military-modal footer button:first-child{
- background:#253743;border:1px solid #516474;border-radius:4px;color:#dce2e5;padding:8px 11px;font:inherit;min-height:35px;
+ background:#24161a;border:1px solid #63343d;border-radius:4px;color:#dce2e5;padding:8px 11px;font:inherit;min-height:35px;
 }
 .military-form{display:grid;gap:12px;padding:17px}
 .military-form label{display:grid;gap:5px;min-width:0;color:#b7c3cb;font-size:11px}

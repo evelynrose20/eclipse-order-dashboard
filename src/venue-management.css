@@ -4,26 +4,26 @@
 .vm-head p{color:#c4b1b0;max-width:650px;margin:0}
 .vm-actions,.vm-person-actions,.vm-dialog-footer{display:flex;gap:9px;flex-wrap:wrap}
 .vm-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 15px;background:#191014;border:1px solid #63313a;margin-bottom:15px}
-.vm-toolbar [role=tablist]{display:flex;gap:4px}.vm-toolbar [role=tab]{border:1px solid #63313a;background:#101f2a;color:#bac7cd;padding:9px 15px;cursor:pointer;font-weight:700}
-.vm-toolbar [role=tab].selected{background:#31404d;border-color:#c6a16a;color:#f1dabc}.vm-toolbar [role=tab] span{margin-left:8px;color:#debf8c}
+.vm-toolbar [role=tablist]{display:flex;gap:4px}.vm-toolbar [role=tab]{border:1px solid #63313a;background:#151012;color:#bac7cd;padding:9px 15px;cursor:pointer;font-weight:700}
+.vm-toolbar [role=tab].selected{background:#24161a;border-color:#c6a16a;color:#f1dabc}.vm-toolbar [role=tab] span{margin-left:8px;color:#debf8c}
 .vm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.vm-person{display:flex;gap:14px;padding:13px;background:#1b1215;border:1px solid #63313a;min-width:0}
-.vm-portrait{width:126px;min-height:132px;flex:none;display:grid;place-items:center;background:#101f2a;border:1px solid #405462;overflow:hidden}.vm-portrait img{width:100%;height:100%;object-fit:cover}.vm-portrait span{font-size:43px;color:#bd545c}
+.vm-portrait{width:126px;min-height:132px;flex:none;display:grid;place-items:center;background:#151012;border:1px solid #63343d;overflow:hidden}.vm-portrait img{width:100%;height:100%;object-fit:cover}.vm-portrait span{font-size:43px;color:#bd545c}
 .vm-person-info{min-width:0;flex:1}.vm-person-category{font-size:10px;letter-spacing:.13em;color:#debf8c;font-weight:700}
 .vm-person h3{font:600 23px/1.1 var(--imperial-heading,Arial,sans-serif);margin:6px 0}.vm-person-title{color:#c4b095;margin:0 0 6px}
 .vm-person-description{color:#c4b1b0;font-size:12px;max-height:55px;overflow:auto;margin:0 0 10px}
 .vm-person-actions button{background:#211316;border:1px solid #63313a;color:#f0e7e1;padding:6px 9px;cursor:pointer;font-size:11px}
 .vm-person-actions button:disabled{opacity:.35;cursor:default}.vm-person-actions .vm-danger{border-color:#963f49;color:#f0a3ad}
-.vm-notice,.vm-error,.vm-empty{padding:12px 16px;background:#211316;border:1px solid #435565;margin:12px 0}.vm-error{border-color:#bd545c;color:#f5afb3}
+.vm-notice,.vm-error,.vm-empty{padding:12px 16px;background:#211316;border:1px solid #63343d;margin:12px 0}.vm-error{border-color:#bd545c;color:#f5afb3}
 .vm-backdrop{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#030609c9;padding:15px}
-.vm-dialog{width:min(900px,100%);max-height:93vh;overflow:auto;background:#191014;border:1px solid #667684;box-shadow:0 20px 60px #0008}
+.vm-dialog{width:min(900px,100%);max-height:93vh;overflow:auto;background:#191014;border:1px solid #ad9899;box-shadow:0 20px 60px #0008}
 .vm-dialog-head{padding:20px 24px;border-bottom:1px solid #63313a;display:flex;justify-content:space-between;align-items:center}
 .vm-dialog-head h2{font:600 27px var(--imperial-heading,Arial,sans-serif);margin:3px 0}.vm-dialog-head button{background:transparent;border:0;color:#f0e7e1;font-size:20px;cursor:pointer}
 .vm-dialog-body{padding:20px 24px;display:grid;grid-template-columns:235px minmax(0,1fr);gap:25px}
 .vm-dialog-image .vm-portrait{width:100%;height:200px}.vm-dialog-image>small{display:block;color:#c4b1b0;margin-top:8px}
-.vm-upload{display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid #c6a16a;background:#29343e;color:#f1dabc;padding:10px;cursor:pointer;margin-top:11px}
+.vm-upload{display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid #c6a16a;background:#24161a;color:#f1dabc;padding:10px;cursor:pointer;margin-top:11px}
 .vm-upload input{position:absolute;width:1px;height:1px;opacity:0}
 .vm-form{display:grid;gap:13px}.vm-form>label{display:grid;gap:5px;color:#cbd4d7;font-weight:600;font-size:12px}
-.vm-form input:not([type=checkbox]),.vm-form textarea{background:#101f2a;color:#f0e7e1;border:1px solid #405462;padding:10px;font:inherit;width:100%;border-radius:2px}
+.vm-form input:not([type=checkbox]),.vm-form textarea{background:#151012;color:#f0e7e1;border:1px solid #63343d;padding:10px;font:inherit;width:100%;border-radius:2px}
 .vm-form .vm-check{display:flex;align-items:center;gap:8px}.vm-form .vm-check input{accent-color:#a8313d}
 .vm-dialog-footer{justify-content:flex-end;border-top:1px solid #63313a;padding:16px 24px}
 @media(max-width:1120px){.vm-grid{grid-template-columns:1fr}}

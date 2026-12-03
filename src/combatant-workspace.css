@@ -72,7 +72,7 @@
 .combat-workspace .combat-side-choice{display:flex;align-items:center;gap:10px;justify-content:center;min-height:57px;color:#d8c5c0;background:#211316;border:1px solid #923943;border-radius:2px;font-size:12px}
 .combat-side-choice>span{font-size:20px}
 .combat-workspace .combat-side-choice.selected{background:#923943;border-color:#d8c5c0;color:#fff2f1}
-.combat-workspace .combat-side-choice.side-ally.selected{background:#2b514d;border-color:#89cebb}
+.combat-workspace .combat-side-choice.side-ally.selected{background:#24161a;border-color:#89cebb}
 .combat-workspace .combat-side-choice.side-npc.selected{background:#923943;border-color:#df8584}
 .combat-add-fields{display:grid;grid-template-columns:minmax(180px,2fr) repeat(3,minmax(95px,1fr));gap:12px}
 .combat-add-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
