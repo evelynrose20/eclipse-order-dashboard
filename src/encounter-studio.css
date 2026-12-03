@@ -165,3 +165,20 @@
 .encounter-feedback>.mini-btn{margin-left:auto}
 .encounter-feedback:focus-within{outline:1px solid #c6cfd0}
 @media(max-width:700px){.encounter-feedback{align-items:start}.encounter-feedback>.mini-btn{margin-left:0}}
+
+
+/* Mission debrief: compact, native imperial workspace. */
+.mission-rewards .panel-heading{margin-bottom:12px}
+.mission-reward-controls{display:grid;gap:12px}
+.mission-reward-preview{padding:14px;background:#182733;border:1px solid #40515b;border-radius:3px;display:grid;gap:10px}
+.mission-reward-preview h3,.mission-reward-history h3{font:normal 19px var(--imperial-heading,'Arial Narrow',sans-serif);color:#e7e9e7;margin:0}
+.mission-reward-preview p{margin:0;color:#acbdc9;font-size:12px}
+.mission-reward-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px}
+.mission-reward-stat{display:grid;gap:5px;background:#202a33;border:1px solid #40515b;padding:9px;border-radius:2px}
+.mission-reward-stat span{font-size:10px;letter-spacing:.06em;color:#acbdc9;text-transform:uppercase}
+.mission-reward-stat strong{font-size:14px;color:#e7e9e7}
+.mission-reward-history{display:grid;gap:10px;margin-top:16px}
+.mission-reward-awards{display:grid;gap:5px}
+.mission-reward-award{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:#202a33;border:1px solid #40515b;color:#e7e9e7;font-size:13px}
+.mission-reward-award span{color:#a9dfc3;white-space:nowrap}
+@media(max-width:600px){.mission-reward-award{align-items:flex-start;flex-direction:column}.mission-reward-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
