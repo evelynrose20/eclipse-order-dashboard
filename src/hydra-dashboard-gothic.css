@@ -1,0 +1,277 @@
+/* HYDRA · THE HOUSEHOLD RECORDS
+   Shared authenticated dashboard treatment, paired with the public ancestral house.
+   Scoped to the dashboard; tactical map terrain, faction identity, status colors,
+   equipment illustrations and event content retain their own semantic palettes. */
+.app-shell.eo-local{
+ --hydra-black:#080808;
+ --hydra-base:#100b0e;
+ --hydra-panel:#1b1015;
+ --hydra-panel-raised:#24141a;
+ --hydra-inset:#0b090c;
+ --hydra-border:#634047;
+ --hydra-red:#a52535;
+ --hydra-red-hover:#bc394a;
+ --hydra-gold:#c6a16a;
+ --hydra-text:#f0e7e1;
+ --hydra-muted:#c4b1b0;
+ --imperial-void:var(--hydra-black);
+ --imperial-iron:var(--hydra-base);
+ --imperial-steel:var(--hydra-panel);
+ --imperial-crimson:var(--hydra-red);
+ --imperial-bright:var(--hydra-red-hover);
+ --imperial-silver:var(--hydra-text);
+ --imperial-parchment:var(--hydra-text);
+ --imperial-line:var(--hydra-border);
+ --imperial-muted:var(--hydra-muted);
+ --imperial-brass:var(--hydra-gold);
+ --imperial-heading:'Cormorant Garamond',Georgia,serif;
+ --imperial-display:'Cinzel',Georgia,serif;
+ --imperial-ui:'IBM Plex Sans',Arial,sans-serif;
+ --eo-ui-field:#120d11;
+ --eo-ui-field-hover:#23141b;
+ --eo-ui-line:#754851;
+ --eo-ui-line-hover:#b38c72;
+ --eo-ui-text:#f0e7e1;
+ --eo-ui-muted:#c4b1b0;
+ --eo-ui-accent:#c6a16a;
+ color:var(--hydra-text);
+ color-scheme:dark;
+ font-family:var(--imperial-ui);
+ background:radial-gradient(ellipse at 88% 4%,#52202d30,transparent 39%),#09080a!important;
+}
+.app-shell.eo-local .main,.app-shell.eo-local .content,.app-shell.eo-local .workspace-main{
+ background-color:transparent;
+}
+/* An ancestral library instead of the old steel command console. */
+.eo-local.app-shell .order-nav{
+ background:linear-gradient(180deg,#1d1016,#0c090c 42%,#080709)!important;
+ border-right:1px solid #71434b!important;
+ box-shadow:inset -3px 0 0 #090609,3px 0 28px #0005;
+}
+.eo-local.app-shell .order-nav-brand{
+ position:relative;
+ background:radial-gradient(ellipse at 20% 12%,#67253851,transparent 73%),#1b1016!important;
+ border-bottom:1px solid #8b6060!important;
+}
+.eo-local.app-shell .order-nav-brand:after{
+ content:'✧';position:absolute;right:17px;top:13px;color:#bd9a6a;font:16px Georgia,serif;
+}
+.eo-local.app-shell .order-nav-brand strong{
+ font:600 19px/1.1 var(--imperial-heading)!important;letter-spacing:.04em!important;text-transform:none!important;
+ color:#f4e5d9!important;
+}
+.eo-local.app-shell .order-nav-brand small{
+ font:500 9px/1.5 var(--imperial-display)!important;color:var(--hydra-gold)!important;letter-spacing:.07em!important;
+}
+.eo-local.app-shell .order-nav-brand-icon{
+ background:radial-gradient(circle,#5e1c2b,#110b0f)!important;
+ color:#e6c9b6!important;border:1px solid #a57a60!important;border-radius:50%!important;
+}
+.eo-local.app-shell .order-nav-workspace{
+ background:#160d13!important;border-bottom:1px solid #58333b!important;
+ color:#e8d9d1!important;
+}
+.eo-local.app-shell .order-nav-group-head{
+ font:500 11px/1.3 var(--imperial-display)!important;color:#c6a16a!important;
+ text-transform:none!important;letter-spacing:.08em!important;
+}
+.eo-local.app-shell .order-nav-search{background:#0e0b0e!important;border-color:#6c4651!important}
+.eo-local.app-shell .order-nav-item{
+ border-left:2px solid transparent;
+ color:#d9c8c4!important;
+ transition:background .15s,border-color .15s;
+}
+.eo-local.app-shell .order-nav-item:hover{
+ background:#351b26!important;border-left-color:#9d6770!important;
+}
+.eo-local.app-shell .order-nav-item.active{
+ background:linear-gradient(90deg,#4c1c2d,#221219)!important;
+ border-left-color:#c6a16a!important;color:#f7e5d8!important;
+}
+.eo-local.app-shell .order-nav-item.active .order-nav-symbol{color:#e3ba85!important}
+.eo-local.app-shell .order-nav-symbol{color:#c59a8f!important}
+.eo-local.app-shell .order-nav-footer{
+ background:#100a0e!important;border-top:1px solid #754851!important;
+}
+/* The entry to each dashboard page should look like an inscribed folio. */
+.eo-local.app-shell .topbar{
+ background:#100a0e!important;border-bottom:1px solid #774a52!important;
+ box-shadow:0 4px 22px #0005;
+}
+.eo-local.app-shell .page-intro{
+ position:relative;isolation:isolate;overflow:hidden;
+ border:1px solid #754650!important;
+ background:radial-gradient(ellipse at 80% 5%,#642c3952,transparent 47%),linear-gradient(120deg,#26151d,#120c11 70%)!important;
+ box-shadow:inset 0 0 0 4px #120c10,inset 0 0 0 5px #8e6c544a;
+}
+.eo-local.app-shell .page-intro:after{
+ content:'✧'!important;
+ position:absolute;top:0;right:22px;left:auto;
+ font:100px/1 Georgia,serif!important;color:#bc916a1c!important;
+ pointer-events:none;
+}
+.eo-local.app-shell .page-intro .eyebrow{
+ font:500 10px/1.5 var(--imperial-display)!important;color:#c6a16a!important;
+ letter-spacing:.11em!important;
+}
+.eo-local.app-shell .page-intro h1{
+ font:500 clamp(30px,3vw,47px)/1.02 var(--imperial-heading)!important;
+ letter-spacing:0!important;text-transform:none!important;color:#f4e4da!important;
+}
+.eo-local.app-shell .page-intro p{color:#cab7b5!important;line-height:1.55}
+/* Every generic panel is a record held in the same family archive. */
+.eo-local.app-shell :is(.panel,.eo-summary>div,.discord-account-panel,.eo-member,.eo-character,.hierarchy-card){
+ background:linear-gradient(150deg,#21131a,#100b10 78%)!important;
+ border:1px solid #714751!important;
+ box-shadow:inset 0 0 0 3px #100c10,0 10px 27px #0004;
+ border-radius:2px!important;
+}
+.eo-local.app-shell :is(.panel,.eo-summary>div,.discord-account-panel,.hierarchy-card) :is(h2,h3,h4){
+ font-family:var(--imperial-heading)!important;
+ font-weight:600!important;
+ letter-spacing:0!important;
+ text-transform:none!important;
+ color:#efded4!important;
+}
+.eo-local.app-shell :is(.eo-toolbar h2,.panel-heading h2,.eo-member-title,.eo-panel-title){
+ font:600 clamp(23px,2.2vw,32px)/1.15 var(--imperial-heading)!important;
+ letter-spacing:0!important;text-transform:none!important;
+}
+.eo-local.app-shell .eyebrow,.eo-local.app-shell :is(.eo-stat-label,.eo-summary span){
+ color:#c8a77f;
+}
+.eo-local.app-shell :is(.eo-card,.eo-box,.eo-summary>div,.eo-member,.eo-character,.hierarchy-card):hover{
+ border-color:#95636a;
+}
+/* Native controls and list rows: velvet over steel. */
+.eo-local.app-shell :is(input:not([type='checkbox']):not([type='radio']):not([type='range']),select,textarea){
+ background-color:#100b10!important;border:1px solid #704a51!important;
+ color:#eee2dc!important;border-radius:2px!important;box-shadow:inset 0 1px 3px #0005;
+}
+.eo-local.app-shell :is(input,select,textarea):focus-visible{
+ border-color:#c6a16a!important;outline:2px solid #c6a16a!important;outline-offset:1px;
+}
+.eo-local.app-shell :is(.btn,.eo-primary,.primary,.btn-primary,.btn-primary-action):not(:disabled){
+ border-radius:2px;
+}
+.eo-local.app-shell :is(.btn.primary,.eo-primary,.btn-primary,.primary-action):not(:disabled){
+ background:linear-gradient(140deg,#862b3e,#541c2b)!important;
+ border:1px solid #b78074!important;color:#fff2e9!important;
+}
+.eo-local.app-shell :is(.btn.primary,.eo-primary,.btn-primary,.primary-action):hover:not(:disabled){
+ background:#a33043!important;border-color:#d5a77e!important;
+}
+.eo-local.app-shell :is(.eo-tab.active,.eo-nav-tab.active,.wa-tabs button.active,.fc-play-nav button.active,.dossier-tabs button.active){
+ background:#481d2d!important;border-color:#c6a16a!important;color:#f6e5d6!important;
+}
+.eo-local.app-shell :is(table,thead,tbody,tr,td,th){
+ border-color:#64424a;
+}
+.eo-local.app-shell :is(th,thead td){
+ background:#21131b;color:#d6b893;
+ font-family:var(--imperial-ui);
+}
+.eo-local.app-shell :is(td,tr):not(.selected){color:inherit}
+.eo-local.app-shell :is(details,summary){border-color:#6f4550}
+.eo-local.app-shell :is(dialog,[role='dialog'],[aria-modal='true'],.eo-modal,.modal-content,.se-window){
+ color:#f0e7e1;
+ border-color:#8d5b5e!important;
+ box-shadow:0 22px 75px #000d;
+}
+.eo-local.app-shell :is(.modal-header,.se-header,.dialog-header){
+ background:linear-gradient(100deg,#401a29,#1b1016)!important;border-bottom-color:#9a6e69!important;
+}
+.eo-local.app-shell :is(.modal-header h2,.se-header h2,.dialog-header h2){
+ font-family:var(--imperial-heading)!important;font-weight:600!important;
+}
+/* Shared feature shells: visual framing only, never rewrite gameplay semantics. */
+.eo-local.app-shell :is(
+ .wa-root,.wa-industry,.wdi-root,.freight-root,.eo-tradeboard,.eo-commerce,
+ .eo-fronts,.eo-treasury,.eo-construction,.fc-workshop,.fc-play,.faction-workspace,
+ .encounter-studio,.order-event-board,.gov-root,.sen-root,.dossier-root,
+ .rp-profile-stack,.eo-dashboard,.eo-ledger,.family-care
+ ){
+ --wa-metal:#140e12;--wa-border:#69424b;--wa-brass:#c6a16a;
+ --wa-ink:#f0e7e1;--wa-muted:#c4b1b0;
+ --eo-ui-field:#100b10;--eo-ui-line:#754851;
+ color:#f0e7e1;
+}
+.eo-local.app-shell :is(
+ .wa-heading,.wa-industry-heading,.wdi-header,.freight-toolbar,.eo-trade-hero,
+ .fc-play-banner,.order-event-board-intro,.encounter-studio-aside-header,
+ .military-hero,.gov-hero,.dossier-hero,.eo-fronts-header
+ ){
+ background:radial-gradient(ellipse at 82% 8%,#722a3950,transparent 47%),linear-gradient(135deg,#28151d,#100b10 75%)!important;
+ border-color:#794955!important;
+ box-shadow:inset 0 0 0 4px #120c10,inset 0 0 0 5px #9b76563e;
+}
+.eo-local.app-shell :is(
+ .wa-heading h2,.wa-industry-heading h2,.wdi-header h3,.freight-toolbar h2,
+ .eo-trade-hero h2,.fc-play-banner h2,.order-event-heading h2,
+ .military-hero h3,.encounter-studio-aside-header h2,
+ .gov-root h2,.sen-root h2,.dossier-person h2,.eo-treasury h2,
+ .eo-construction h2,.faction-workspace h2
+ ){
+ font-family:var(--imperial-heading)!important;
+ font-weight:600!important;
+ letter-spacing:0!important;
+ text-transform:none!important;
+ color:#f0e4da!important;
+}
+.eo-local.app-shell :is(
+ .wa-panel,.wa-controls,.wa-industry-directory,.wa-industry-detail,
+ .wdi-section,.freight-stats>div,.freight-directory,.freight-detail,
+ .eo-trade-overview>div,.eo-trade-records,.eo-fronts-change-list article,
+ .eo-construction-events,.faction-list-section,.faction-rep-entry,
+ .fc-play-overview>div,.fc-play-nav,.fc-scene,.fc-catalog-dialog,
+ .order-event-board-frame,.encounter-studio .panel,
+ .military-directory,.military-detail,.gov-seat-selection,
+ .sen-heads>div,.dossier-frame,.dossier-body
+ ){
+ background-color:#191016!important;
+ border-color:#754851!important;
+}
+/* Sidebar, tabs and headers of systems retain their working density. */
+.eo-local.app-shell :is(
+ .wa-panel-title,.wa-industry-blockhead,.wa-industry-directory-heading,
+ .wdi-section-head,.freight-section-head,.eo-trade-controls,
+ .fc-scene-title,.order-event-list-label,.encounter-studio-list-label,
+ .military-section-header,.faction-section-heading,.se-header
+ ){
+ background-color:#24151c!important;border-color:#72424d!important;
+}
+.eo-local.app-shell :is(
+ .wa-tabs button,.wa-industry-tabs button,.wdi-root button,.freight-root button,
+ .eo-tradeboard button,.fc-play-nav button,.order-event-board button,
+ .military-panel button,.encounter-studio .btn
+ ):not(.active):not(:disabled){
+ border-color:#71424a;
+ color:#e1cfc5;
+}
+.eo-local.app-shell :is(.wa-tabs button.active,.wa-industry-tabs button.active,.fc-play-nav button.active,.encounter-dm-view .active){
+ background:#421b2a!important;border-color:#c6a16a!important;color:#f2ddcc!important;
+}
+.eo-local.app-shell :is(.wa-panel-title strong,.wa-industry-blockhead h3,.military-hero span,.wdi-eyebrow,.freight-toolbar span,.eo-trade-hero span,.fc-play-eyebrow,.encounter-eyebrow){
+ color:#c6a16a!important;
+}
+/* Character folios echo the public site without hiding character data. */
+.eo-local.app-shell .dossier-hero{
+ background:radial-gradient(circle at 93% 7%,#6d263c4c,transparent 52%),linear-gradient(130deg,#2b1520,#0b090d)!important;
+ border:1px solid #855760!important;box-shadow:inset 0 0 0 5px #110b11,inset 0 0 0 6px #a788645a;
+}
+.eo-local.app-shell .dossier-emblem{border:1px solid #a9846d!important;border-radius:50%!important;background:#341420!important}
+.eo-local.app-shell .dossier-frame,.eo-local.app-shell .dossier-body{background:#100b10!important;border-color:#774b53!important}
+.eo-local.app-shell :is(.dossier-field,.dossier-story-card,.dossier-stats>div,.dossier-abilities>div,.sheet-metadata>div,.combat-stats>div,.limited-grid>div,.ability-card){
+ background:#21141b!important;border-color:#724651!important;
+}
+.eo-local.app-shell .dossier-person h2{font-size:clamp(32px,3vw,47px)!important;font-weight:600!important}
+/* Maps, tokens, military condition and other simulation states intentionally keep
+   their semantic/faction coloring. No global overrides for terrain, units, statuses,
+   production bars, faction flags or signal-colored states. */
+@media(max-width:960px){
+ .eo-local.app-shell .page-intro{padding:19px!important}
+ .eo-local.app-shell .page-intro:after{font-size:65px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .eo-local.app-shell .order-nav-item{transition:none}
+}
