@@ -2,13 +2,13 @@ import React,{useEffect,useMemo,useState} from 'react';
 import './order-navigation.css';
 import OrderEmblem from './OrderEmblem.jsx';
 
-const FA_NAV={overview:'house',roster:'users',sheet:'scroll',scenes:'dice-d20',encounters:'shield-halved',events:'calendar-days',construction:'hammer',factions:'flag',world:'earth-europe',workshop:'screwdriver-wrench',trade:'truck-fast',freight:'truck-ramp-box',fronts:'store',treasury:'coins',chamber:'flask-vial', 'breeding-pit':'egg','lineage-research':'dna',profile:'user-gear',directory:'address-book',transitions:'right-left',members:'user-group',governance:'landmark',lore:'book-open',settings:'gears'};
+const FA_NAV={overview:'house',roster:'users',sheet:'scroll',scenes:'dice-d20',encounters:'shield-halved',events:'calendar-days',construction:'hammer',factions:'flag',world:'earth-europe',workshop:'screwdriver-wrench',trade:'truck-fast',freight:'truck-ramp-box',fronts:'store',treasury:'coins',chamber:'flask-vial', 'breeding-pit':'egg','lineage-research':'dna','blood-production':'droplet',profile:'user-gear',directory:'address-book',transitions:'right-left',members:'user-group',governance:'landmark',lore:'book-open',settings:'gears'};
 const navIcon=id=>'fa-solid fa-'+(FA_NAV[id]||'circle');
 const SECTION_MAP={
  overview:'home',
  roster:'characters',sheet:'characters',
  scenes:'activities',encounters:'activities',events:'activities',construction:'world',factions:'world',world:'world',workshop:'economy',trade:'economy',freight:'economy',fronts:'economy',treasury:'economy',
- chamber:'thralls','breeding-pit':'thralls','lineage-research':'thralls',
+ chamber:'thralls','breeding-pit':'thralls','lineage-research':'thralls','blood-production':'thralls',
  profile:'community',directory:'community',transitions:'community',
  members:'administration',governance:'administration',lore:'administration',
  settings:'administration'
@@ -29,6 +29,7 @@ const DESCRIPTIONS={
  chamber:'Aetheric extraction chamber and alchemical annex',
  'breeding-pit':'Brood incubation, nursery, strains and military transfers',
  'lineage-research':'Restricted heredity research and gestation studies',
+ 'blood-production':'Donor contributions and household blood supplies',
  profile:'Preferences and boundaries',directory:'Member introductions',
  transitions:'Character requests',members:'Roles and applications',
  governance:'Petitions, branches, appointments and household decisions',
