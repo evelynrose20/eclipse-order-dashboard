@@ -102,6 +102,7 @@ export async function characterRoute(pool,req,path){
     if(body?.confirm!==true){await cn.rollback();return err(400,'confirmation_required')}
     const [ongoing]=await cn.execute('SELECT 1 FROM order_combatants c JOIN order_encounters e ON e.id=c.encounter_id WHERE c.character_id=? AND e.status IN ("active","paused") LIMIT 1',[id]);
     if(ongoing.length){await cn.rollback();return err(409,'action_unavailable_during_active_encounter')}
+    if(body.action!=='recover'){await cn.rollback();return err(400,'choose_feeding_source')}
     const result=vampireAction(sheet,body.action);
     if(result.error){await cn.rollback();return err(409,result.error)}
     sheet=result.sheet;
