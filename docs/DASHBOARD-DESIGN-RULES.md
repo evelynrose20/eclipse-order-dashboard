@@ -4,14 +4,14 @@
 **Applies to:** The authenticated Hydra dashboard, including World Administration, Industry & Projects, maps, diplomacy, settlement management, military systems, economy, crafting, and staff tools.  
 **Reference implementation:** `src/imperial-theme.css`, `src/world-administration.css`, `src/world-industry.css`, `src/portal-controls.css`, `src/order-navigation.css`.  
 **Anti-reference:** The original `src/military-installations.css` purple-panel treatment is **not** a visual precedent.  
-**Design direction:** An immersive **Hydra vampire-family gothic command interface** that is polished, readable, responsive, consistent, and feels like a strategy game instead of an administrative form.
+**Design direction:** An immersive **Hydra Doman vampire-house gothic interface** that is polished, readable, responsive, and rooted in aristocratic family heraldry, shadowed stone, candlelight, and restrained gold. Functional strategy tools remain dense and usable without looking like Garlean military administration.
 
 > **Primary rule:** New functionality must look native to the EXISTING dashboard. Match the surrounding section before designing any new components. No independent visual rebrands.
 
 ## 1. What the site should feel like
 
 - A coherent dark **black, deep red, charcoal and warm ivory** family command interface, with restrained **red**, **restrained antique gold**, and pale neutral accents; use existing design tokens and local styles.
-- A game-like strategy / grand-strategy control room, informed by Hearts of Iron IV-style management density, **not** a generic SaaS analytics dashboard, mobile app, or purple fantasy RPG.
+- A vampire-house record room and private noble estate. Dense strategic tools can retain their utility, but their visual language must evoke gothic archives, ancestral heraldry, pointed arches, dark wood, stone and candlelight; **not** Garlean industrial command, generic SaaS analytics, or a purple fantasy RPG.
 - Elegant but functional: data-rich, purposeful, grounded in the existing map and simulation. Show real states, inventories, ownership, capabilities, production, and consequences.
 - Real UI text for Order personnel or players. No developer notes, schema names, migration messages, architectural explanations, “fictional” disclaimers, or implementation commentary visible on gameplay screens.
 - Visual continuity is more important than making an isolated new panel “beautiful” on its own.
@@ -132,3 +132,7 @@ Before committing or merging a new screen:
 6. **Review:** The visual standard is a required acceptance gate. A working API is not enough if the UI looks out of place.
 
 **When existing code conflicts with this document, follow the existing coherent World Administration / imperial design direction, then correct the divergent code. Do not treat the latest addition as the new design standard.**
+
+## Public identity (December 2026)
+
+Hydra is a vampire household secluded in the mountains of **Doma**, not an imperial reconstruction in New Cassia. Membership does not require joining the vampire bloodline. Public hierarchy describes **001–010 household clearances**, with **010 belonging to two sovereigns**, and **two founding branches**, with future player-proposed branches subject to available room and approval. Thrall stages and potential bloodline induction are separate in-character paths and are never substitutes for explicit out-of-character consent or server-side access controls. The Goblet estate address, if displayed, is identified as an in-game meeting place rather than the Doman in-character residence. Public pages must not introduce Garlean fortress motifs, industrial steel-blue cards, clipped command-polygon borders, or legacy New Cassia copy.
