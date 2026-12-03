@@ -19,13 +19,13 @@ const GROUPS=[
  {id:'activities',name:'OPERATIONS',hint:'Events and encounters'},
  {id:'world',name:'WORLD & TERRITORY',hint:'Regions and settlements'},
  {id:'economy',name:'INDUSTRY & LOGISTICS',hint:'Trade and production'},
- {id:'thralls',name:'IMPERIAL RESEARCH',hint:'Restricted R&D facilities'},
+ {id:'thralls',name:'HOUSE RESEARCH',hint:'Restricted R&D facilities'},
  {id:'community',name:'COMMUNITY',hint:'Profiles and connections'},
- {id:'administration',name:'IMPERIAL ADMINISTRATION',hint:'Staff and records'}
+ {id:'administration',name:'HOUSE ADMINISTRATION',hint:'Staff and records'}
 ];
 const DESCRIPTIONS={
- overview:'Your starting point',roster:'Browse the Imperium',sheet:'Details and progression',
- scenes:'Battle maps and dice',encounters:'Combat and battle maps',events:'Schedule and attend',construction:'Collaborative long-form construction and restoration',factions:'Allies, rivals and diplomacy',workshop:'Shared stores, crafting and garden',trade:'Faction and settlement delivery contracts',freight:'Mapped cargo movements, trade agreements and supply lines',fronts:'Licensed enterprises, commerce and imperial supply',treasury:'Imperial treasury records',
+ overview:'Your starting point',roster:'Browse Hydra's roster',sheet:'Details and progression',
+ scenes:'Battle maps and dice',encounters:'Combat and battle maps',events:'Schedule and attend',construction:'Collaborative long-form construction and restoration',factions:'Allies, rivals and diplomacy',workshop:'Shared stores, crafting and garden',trade:'Faction and settlement delivery contracts',freight:'Mapped cargo movements, trade agreements and supply lines',fronts:'Licensed enterprises, commerce and household supply',treasury:'House treasury records',
  chamber:'Aetheric extraction chamber and alchemical annex',
  'breeding-pit':'Brood incubation, nursery, strains and military transfers',
  'lineage-research':'Restricted heredity research and gestation studies',
