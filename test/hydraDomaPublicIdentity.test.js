@@ -43,3 +43,11 @@ test('ordinary membership publicly explains the two-week Peregrinus trial and Ci
  assert.match(publicSite,/Membership rank is separate from the household clearance system/);
  assert.match(publicSite,/two-week Peregrinus trial/);
 });
+
+test('thrall invitation describes player-directed snatch RP without publishing secret rites',()=>{
+ assert.match(publicSite,/planned snatch RP/);
+ assert.match(publicSite,/limits and outcome agreed on beforehand/);
+ assert.match(publicSite,/best discovered in-character/);
+ assert.doesNotMatch(publicSite,/No additional branch exists yet/);
+ assert.doesNotMatch(publicSite,/The Second Birth|The Taken|The Bound|The Attendant|The Devoted|The Aspirant/);
+});
