@@ -7,13 +7,13 @@ test('hero has custom industrial fortress instead of the old circle illustration
  assert.match(site,/className="imperial-architecture"/);
  for(const className of ['imperial-structure-left','imperial-structure-center','imperial-structure-right','imperial-citadel-crest','imperial-cityline'])assert.ok(site.includes(className),className);
  assert.doesNotMatch(site,/public-hero-ring|public-hero-disk|public-hero-stars/);
- assert.match(site,/BUILDING AN <em>EMPIRE\.<\/em>/);
+ assert.match(site,/MANY <em>HEADS\.<\/em>/);
 });
 test('crest is a custom geometric symbol and the page uses an Hydra gothic lettering system',()=>{
  const emblem=get('src/OrderEmblem.jsx');
  assert.ok(emblem.includes('<svg className={className} viewBox="0 0 64 72"'));
  assert.ok(site.includes('<OrderEmblem className="public-mark-emblem"/>'));
- assert.match(theme,/Barlow\+Condensed/);
+ assert.match(theme,/Cormorant\+Garamond/);
  assert.match(theme,/IBM\+Plex\+Sans/);
  assert.match(theme,/--imperial-heading/);
  assert.match(theme,/\.order-public \.public-hero h1/);
