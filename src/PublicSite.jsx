@@ -5,6 +5,7 @@ import './imperial-coc.css';
 import './hydra-public-home.css';
 import PublicChronicles from './PublicChronicles.jsx';
 import OrderEmblem from './OrderEmblem.jsx';
+import {ORDER_BRANCHES} from './hydraBranches.js';
 
 const DISCORD_INVITE='https://discord.gg/ksqTw4SHYn';
 const FC_ACTIVITIES=[
@@ -28,10 +29,7 @@ const NAV=[
  ['membership','Membership'],
  ['questions','Questions']
 ];
-const ORDER_BRANCHES=[
- {name:'RNA',short:'RESEARCH & ALCHEMY',symbol:'fa-flask',summary:'The house’s research and alchemical work: studying the bloodline, preserving rare knowledge, and developing its remedies and rituals.',ranks:['Research Apprentice','Alchemist','Master Researcher'],lead:'Master Researcher'},
- {name:'The Thorn',short:'WARDENS · PROTECTION',symbol:'fa-shield-halved',summary:'Protecting the household, escorting its members, and safeguarding its hidden estate.',ranks:['Sentinel','Warden','Thornkeeper'],lead:'Thornkeeper'}
-];
+
 const CLEARANCES=[
  ['001','Guest','May visit approved common rooms when accompanied by a household member.'],
  ['002','Initiate','May attend introductions and assigned gatherings under supervision.'],
