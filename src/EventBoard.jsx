@@ -67,13 +67,13 @@ export default function EventBoard({userId,characters,onOpenProfile,onOpenConstr
  function choose(id){setSelectedId(id);setShowSignups(false);setError('')}
  return <div className="order-event-board">
   <header className="order-event-board-intro">
-   <span className="order-event-eyebrow">IMPERIUM NOCTIS / GATHERINGS</span>
-   <div className="order-event-heading"><span className="order-event-sigil" aria-hidden="true"><i className="fa-solid fa-calendar-days"/></span><div><h2>The Event Board</h2><p>Discover upcoming stories, join an event, and follow the Imperium's activities.</p></div></div>
+   <span className="order-event-eyebrow">HYDRA / GATHERINGS</span>
+   <div className="order-event-heading"><span className="order-event-sigil" aria-hidden="true"><i className="fa-solid fa-calendar-days"/></span><div><h2>The Event Board</h2><p>Discover upcoming stories, join an event, and follow the Hydra's activities.</p></div></div>
   </header>
   <div className="order-event-board-frame">
    <aside className="order-event-postings" aria-label="Published events">
     <div className="order-event-list-label">OPEN POSTINGS <span>{events.length}</span></div>
-    {loading?<p className="order-event-muted">Loading events…</p>:events.length===0?<div className="order-event-empty-list"><strong>No postings yet</strong><p>Check back for the Imperium's next event.</p></div>:
+    {loading?<p className="order-event-muted">Loading events…</p>:events.length===0?<div className="order-event-empty-list"><strong>No postings yet</strong><p>Check back for the Hydra's next event.</p></div>:
      <div className="order-event-list">{events.map(event=><button type="button" key={event.id} onClick={()=>choose(event.id)} aria-pressed={selectedId===event.id} className={'order-event-posting '+(selectedId===event.id?'selected':'')}>
       <span className="order-event-posting-top"><span>{event.status==='draft'?'RECRUITING':statusLabel(event).toUpperCase()}</span><span className={'order-event-posting-stamp '+statusClass(event)}>{timeLabel(event.starts_at)}</span></span>
       <strong>{event.name}</strong>
