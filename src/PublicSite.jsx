@@ -146,9 +146,9 @@ export default function PublicSite(){
       <article className="hydra-branch hydra-branch-open"><i className="fa-solid fa-feather-pointed" aria-hidden="true"/><span>PLAYER-FOUNDED</span><h3>A place for another branch</h3><p>Members may propose a new branch with its own purpose and leadership when space permits. No additional branch exists yet.</p></article></div>
      <div className="public-other-standing hydra-standing">
       <article><span className="public-branch-kicker">MEMBERSHIP</span><h3>Belonging without blood</h3><p>Ordinary members are welcome without becoming vampires or entering the bloodline. A character may serve the house and retain their own identity.</p></article>
-      <article><span className="public-branch-kicker">VAMPIRE THRALLS · ASCENSION</span><h3>The path of the Thrall</h3><p>Thralls serve the household in-character, often without freedom. Ascension into the bloodline is possible but rare, requiring a difficult, painful path of service and proof of worth before the two Ladies. Ordinary members may also choose to pursue that path, but membership alone never requires thrall status. The thrall ranks have not yet been named.</p></article>
+      <article><span className="public-branch-kicker">HOUSEHOLD STATUS</span><h3>Vampire Thralls</h3><p>Some stories involve characters bound in service to the household. Individual standing, internal rites, and private household traditions are not published here. Participation in darker roleplay requires OOC agreement and respect for player boundaries.</p></article>
      </div>
-     <p className="public-footnote">Thrall status, bloodline induction, and character clearance are separate from OOC account permissions. Enslavement, painful transformation, and loss of freedom are fictional themes requiring informed OOC agreement, with boundaries and withdrawal always respected.</p>
+     <p className="public-footnote">In-character household standing and website permissions are separate. Players retain OOC choice, boundaries, and the ability to withdraw from scenes.</p>
     </div>
    </section>
    <section className="public-section public-play" id="roleplay">
