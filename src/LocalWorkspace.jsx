@@ -25,7 +25,7 @@ import InlineSheetEditor from './InlineSheetEditor.jsx';
 
 
 import CharacterDossier from './CharacterDossier.jsx';
-import GovernancePreview from './GovernancePreview.jsx';
+import HouseholdAffairs from './HouseholdAffairs.jsx';
 import LoreArchive from './LoreArchive.jsx';
 import OrderNavigation,{getNavSection} from './OrderNavigation.jsx';
 import './dashboard.css';
@@ -101,7 +101,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   ['roster','Character roster','▦'],
   ['sheet','Character dossiers','◇'],
   ...(!playerPreview&&profile.role==='domina'?[['members','Household accounts','♛']]:[]),
-  ...(!playerPreview?[['governance','Governance','♛']]:[]),
+  ...(!playerPreview?[['governance','Household Affairs','♛']]:[]),
   ['encounters','Encounters & dice','⚄'],
   ['events','Events & signups','◷'],
   // Existing event-linked construction campaigns remain accessible from Events.
@@ -199,7 +199,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
      <section className="panel"><h3>No character selected</h3><p>Create a character to get started.</p>{!playerPreview&&<button className="btn primary" onClick={()=>setDraft(newSheet())}>Create your first character</button>}</section>}
     </>}
     {tab==='lore'&&<LoreArchive request={request} admin={!playerPreview}/>}
-    {tab==='governance'&&!playerPreview&&<GovernancePreview currentUser={profile} request={request} accounts={members}/>}
+    {tab==='governance'&&!playerPreview&&<HouseholdAffairs request={request}/>}
     {tab==='treasury'&&<Treasury request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='chamber'&&chamberAccess&&<ThrallChamber request={request}/>}
     {tab==='breeding-pit'&&broodAccess&&<BreedingPit request={request}/>}
