@@ -66,3 +66,5 @@
 @media(max-width:1200px){.ha-court-grid,.ha-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.ha-shell{grid-template-columns:minmax(0,1fr)}.ha-tabs{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid #634047;padding:6px}.ha-rail-title{flex-basis:100%;padding:5px}.household-affairs .ha-tabs button{flex:1 1 135px;padding:8px}}
 @media(max-width:550px){.ha-heading{padding:12px;gap:8px;flex-wrap:wrap}.ha-crest{width:40px;height:40px}.ha-main{padding:8px}.ha-founders{grid-template-columns:1fr}.ha-filters{grid-template-columns:1fr}.ha-record{grid-template-columns:18px minmax(0,1fr)}.ha-record>.ha-state{grid-column:2;justify-self:start}}
+
+.ha-throne h3{max-width:100%;overflow-wrap:anywhere}.household-affairs .ha-throne button{margin-top:6px;font-size:11px;padding:6px 9px}.ha-throne{min-height:145px}

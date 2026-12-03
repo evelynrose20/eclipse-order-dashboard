@@ -15,9 +15,14 @@ test('public identity is the secluded Doman household, never New Cassia or the I
  assert.match(chronicles,/LEGACY_PUBLIC_IDS/);
 });
 
-test('two founding branches and expandable household do not mutate server roles',()=>{
- const names=publicSite.match(/\{name:'(?:RNA|The Thorn)'/g)||[];
- assert.equal(names.length,2);
+test('two founding branches and expandable household do not mutate server roles',async()=>{
+ const {ORDER_BRANCHES}=await import('../src/hydraBranches.js');
+ assert.deepEqual(ORDER_BRANCHES.map(b=>b.name),['RNA','The Thorn']);
+ assert.match(publicSite,/import \{ORDER_BRANCHES\} from '\.\/hydraBranches\.js'/);
+ const household=read('src/HouseholdAffairs.jsx');
+ assert.match(household,/import \{ORDER_BRANCHES\} from '\.\/hydraBranches\.js'/);
+ assert.match(household,/ORDER_BRANCHES\.map/);
+ assert.doesNotMatch(household,/The Veil/);
  assert.match(publicSite,/PLAYER-FOUNDED/);
  assert.match(publicSite,/const CLEARANCES=/);
  for(let i=1;i<=10;i++)assert.match(publicSite,new RegExp("'"+String(i).padStart(3,'0')+"'"));
