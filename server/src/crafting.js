@@ -1,4 +1,4 @@
-import {randomInt} from 'node:crypto';
+import {randomInt,randomUUID} from 'node:crypto';
 import {resolveSession} from './auth.js';
 
 const fail=(status,error)=>({status,body:{error}});
@@ -220,6 +220,30 @@ export async function craftingRoute(pool,req,path){
    pool.query('SELECT id,name,description,sort_order FROM fc_recipe_categories ORDER BY sort_order,name')
   ]);
   return ok({materials,categories,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
+ }
+ if(path==='/workshop/recruit'&&req.method==='POST'){
+  const body=await read(req);
+  if(!validId(body?.zone_id)||!validUuid(body?.character_id))return fail(400,'invalid_recruitment');
+  return withTransaction(pool,async conn=>{
+   await conn.execute('SELECT id FROM accounts WHERE id=? FOR UPDATE',[user.id]);
+   if(!await checkCharacter(conn,user,body.character_id,{wilderness:true}))return fail(403,'character_not_eligible_for_wilderness');
+   const [[ch]]=await conn.execute("SELECT sheet_json FROM characters WHERE id=? FOR UPDATE",[body.character_id]);
+   if(!ch||(typeof ch.sheet_json==='string'?JSON.parse(ch.sheet_json):ch.sheet_json).archived)return fail(409,'character_unavailable');
+   const [[zone]]=await conn.execute('SELECT id,name,minimum_level FROM fc_expedition_zones WHERE id=? AND enabled=1',[body.zone_id]);
+   const level=await characterLevel(conn,user,body.character_id);
+   if(!zone||level===null||level<Number(zone.minimum_level))return fail(403,'expedition_level_too_low');
+   const [[used]]=await conn.execute('SELECT id FROM hydra_recruitment_runs WHERE account_id=? AND expedition_day=UTC_DATE()',[user.id]);
+   if(used)return fail(409,'daily_recruitment_used');
+   const [[active]]=await conn.execute("SELECT id FROM fc_expedition_encounters WHERE account_id=? AND status='active' LIMIT 1",[user.id]);
+   if(active)return fail(409,'finish_previous_expedition');
+   const success=randomInt(100)<40,id=randomUUID(),residentId=success?randomUUID():null;
+   const names=['Aki','Haru','Kaede','Ren','Sora','Yuki','Mio','Nagi'],families=['Mori','Sato','Arai','Kato','Ito','Hara','Abe','Ono'];
+   const occupation=['Farmer','Artisan','Laborer','Herbalist'][randomInt(4)];
+   const name=success?names[randomInt(names.length)]+' '+families[randomInt(families.length)]+' · '+residentId.slice(0,4):null;
+   if(success)await conn.execute('INSERT INTO hydra_household_residents(id,name,occupation,origin_zone,recruited_by) VALUES(?,?,?,?,?)',[residentId,name,occupation,zone.id,user.id]);
+   await conn.execute('INSERT INTO hydra_recruitment_runs(id,account_id,character_id,zone_id,expedition_day,resident_id) VALUES(?,?,?,?,UTC_DATE(),?)',[id,user.id,body.character_id,zone.id,residentId]);
+   return ok({success,name,occupation:success?occupation:null});
+  });
  }
  if(path==='/workshop/gather'&&req.method==='POST'){
   const body=await read(req);

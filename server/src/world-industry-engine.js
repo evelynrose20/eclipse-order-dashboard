@@ -74,7 +74,14 @@ export async function getIndustryPreview(db,id,lock=false){
  const climateFuelRate=[0,0,.15,.5][climateLevel];
  const fuelPerOperation=utilityDemand/10+recipeFuel+climateFuelRate;
  const utilityCapacity=fuelPerOperation>0?Math.floor((fuel+1e-7)/fuelPerOperation):0;
- const workforce=Math.max(0,availableWorkers);
+ // Individually recruited household workers occupy separate housing vacancies and
+ // are not counted in the settlement's aggregate population or labor pool.
+ let assignedWorkers=0;
+ if(facility.controlling_faction_id==='eclipse-order'&&facility.owner_faction_id==='eclipse-order'&&facility.settlement_id){
+  const [[assigned]]=await db.execute("SELECT COUNT(*) AS n FROM hydra_resident_homes h JOIN hydra_household_residents r ON r.id=h.resident_id WHERE h.facility_id=? AND h.settlement_id=? AND h.fed_day=UTC_DATE() AND r.assignment=?",[id,facility.settlement_id,facility.industry_category==='agriculture'?'agriculture':'industry']);
+  assignedWorkers=Number(assigned.n);
+ }
+ const workforce=Math.max(0,availableWorkers+assignedWorkers);
  const availableHeat=utilityDemand>0?utilityCapacity*Number(config.heat):0;
  const availablePower=utilityDemand>0?utilityCapacity*Number(config.power):0;
  const effective={...facility,level:Math.max(1,Number(facility.level)),capacity_pct:Math.min(100,Math.max(0,Number(facility.capacity_pct))*Math.max(0,Number(facility.equipment_condition??100))/100),workforce,heat_available:availableHeat,power_available:availablePower};
@@ -89,6 +96,7 @@ export async function getIndustryPreview(db,id,lock=false){
  preview.climate_upgrade_level=climateLevel;
  preview.utility_fuel_stock=fuel;
  preview.workers_available=workforce;
+ preview.household_workers=assignedWorkers;
  preview.workers_required=config.labor;
  preview.staff_settlement_id=staffSettlement?.id||null;
  preview.equipment_condition=Number(facility.equipment_condition??100);

@@ -12,6 +12,7 @@ import Factions from './Factions.jsx';
 import WorldAdministration from './WorldAdministration.jsx';
 import Workshop from './Workshop.jsx';
 import BloodProduction from './BloodProduction.jsx';
+import HouseholdResidents from './HouseholdResidents.jsx';
 import TradeWorkspace from './TradeWorkspace.jsx';
 import FreightLogistics from './FreightLogistics.jsx';
 import Treasury from './Treasury.jsx';
@@ -100,6 +101,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
  const navigation=[
   ['overview','Overview','◈'],
   ['roster','Character roster','▦'],
+  ['household-residents','Household Population','▦'],
   ['sheet','Character dossiers','◇'],
   ...(!playerPreview&&profile.role==='domina'?[['members','Household accounts','♛']]:[]),
   ...(!playerPreview?[['governance','Household Affairs','♛']]:[]),
@@ -210,6 +212,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='fronts'&&<Fronts request={request} characters={visibleCharacters} userId={profile.id} canManage={canManage(profile.role)||['gilded_talon','high_claw'].includes(profile.order_ranks?.golden_claws)} canApproveSite={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='freight'&&admin&&<FreightLogistics request={request} onNavigate={setTab} initialTab={freightInitialTab}/>}
     {tab==='trade'&&<TradeWorkspace request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
+    {tab==='household-residents'&&<HouseholdResidents request={request} readOnly={playerPreview}/>}
     {tab==='blood-production'&&<BloodProduction request={request} readOnly={playerPreview}/>}
     {tab==='workshop'&&<Workshop request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='factions'&&<Factions request={request} canEdit={canManage(profile.role)} previewOnly={playerPreview}/>}
