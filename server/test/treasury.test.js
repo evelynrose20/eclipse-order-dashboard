@@ -28,3 +28,16 @@ test('members cannot change wage policy or pay missions',async()=>{
  assert.equal((await treasuryRoute(pool('member'),req('POST',{}),'/treasury/settings')).status,403);
  assert.equal((await treasuryRoute(pool('member'),req('POST',{amount:5}),'/treasury/missions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/pay/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')).status,403);
 });
+
+test('full ledger is restricted to management and validates filters before SQL',async()=>{
+ assert.equal((await treasuryRoute(pool('member'),req('POST',{direction:'all',page:1}),'/treasury/ledger')).status,403);
+ assert.equal((await treasuryRoute(pool('high_command'),req('POST',{direction:'all',page:0}),'/treasury/ledger')).status,400);
+ assert.equal((await treasuryRoute(pool('high_command'),req('POST',{direction:'all',page:1,from:'2026-02-30'}),'/treasury/ledger')).status,400);
+});
+test('ledger pagination applies parameterized filters to count and rows',async()=>{
+ const db=pool('high_command'),original=db.execute;let calls=[];
+ db.execute=async(sql,args)=>{if(sql.startsWith('SELECT a.id,a.email'))return original(sql,args);calls.push({sql,args});return sql.startsWith('SELECT COUNT')?[[{n:81}]]:[[ {id:41} ]]};
+ const r=await treasuryRoute(db,req('POST',{direction:'income',page:2,search:'trade',from:'2026-11-01',to:'2026-11-30'}),'/treasury/ledger');
+ assert.equal(r.status,200);assert.equal(r.body.total,81);assert.equal(r.body.page,2);
+ assert.equal(calls[1].args.at(-1),40);assert.equal(calls[0].args[0],'income');assert.match(calls[1].sql,/LIMIT 40 OFFSET \?/);
+});
