@@ -618,7 +618,7 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   assert.equal(memberList.body.find(a=>a.user_id===recruitId)?.syndicate_rank,'oyabun');
   const myProfile=await authRoute(admin,request('GET'),'/auth/me');
   assert.equal(myProfile.body.user.syndicate_rank,'domina');
-  const char=await characterRoute(admin,request('POST',{name:'CI Hero',class_id:'warrior',str:15,dex:14,con:13,int:12,wis:10,cha:8}),'/characters');
+  const char=await characterRoute(admin,request('POST',{name:'CI Hero',class_id:'warrior-job',str:15,dex:14,con:13,int:12,wis:10,cha:8}),'/characters');
   assert.equal(char.status,201,JSON.stringify(char.body));
   const [[starterZone]]=await admin.execute("SELECT minimum_level FROM fc_expedition_zones WHERE id='ironridge-quarry'");
   assert.equal(starterZone.minimum_level,5);
