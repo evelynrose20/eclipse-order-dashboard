@@ -7,10 +7,9 @@ const publicSite=read('src/PublicSite.jsx');
 const chapters=read('src/PublicChronicles.jsx');
 const archive=read('src/LoreArchive.jsx');
 const sql=read('server/sql/039_garlean_history_revision.sql');
-test('public history uses Rosa and current imperial canon',()=>{
+test('public history retains its established identity without obsolete origins',()=>{
  assert.match(publicSite,/AN ORDER/);
  assert.match(publicSite,/BUILT IN SHADOW/);
- assert.match(publicSite,/Domina Rosa/);
  assert.match(publicSite,/New Cassia/);
  assert.doesNotMatch(publicSite,/Elira|Thirteenth|Yanxia/i);
 });

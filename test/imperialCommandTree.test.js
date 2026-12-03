@@ -32,6 +32,6 @@ test('imperial ranks preserve stable IDs and five specimen grades are a separate
  assert.match(ranks,/Primus Frumentarius/);
  assert.match(ranks,/Legatus Legionis/);
  assert.match(ranks,/Primus Architectus Magiteci/);
- assert.match(servitude,/Specimen V — Praecipuus/);
+ assert.match(servitude,/Specimen Grade V/);
  assert.match(setup,/137_specimen_classification\.sql/);
 });

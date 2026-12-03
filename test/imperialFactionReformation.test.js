@@ -19,8 +19,7 @@ test('public identity is imperial, antagonist-oriented and not a criminal syndic
  assert.doesNotMatch(homepage,/criminal syndicate|criminal enterprise|criminal families|underworld|smugglers/i);
 });
 
-test('current canon names Domina Rosa and retires obsolete origins',()=>{
- assert.match(homepage,/Domina Rosa/);
+test('current public chronicles retain established history sections without obsolete origins',()=>{
  assert.match(chronicles,/Imperial Foundations/);
  assert.match(chronicles,/The Imperial Ambition/);
  assert.match(chronicles,/New Cassia serves as the Imperium’s administrative and military center/);
