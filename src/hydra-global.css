@@ -61,3 +61,48 @@ html,body,#root{min-height:100%;background:var(--hydra-black);color:var(--hydra-
  animation-duration:.01ms!important;transition-duration:.01ms!important;
  }
 }
+
+
+/* Second-pass shared chrome. Feature-owned tactical terrain and status colors
+   remain separate from the surrounding interactive UI. */
+:where(.eo-local,.order-public,.app-shell){
+ --hydra-chrome:#110d0f;
+ --hydra-chrome-raised:#211519;
+ --hydra-chrome-border:#63313a;
+ --eo-ui-bg:#0c0a0b;
+ --eo-ui-panel:#1b1215;
+ --eo-ui-border:#63313a;
+ --wa-metal:#141012;
+ --wa-border:#63313a;
+ --wa-brass:#c6a16a;
+}
+:where(.eo-local,.app-shell) :is(.wa-tabs button,.wa-controls button,.wa-panel-title,.dossier-tabs button.active,.sheet-metadata>div,.combat-stats>div,.full-banner,.dossier-tags span){
+ border-color:#63313a;
+}
+:where(.eo-local,.app-shell) :is(.wa-tabs button,.wa-controls button,.wa-panel-title,.dossier-tabs button.active,.sheet-metadata>div,.combat-stats>div,.full-banner,.dossier-tags span){
+ background-color:#211519;
+}
+:where(.eo-local,.app-shell) :is(.wa-tabs button,.wa-controls button,.dossier-tabs button):hover:not(:disabled){
+ background-color:#381a22;
+ border-color:#a52535;
+}
+:where(.eo-local,.app-shell) :is(.wa-tabs button.active,.dossier-tabs button.active){
+ background:#411921;
+ border-color:#c6a16a;
+ color:#f0e7e1;
+}
+:where(.eo-local,.app-shell) :is(.wa-panel,.dossier-frame,.dossier-field,.sheet-metadata>div,.combat-stats>div){
+ border-color:#63313a;
+}
+:where(.eo-local,.app-shell) :is(.wa-panel,.dossier-frame,.dossier-field){
+ background-color:#1b1215;
+}
+:where(.eo-local,.app-shell) .terrain-dungeon{
+ background-color:#211519;
+}
+:where(.eo-local,.app-shell) :is(.wa-heading,.dossier-hero){
+ border-left:4px solid #a52535;
+}
+:where(.eo-local,.app-shell) :is(.dossier-person h2,.wa-heading h2){
+ font-family:var(--imperial-heading);
+}
