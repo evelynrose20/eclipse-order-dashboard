@@ -140,11 +140,13 @@ export async function frontsRoute(pool,req,path){
  if(path==='/fronts'&&req.method==='GET'){
   const [rows]=await pool.execute('SELECT f.*,c.character_name AS owner_name,c.player_account_id AS owner_account_id, a.display_name AS founder_name FROM order_fronts f LEFT JOIN characters c ON c.id=f.owner_character_id JOIN accounts a ON a.id=f.created_by ORDER BY f.created_at DESC,f.id DESC');
   const [staff]=await pool.execute('SELECT fs.front_id,fs.staff_role FROM order_front_staff fs JOIN characters c ON c.id=fs.character_id WHERE c.player_account_id=?',[actor.id]);
+  const [shortages]=await pool.execute('SELECT r.front_id,COUNT(*) AS missing FROM order_front_supply_requirements r LEFT JOIN order_front_stock s ON s.front_id=r.front_id AND s.material_id=r.material_id WHERE COALESCE(s.quantity,0)<r.daily_quantity GROUP BY r.front_id');
+  const shortageById=new Map(shortages.map(s=>[Number(s.front_id),Number(s.missing)]));
   const permitted=new Set(staff.map(s=>Number(s.front_id)));
   const managers=new Set(staff.filter(s=>s.staff_role==='manager').map(s=>Number(s.front_id)));
   return ok({fronts:rows.filter(f=>isOfficer||f.status==='active'||f.owner_account_id===actor.id||permitted.has(Number(f.id))).map(f=>{
    const manage=isOfficer||f.owner_account_id===actor.id||managers.has(Number(f.id));
-   return {id:f.id,name:f.name,category:f.category,location:f.location,description:f.description,ownership:f.ownership,owner_name:f.owner_name,owner_character_id:manage?f.owner_character_id:null,status:f.status,ic_approved:!!f.ic_approved,site_approved:!!f.site_approved,order_share_percent:manage?Number(f.order_share_percent):null,balance:manage?Number(f.balance):null,can_manage:manage,can_ship:isOfficer||f.owner_account_id===actor.id||permitted.has(Number(f.id)),created_at:f.created_at};
+   return {id:f.id,name:f.name,category:f.category,location:f.location,description:f.description,ownership:f.ownership,owner_name:f.owner_name,owner_character_id:manage?f.owner_character_id:null,status:f.status,ic_approved:!!f.ic_approved,site_approved:!!f.site_approved,order_share_percent:manage?Number(f.order_share_percent):null,balance:manage?Number(f.balance):null,can_manage:manage,attention:manage&&f.status==='active'?(Number(f.balance)<Number(f.daily_rent||0)+Number(f.daily_upkeep||0)||(shortageById.get(Number(f.id))||0)>0):false,can_ship:isOfficer||f.owner_account_id===actor.id||permitted.has(Number(f.id)),created_at:f.created_at};
   })});
  }
  if(path==='/fronts'&&req.method==='POST'){
@@ -180,7 +182,7 @@ export async function frontsRoute(pool,req,path){
  if(req.method==='GET'&&!action){
   const [rows]=await pool.execute('SELECT f.*,c.character_name AS owner_name,c.player_account_id AS owner_account_id FROM order_fronts f LEFT JOIN characters c ON c.id=f.owner_character_id WHERE f.id=?',[frontId]);
   const front=rows[0];if(!front)return fail(404,'front_not_found');
-  const [isStaff]=await pool.execute('SELECT fs.staff_role FROM order_front_staff fs JOIN characters c ON c.id=fs.character_id WHERE fs.front_id=? AND c.player_account_id=? LIMIT 1',[frontId,actor.id]);
+  const [isStaff]=await pool.execute('SELECT fs.staff_role FROM order_front_staff fs JOIN characters c ON c.id=fs.character_id WHERE fs.front_id=? AND c.player_account_id=?',[frontId,actor.id]);
   const manage=isOfficer||front.owner_account_id===actor.id||isStaff.some(s=>s.staff_role==='manager');
   if(front.status!=='active'&&!manage)return fail(404,'front_not_found');
   const [[offers],[staff],[stocks],[ledger],[changes],[dailyExpenses],[supplyRequirements],[dailySupplies]] = await Promise.all([
@@ -193,7 +195,9 @@ export async function frontsRoute(pool,req,path){
    manage?pool.execute('SELECT r.material_id,m.name,r.daily_quantity,COALESCE(s.quantity,0) AS stock_quantity FROM order_front_supply_requirements r JOIN fc_materials m ON m.id=r.material_id LEFT JOIN order_front_stock s ON s.front_id=r.front_id AND s.material_id=r.material_id WHERE r.front_id=? ORDER BY m.name',[frontId]):Promise.resolve([[]]),
    manage?pool.execute('SELECT d.cycle_date,d.material_id,m.name,d.required_quantity,d.consumed_quantity,d.missing_quantity FROM order_front_daily_supplies d JOIN fc_materials m ON m.id=d.material_id WHERE d.front_id=? ORDER BY d.cycle_date DESC,m.name LIMIT 80',[frontId]):Promise.resolve([[]])
   ]);
-  return ok({front:{...front,balance:manage?Number(front.balance):null,order_share_percent:manage?Number(front.order_share_percent):null,license_terms:manage?front.license_terms:null,can_manage:manage,ic_approved:!!front.ic_approved,site_approved:!!front.site_approved},offers:offers.filter(o=>manage||o.is_active),staff,stocks,ledger,daily_expenses:dailyExpenses,supply_requirements:supplyRequirements,daily_supplies:dailySupplies,change_requests:changes});
+  const [activity]=manage?await pool.execute("SELECT DATE_FORMAT(created_at,'%Y-%m-%d') AS day,kind,SUM(amount) AS total,SUM(CASE WHEN kind='trade_income' THEN gross_amount-amount ELSE 0 END) AS house_share FROM order_front_ledger WHERE front_id=? AND created_at>=UTC_DATE()-INTERVAL 29 DAY GROUP BY DATE_FORMAT(created_at,'%Y-%m-%d'),kind ORDER BY day",[frontId]):[[]];
+  const [[clock]]=await pool.query("SELECT DATE_FORMAT(UTC_DATE(),'%Y-%m-%d') AS today");
+  return ok({activity,today:clock.today,front:{...front,balance:manage?Number(front.balance):null,order_share_percent:manage?Number(front.order_share_percent):null,license_terms:manage?front.license_terms:null,can_manage:manage,ic_approved:!!front.ic_approved,site_approved:!!front.site_approved},offers:offers.filter(o=>manage||o.is_active),staff,stocks,ledger,daily_expenses:dailyExpenses,supply_requirements:supplyRequirements,daily_supplies:dailySupplies,change_requests:changes});
  }
  if(action==='approve'&&req.method==='POST'){
   const b=await read(req);
