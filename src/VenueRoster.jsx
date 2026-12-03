@@ -39,7 +39,7 @@ export default function VenueRoster(){
   void load();
   const onFocus=()=>void load();
   window.addEventListener('focus',onFocus);
-  return()=>{active=false;controller.abort();window.removeEventListener('focus',onFocus);document.title='Imperium Noctis — A Final Fantasy XIV Roleplay Free Company'};
+  return()=>{active=false;controller.abort();window.removeEventListener('focus',onFocus);document.title='Hydra — A Final Fantasy XIV Roleplay Free Company'};
  },[]);
  return <div className="midnight-venue venue-people-page">
   <a className="venue-skip" href="#people-main">Skip to roster</a>
