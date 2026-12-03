@@ -11,7 +11,7 @@ test('hero has custom industrial fortress instead of the old circle illustration
 });
 test('crest uses the supplied Hydra family image and the page uses gothic lettering',()=>{
  const emblem=get('src/OrderEmblem.jsx');
- assert.match(emblem,/H_alternate_3\\.webp/);
+ assert.ok(emblem.includes('H_alternate_3.webp'));
  assert.ok(site.includes('<OrderEmblem className="public-mark-emblem"/>'));
  assert.match(theme,/Cormorant\+Garamond/);
  assert.match(theme,/IBM\+Plex\+Sans/);
