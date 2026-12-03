@@ -29,7 +29,7 @@ const DESCRIPTIONS={
  scenes:'Battle maps and dice',encounters:'Combat and battle maps',events:'Schedule and attend',construction:'Collaborative long-form construction and restoration',factions:'Allies, rivals and diplomacy',workshop:'Shared stores, crafting and garden',trade:'Faction and settlement delivery contracts',freight:'Mapped cargo movements, trade agreements and supply lines',fronts:'Licensed enterprises, commerce and household supply',treasury:'House treasury records',
  chamber:'Aetheric extraction chamber and alchemical annex',
  'breeding-pit':'Brood incubation, nursery, strains and military transfers',
- 'lineage-research':'Restricted heredity research and gestation studies',
+ 'lineage-research':'Vampire heredity and family lineages',
  'blood-production':'Donor contributions and household blood supplies',
  profile:'Preferences and boundaries',directory:'Member introductions',
  transitions:'Character requests',members:'Roles and applications',

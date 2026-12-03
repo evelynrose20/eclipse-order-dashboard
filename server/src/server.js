@@ -21,6 +21,7 @@ import {residentsRoute} from './residents.js';
 import {secondBirthRoute} from './second-birth.js';
 import {reproductionRoute} from './character-reproduction.js';
 import {lineageRoute} from './imperial-lineage.js';
+import {genesisRoute} from './genesis.js';
 import {familyRoute} from './family-care.js';
 import {transitionRoute} from './transitions.js';
 import {profileRoute} from './profiles.js';
@@ -133,6 +134,7 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/classes'||pathname.startsWith('/classes/'))result=await classRoute(pool,req,pathname);
   else if(pathname==='/auth/setup-domina'||pathname==='/auth/setup-status')result=await firstDominaRoute(pool,req,pathname,{publicEnabled:isPublic,allowedOrigin});
   else if(pathname==='/family'||pathname.startsWith('/family/'))result=await familyRoute(pool,req,pathname);
+  else if(pathname==='/genesis')result=await genesisRoute(pool,req,pathname);
   else if(pathname.startsWith('/thralls/lineage')||/^\/characters\/[0-9a-f-]{36}\/lineage-consent$/.test(pathname))result=await lineageRoute(pool,req,pathname);
   else if(pathname==='/thralls/breeding-pit'||pathname==='/thralls/breeding-pit/actions'||/^\/thralls\/breeding-pit\/hosts\/[0-9a-f-]{36}$/.test(pathname))result=await breedingPitRoute(pool,req,pathname);
   else if(pathname==='/thralls/chamber/stimulation')result=await stimulationRoute(pool,req,pathname);
