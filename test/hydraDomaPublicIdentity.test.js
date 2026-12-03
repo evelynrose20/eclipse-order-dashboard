@@ -34,3 +34,12 @@ test('gothic home overrides industrial feature cards and estate silhouette',()=>
  assert.match(theme,/--imperial-heading:'Cormorant Garamond'/);
  assert.match(theme,/\.eo-local\.app-shell \.panel/);
 });
+
+test('ordinary membership publicly explains the two-week Peregrinus trial and Civis advancement',()=>{
+ assert.match(publicSite,/MEMBERSHIP · TWO-WEEK TRIAL/);
+ assert.match(publicSite,/Peregrinus <em>→<\/em> Civis/);
+ assert.match(publicSite,/two-week trial period/);
+ assert.match(publicSite,/household review/);
+ assert.match(publicSite,/Membership rank is separate from the household clearance system/);
+ assert.match(publicSite,/two-week Peregrinus trial/);
+});
