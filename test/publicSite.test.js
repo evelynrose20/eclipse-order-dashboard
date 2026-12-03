@@ -17,10 +17,10 @@ test('public website includes Doman household identity, sections, and accessible
  for(const section of ['about','history','ranks','roleplay','conduct','visit','membership','questions']){
   assert.match(site,new RegExp('id="'+section+'"'));
  }
- for(const rank of ['The Veil','The Thorn','Keeper of Secrets','Thornkeeper','The Two Sovereigns','The Aspirant']){
+ for(const rank of ['RNA','The Thorn','Master Researcher','Thornkeeper','The Two Sovereigns','The path of the Thrall']){
   assert.ok(site.includes(rank),rank);
  }
- assert.match(site,/THRALL_PATH/);
+ assert.match(site,/The path of the Thrall/);
  assert.match(site,/CLEARANCES/);
  assert.match(site,/001 is the lowest household clearance/);
  assert.match(site,/aria-modal="true"/);
@@ -63,9 +63,9 @@ test('recruitment is noticeable both in site header and hero while navigation re
 });
 test('public site exposes two founding branches and ten clearances without displaying legacy imperial command',()=>{
  assert.match(site,/ORDER_BRANCHES/);
- for(const name of ['The Veil','The Thorn','The Two Sovereigns','The Taken','The Aspirant'])assert.ok(site.includes(name),name);
+ for(const name of ['RNA','The Thorn','The Two Sovereigns','The path of the Thrall'])assert.ok(site.includes(name),name);
  assert.match(site,/hydra-clearance-grid/);
  assert.match(site,/hydra-branches/);
- assert.match(site,/THRALL_PATH/);
+ assert.match(site,/The path of the Thrall/);
  assert.doesNotMatch(site,/NEW CASSIA|THE NATURE OF THE IMPERIUM|A[a]n · Specimen Registry/);
 });
