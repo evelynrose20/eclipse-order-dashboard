@@ -706,3 +706,28 @@ body{background:#080808;color:#f0e7e1}
  border-color:#60313a!important;
 }
 .eo-local.app-shell :is(input,select,textarea){background:#0e0c0d!important;border-color:#69343d!important}
+
+
+/* Hydra component consistency: previously unthemed Discord and portal controls. */
+.eo-local.app-shell .discord-account-panel{
+ background:linear-gradient(115deg,#211215,#110d0e)!important;
+ border:1px solid #79333e!important;color:#f0e7e1!important;
+ box-shadow:0 8px 24px #0005;
+}
+.eo-local.app-shell .discord-account-glyph{
+ background:#35151d!important;border:1px solid #a74450!important;color:#d9b784!important;
+}
+.eo-local.app-shell .discord-account-title h3{font-family:var(--imperial-heading);font-size:24px;color:#f2e2d4}
+.eo-local.app-shell .discord-account-title p,.eo-local.app-shell .discord-account-row span{color:#cbb9b7}
+.eo-local.app-shell .discord-account-row{border-top-color:#63313a}
+.eo-local.app-shell .discord-account-row strong{color:#f0e7e1}
+.eo-local.app-shell .top-actions :is(.view-switch,.mini-btn){
+ background:#1d1115!important;color:#f1e4dc!important;border:1px solid #7c3944!important;
+ box-shadow:none!important;
+}
+.eo-local.app-shell .top-actions :is(.view-switch,.mini-btn):hover{
+ background:#4b1823!important;border-color:#c24552!important;
+}
+.eo-local.app-shell .top-actions .view-switch.preview-active{border-color:#c6a16a!important;color:#e7c694!important}
+.eo-local.app-shell .panel h2{color:#f0e7e1}
+.eo-local.app-shell .eo-summary>div,.eo-local.app-shell .discord-account-panel,.eo-local.app-shell .panel{border-radius:2px}
