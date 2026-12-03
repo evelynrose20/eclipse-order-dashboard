@@ -73,7 +73,8 @@ export async function characterRoute(pool,req,path){
   const catalog=await loadClassCatalog(pool);
   if(RETIRED_GENERIC_CLASSES.has(data.class_id)||!catalog[data.class_id])return err(400,'choose_active_job');
   if(data.subclass_id!=null&&!['','vampire'].includes(data.subclass_id))return err(400,'invalid_subclass');
-  const initial=createProgression({...data,subclass_id:data.subclass_id==='vampire'?'vampire':'',blood_thirst:0,blood_thirst_at:new Date().toISOString()},catalog[data.class_id]);
+  const {blood_thirst:ignoredThirst,blood_thirst_at:ignoredThirstTime,vampire_status:ignoredStatus,...creationData}=data;
+  const initial=createProgression({...creationData,subclass_id:data.subclass_id==='vampire'?'vampire':'',...(data.subclass_id==='vampire'?{blood_thirst:0,blood_thirst_at:new Date().toISOString()}: {})},catalog[data.class_id]);
   if(initial.error)return err(400,initial.error);
   const {gil:discardedGil,player_user_id:ignoredOwner,handler_user_id:ignoredHandler,...cleanInitial}=initial;
   const saved={...cleanInitial,id,name,collar_bound:bound,rank:bound?labels[rank]:'Unbound: Free'};
