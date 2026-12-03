@@ -13,16 +13,16 @@ const app=read('App.jsx');
 const routes=read('scripts/generate-static-routes.mjs');
 
 test('public identity is a vampire family and organization, not a criminal syndicate',()=>{
- assert.match(homepage,/both a vampire family and a powerful organization/i);
- assert.match(homepage,/MANY <em>HEADS/);
- assert.match(homepage,/imperial officers, spies, magitek researchers/);
+ assert.match(homepage,/a vampire house built on blood, loyalty, and secrets/i);
+ assert.match(homepage,/BOUND <em>BY BLOOD/);
+ assert.match(homepage,/household retainer, envoy, protector, researcher/);
  assert.doesNotMatch(homepage,/criminal syndicate|criminal enterprise|criminal families|underworld|smugglers/i);
 });
 
 test('current public chronicles retain established history sections without obsolete origins',()=>{
- assert.match(chronicles,/Imperial Foundations/);
- assert.match(chronicles,/The Imperial Ambition/);
- assert.match(chronicles,/New Cassia serves as the Imperium’s administrative and military center/);
+ assert.match(chronicles,/The Remaining Bloodline/);
+ assert.match(chronicles,/The Hidden House/);
+ assert.match(chronicles,/The Oath and Its Price/);
  assert.doesNotMatch(homepage+chronicles.replaceAll('origins-thirteenth','').replaceAll('yanxia-order',''),/Elira|Thirteenth|Yanxia/i);
 });
 
