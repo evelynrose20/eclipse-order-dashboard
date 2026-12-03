@@ -18,7 +18,7 @@ test('recruitment fit welcomes mortals and vampire outsiders but rejects heroic 
  assert.match(publicSite,/stories about vampires, retainers, outsiders/);
  assert.match(publicSite,/Your character has ambitions, loyalties, and something to lose/);
  assert.match(publicSite,/heroic Free Company/);
- assert.match(publicSite,/Warrior of Light/);
+ assert.match(publicSite,/center of every story/);
  assert.match(publicSite,/player/i);
 });
 
