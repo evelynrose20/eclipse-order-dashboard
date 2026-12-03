@@ -8,9 +8,9 @@ const chapters=read('src/PublicChronicles.jsx');
 const archive=read('src/LoreArchive.jsx');
 const sql=read('server/sql/039_garlean_history_revision.sql');
 test('public history retains its established identity without obsolete origins',()=>{
- assert.match(publicSite,/ONE BLOODLINE/);
- assert.match(publicSite,/MANY <em>HEADS/);
- assert.match(publicSite,/New Cassia/);
+ assert.match(publicSite,/A HOUSE OF SHADOWS/);
+ assert.match(publicSite,/BOUND <em>BY BLOOD/);
+ assert.match(publicSite,/DOMA · THE MOUNTAIN SANCTUARY/);
  assert.doesNotMatch(publicSite,/Elira|Thirteenth|Yanxia/i);
 });
 test('public chronicle retires obsolete founding claims and keeps stable era keys',()=>{
