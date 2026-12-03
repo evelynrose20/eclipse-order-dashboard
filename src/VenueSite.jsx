@@ -11,7 +11,7 @@ export default function VenueSite(){
  const [copied,setCopied]=useState(false);
  useEffect(()=>{
   document.title='The Midnight Eclipse — Adult RP Venue in New Cassia';
-  return()=>{document.title='Imperium Noctis — A Final Fantasy XIV Roleplay Free Company'};
+  return()=>{document.title='Hydra — A Final Fantasy XIV Roleplay Free Company'};
  },[]);
  return <div className="midnight-venue">
   <a className="venue-skip" href="#venue-main">Skip to venue information</a>
