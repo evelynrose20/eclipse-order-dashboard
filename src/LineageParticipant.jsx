@@ -33,7 +33,7 @@ export default function LineageParticipant({request,readOnly=false}){
  const current=character||ids[0]?.[0]||'';
  const cases=(records||[]).filter(x=>x.character_id===current);
  return <section className="lineage-command">
-  <div className="lineage-command-head"><div><span>PERSONAL · IMPERIAL LINEAGE RECORD</span><h2>Imperial Lineage Project</h2><p>Review your recorded traits, linked gestation studies and lineage parenthood findings.</p></div>
+  <div className="lineage-command-head"><div><span>PERSONAL · BLOODLINE RESEARCH</span><h2>Bloodline Research</h2><p>Review your recorded traits, linked gestation studies and lineage parenthood findings.</p></div>
   {records&&<button type="button" onClick={()=>load().catch(e=>setError(e.message))}><i className="fa-solid fa-rotate" aria-hidden="true"/> Refresh</button>}</div>
   {error&&<p role="alert" className="lineage-error">{error.replaceAll('_',' ')}</p>}
   {outcome&&<p role="status" className="lineage-notice">{outcome}</p>}
