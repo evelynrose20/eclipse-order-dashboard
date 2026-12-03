@@ -10,14 +10,14 @@
 .rail-access-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px}
 .rail-access-editor-fields label{display:grid;gap:6px;color:#acbdc9;font-size:12px;font-weight:600}
 .rail-access-editor-fields label.wide{grid-column:1/-1}
-.rail-access-editor-fields input,.rail-access-editor-fields select,.rail-access-editor-fields textarea{box-sizing:border-box;width:100%;min-width:0;padding:10px;border:1px solid #405462;border-radius:3px;background:#101f2a;color:#e7e9e7;font:inherit}
-.rail-access-editor-fields input:focus-visible,.rail-access-editor-fields select:focus-visible,.rail-access-editor-fields textarea:focus-visible{outline:2px solid #cca673;outline-offset:1px}
-.rail-access-editor-location{display:grid;gap:5px;padding:9px 10px;background:#182733;border:1px solid #405462;font-size:12px}
-.rail-access-editor-location span,.rail-access-editor-location small{color:#a1b0b9}
-.rail-access-editor-location strong{color:#e7e9e7}
+.rail-access-editor-fields input,.rail-access-editor-fields select,.rail-access-editor-fields textarea{box-sizing:border-box;width:100%;min-width:0;padding:10px;border:1px solid #405462;border-radius:3px;background:#101f2a;color:#f0e7e1;font:inherit}
+.rail-access-editor-fields input:focus-visible,.rail-access-editor-fields select:focus-visible,.rail-access-editor-fields textarea:focus-visible{outline:2px solid #c6a16a;outline-offset:1px}
+.rail-access-editor-location{display:grid;gap:5px;padding:9px 10px;background:#191014;border:1px solid #405462;font-size:12px}
+.rail-access-editor-location span,.rail-access-editor-location small{color:#c4b1b0}
+.rail-access-editor-location strong{color:#f0e7e1}
 .rail-access-editor-actions{display:flex;justify-content:flex-end;gap:9px;padding:12px 16px;border-top:1px solid #405462}
-.rail-access-editor-actions button{padding:9px 14px;border:1px solid #60717a;background:#293844;color:#e7e9e7;cursor:pointer}
-.rail-access-editor-actions button[type=submit]{border-color:#cca673;color:#f1dabc}
+.rail-access-editor-actions button{padding:9px 14px;border:1px solid #60717a;background:#293844;color:#f0e7e1;cursor:pointer}
+.rail-access-editor-actions button[type=submit]{border-color:#c6a16a;color:#f1dabc}
 .rail-access-editor-actions button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:650px){.rail-access-editor-fields{grid-template-columns:1fr}.rail-access-editor-fields label.wide{grid-column:1}}
 
