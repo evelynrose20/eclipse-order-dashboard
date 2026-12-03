@@ -129,9 +129,9 @@ export default function PublicSite(){
    </section>
    <section className="public-section public-history" id="history">
     <div className="public-section-inner">
-     <SectionTag number="02">A HISTORY WRITTEN IN SHADOW</SectionTag>
-     <div className="public-history-grid"><div className="public-history-art" aria-hidden="true"><div className="public-history-seal"><Mark/><span>THE ECLIPSE<br/>ENDURES</span></div><span className="public-art-caption">THE SERPENT · THE ECLIPSE · THE OATH</span></div>
-      <div><h2>A FAMILY<br/><em>IN THE SHADOWS.</em></h2><p className="public-lead">Hydra's strength rests in its family, its enduring bonds, and the influence its members wield beyond the household. Behind every public alliance lies a private history.</p><p>The two founding branches serve the house through secrets and protection. Other members may establish their own branches when there is room and the household approves.</p><p>Its stories span old debts, inherited rivalries, dangerous bargains, and the consequences of belonging to a family that does not easily release its own.</p><div className="public-history-quote">BLOODLINE / LOYALTY / LEGACY</div></div>
+     <SectionTag number="02">A HOUSE KEPT IN SHADOW</SectionTag>
+     <div className="public-history-grid"><div className="public-history-art" aria-hidden="true"><div className="hydra-history-arch"><div className="hydra-history-arch-inner"><div className="hydra-history-halo"/><Mark/><span className="hydra-history-inscription">THE HOUSE OF HYDRA</span></div></div><span className="public-art-caption">BLOOD · LOYALTY · SECRECY</span></div>
+      <div><h2>A family<br/><em>in the shadows.</em></h2><p className="public-lead">Hydra is held together by blood, loyalty, and the promises its members choose to keep. Behind every alliance lies an older bond, and behind every bond, a private history.</p><p>Two founding branches serve the household, while others may be proposed as the house grows. Its stories unfold through secrets, difficult loyalties, and dangerous bargains.</p><p>Not every member shares the bloodline. Some are bound by ancestry; others choose the household and discover the cost of belonging.</p><div className="public-history-quote">BLOODLINE / LOYALTY / LEGACY</div></div>
      </div>
     </div>
    </section>
@@ -139,7 +139,7 @@ export default function PublicSite(){
    <section className="public-section public-hierarchy" id="ranks">
     <div className="public-section-inner">
      <SectionTag number="04">THE HOUSE BRANCHES</SectionTag>
-     <div className="public-section-heading"><div><h2>Ten clearances.<br/><em>One hidden house.</em></h2></div><p>001 is the lowest household clearance. 010 belongs to the two sovereigns of the remaining bloodline. Clearance is an in-character position, not a website permission.</p></div>
+     <div className="public-section-heading"><div><h2>Ten clearances.<br/><em>One hidden house.</em></h2></div><p>Hydra keeps ten internal clearances, from 001 at the lowest standing to 010, reserved for the two sovereigns. They describe a character's place in the house, not their website permissions.</p></div>
      <div className="hydra-clearance-grid" aria-label="Hydra clearance hierarchy">{CLEARANCES.map(([code,title])=><article className={'hydra-clearance-card'+(code==='010'?' highest':'')} key={code}><span>{code}</span><h3>{title}</h3></article>)}</div>
      <div className="hydra-founders-heading"><h3>The founding branches</h3><p>Two branches serve the house at its founding. New branches may be proposed by other players, subject to available room and household approval.</p></div>
      <div className="hydra-branches">{ORDER_BRANCHES.map(branch=><article className="hydra-branch" key={branch.name}><i className={'fa-solid '+branch.symbol} aria-hidden="true"/><span>{branch.short}</span><h3>{branch.name}</h3><p>{branch.summary}</p><strong>House steward: {branch.lead}</strong><ol>{branch.ranks.map(rank=><li key={rank}>{rank}</li>)}</ol></article>)}
@@ -215,35 +215,35 @@ export default function PublicSite(){
    </section>
    <section className="public-section public-recruit-fit" id="who-fits" aria-labelledby="public-fit-heading">
     <div className="public-section-inner">
-     <SectionTag number="09">WHO WE'RE LOOKING FOR</SectionTag>
+     <SectionTag number="09">AN INVITATION TO THE HOUSE</SectionTag>
      <h2 id="public-fit-heading" className="public-fit-title">The kind of company <em>we keep.</em></h2>
      <div className="public-fit-grid">
       <article className="public-fit-card public-fit-welcome">
-       <h3><span className="public-fit-symbol" aria-hidden="true"><i className="fa-solid fa-check"/></span>You'll fit here if —</h3>
+       <h3><span className="public-fit-symbol" aria-hidden="true"><i className="fa-solid fa-check"/></span>You may belong here if…</h3>
        <ul>
-        <li>You enjoy stories of <strong>vampires, loyal retainers, outsiders, and dangerous households</strong>, whether or not your character shares the bloodline.</li>
-        <li>Your character could be a <strong>household retainer, envoy, protector, researcher, or independent member</strong> with ambitions of their own.</li>
-        <li>You prefer schemes, intrigue, and hard bargains over being the hero who saves the realm.</li>
-        <li>You like stories where choices have consequences, loyalties can fracture, and not every ending is happy.</li>
-        <li>You want to build a character with a history and ambitions of their own, not borrow the spotlight from FFXIV's main cast.</li>
-        <li>You're new to roleplay or have years behind you. Both are welcome if you're ready to build stories together.</li>
+        <li>You enjoy stories about vampires, retainers, outsiders, and dangerous households.</li>
+        <li>Your character has ambitions, loyalties, and something to lose.</li>
+        <li>You like intrigue, bargains, power struggles, and stories with consequences.</li>
+        <li>You prefer character-driven roleplay over heroic power fantasy.</li>
+        <li>You want to help build an ongoing household story with other people.</li>
+        <li>You're open to darker themes, complicated loyalties, and slow-burn development.</li>
        </ul>
       </article>
       <article className="public-fit-card public-fit-not-for">
-       <h3><span className="public-fit-symbol" aria-hidden="true"><i className="fa-solid fa-xmark"/></span>You probably won't fit if —</h3>
+       <h3><span className="public-fit-symbol" aria-hidden="true"><i className="fa-solid fa-xmark"/></span>This may not be your house if…</h3>
        <ul>
-        <li>You're looking for a <strong>heroic Free Company</strong> devoted to saving the realm and defeating every villain.</li>
-        <li>You want your character to be the <strong>Warrior of Light</strong>, a main-story hero, or the center of everyone else's story.</li>
-        <li>You expect your character to win every confrontation or escape every consequence.</li>
-        <li>You want a nightclub or venue-first group rather than an ongoing gothic household story and character-driven storyline.</li>
-        <li>You don't enjoy darker themes, morally compromised characters, or collaborative storytelling with real stakes.</li>
+        <li>You want a heroic Free Company built around saving the world.</li>
+        <li>You want your character to be the center of every story.</li>
+        <li>You expect clean victories and easy escapes from consequences.</li>
+        <li>You want a venue-first group rather than an ongoing household narrative.</li>
+        <li>You dislike darker themes, moral ambiguity, or collaborative tension.</li>
        </ul>
       </article>
      </div>
      <aside className="public-fit-lore">
-      <p><strong>ON CHARACTERS AND LORE.</strong> We bend lore; we don't break it. Vampires, mortals, outsiders, and morally complex characters are welcome; bloodline membership is never a prerequisite. Bring your own story, not the realm's main cast. Hydra is an antagonist faction, but individual members may have sincere ideals and conflicting loyalties; it is not a home for would-be saviors.</p>
+      <p><strong>ON TONE.</strong> Hydra is a gothic household story built on blood, loyalty, secrecy, and consequence. Vampires, mortals, outsiders, and morally complicated characters all have a place here. Bloodline membership is optional. Bring a character with ambition, vulnerability, and room to be changed by the story.</p>
      </aside>
-     <div className="public-fit-invitation"><p>Sound like your sort of trouble?</p><a href="#membership" className="public-text-link">Find your place in Hydra <span aria-hidden="true">↗</span></a></div>
+     <div className="public-fit-invitation"><p>Could this be your next story?</p><a href="#membership" className="public-text-link">Find your place in Hydra <span aria-hidden="true">↗</span></a></div>
     </div>
    </section>
    <section className="public-section public-membership" id="membership">
@@ -266,7 +266,7 @@ export default function PublicSite(){
      </div>
     </div>
    </section>
-   <footer className="public-footer"><div className="public-footer-upper"><div><Mark/><h2>Hydra</h2><p>Under the eclipse, our stories endure.</p></div><div><span>EXPLORE</span><a href="#about">Hydra</a><a href="#history">Our History</a><a href="#ranks">Hierarchy</a><a href="#roleplay">Roleplay</a><a href="#activities">FC Activities</a><a href="#bad-end">Bad End RP</a><a href="#visit">Visit Us</a><a href="#who-fits">Who Fits In</a><a href="#chronicles">Chronicles</a></div><div><span>ENTER</span><a href="#membership">Membership</a><a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">Join Discord</a><a href="?portal">Member sign-in</a><a href="#questions">Questions</a></div></div><div className="public-footer-lower"><span>© {new Date().getFullYear()} Hydra</span><span>A Final Fantasy XIV roleplay community. FINAL FANTASY XIV © SQUARE ENIX. Not affiliated with Square Enix.</span><a href="#home">Back to the top ↑</a></div></footer>
+   <footer className="public-footer"><div className="public-footer-upper"><div><Mark/><h2>Hydra</h2><p>Bound by blood. Kept in shadow.</p></div><div><span>EXPLORE</span><a href="#about">Hydra</a><a href="#history">Our History</a><a href="#ranks">Hierarchy</a><a href="#roleplay">Roleplay</a><a href="#activities">FC Activities</a><a href="#bad-end">Bad End RP</a><a href="#visit">Visit Us</a><a href="#who-fits">Who Fits In</a><a href="#chronicles">Chronicles</a></div><div><span>ENTER</span><a href="#membership">Membership</a><a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">Join Discord</a><a href="?portal">Member sign-in</a><a href="#questions">Questions</a></div></div><div className="public-footer-lower"><span>© {new Date().getFullYear()} Hydra</span><span>A Final Fantasy XIV roleplay community. FINAL FANTASY XIV © SQUARE ENIX. Not affiliated with Square Enix.</span><a href="#home">Back to the top ↑</a></div></footer>
   </main>
   {letterOpen&&<div className="public-letter-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setLetterOpen(false)}}><div className="public-letter" role="dialog" aria-modal="true" aria-labelledby="invitation-title"><button type="button" aria-label="Close invitation" className="public-letter-close" onClick={()=>setLetterOpen(false)}>✕</button><Mark/><span className="public-letter-kicker">A LETTER WITHOUT A SIGNATURE</span><h2 id="invitation-title">To the one who found this.</h2><p>Rumors have a way of reaching the people they are meant for. Perhaps you followed one here. Perhaps you had nowhere else to turn. Hydra does not care how the first thread came into your hands.</p><p>What matters is what you do with it.</p><p>There is a place for those who understand the cost of loyalty, and for those willing to learn. But understand this: nothing worth carrying comes without weight.</p><p className="public-letter-signoff">— Beneath the Eclipse</p><button type="button" className="public-button-primary" onClick={()=>{setLetterOpen(false);document.querySelector('#about')?.scrollIntoView({behavior:'smooth'})}}>Read the Hydra’s story <span aria-hidden="true">↗</span></button></div></div>}
  </div>;
