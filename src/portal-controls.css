@@ -7,7 +7,7 @@
  --eo-ui-line-hover:#cbb8b6;
  --eo-ui-text:#f7e9f0;
  --eo-ui-muted:#cbb8b6;
- --eo-ui-accent:#c6cfd0;
+ --eo-ui-accent:#d8c5c0;
  --eo-ui-shadow:0 8px 22px #0c0b0c33;
  color-scheme:dark;
 }
@@ -32,11 +32,11 @@
 }
 .app-shell.eo-local :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),select,textarea):focus-visible{
  border-color:var(--eo-ui-accent);
- outline:2px solid #c6cfd0;
+ outline:2px solid #d8c5c0;
  outline-offset:2px;
  box-shadow:0 0 0 4px #df858421;
 }
-.app-shell.eo-local :where(input,textarea)::placeholder{color:#87959d;opacity:1}
+.app-shell.eo-local :where(input,textarea)::placeholder{color:#b7a5a7;opacity:1}
 .app-shell.eo-local :where(input,select,textarea):disabled{
  opacity:.55;
  cursor:not-allowed;
@@ -87,7 +87,7 @@
  border-radius:2px;
  padding:9px 13px;
  min-height:36px;
- background:linear-gradient(145deg,#29343e,#211316);
+ background:linear-gradient(145deg,#25171b,#211316);
  color:#f0e7e1;
  font-weight:600;
  font-size:12px;
@@ -97,14 +97,14 @@
  transition:background .16s,border-color .16s,box-shadow .16s,transform .16s;
 }
 .app-shell.eo-local :where(button:not([class])):hover:not(:disabled){
- background:linear-gradient(145deg,#923943,#29343e);
+ background:linear-gradient(145deg,#923943,#25171b);
  border-color:#df8584;
  box-shadow:var(--eo-ui-shadow);
 }
 .app-shell.eo-local :where(button:not([class])):active:not(:disabled){transform:translateY(1px)}
 .app-shell.eo-local :where(button):disabled{cursor:not-allowed;opacity:.56}
 .app-shell.eo-local :where(button,textarea,input,select,a,[role="tab"]):focus-visible{
- outline:2px solid #c6cfd0;
+ outline:2px solid #d8c5c0;
  outline-offset:2px;
 }
 .app-shell.eo-local :where(button)[aria-pressed="true"],
@@ -116,7 +116,7 @@
  border:1px solid #592e36;
  border-radius:2px;
 }
-.app-shell.eo-local :where(legend){color:#c6cfd0;font-weight:650;padding:0 7px}
+.app-shell.eo-local :where(legend){color:#d8c5c0;font-weight:650;padding:0 7px}
 .app-shell.eo-local :where(details){border:1px solid #592e36;border-radius:2px;padding:12px;background:#211316}
 .app-shell.eo-local :where(summary){cursor:pointer;color:#f0e7e1;font-weight:650}
 .app-shell.eo-local :where(dialog){background:#211316;color:#f0e7e1;border:1px solid #63313a;border-radius:2px;box-shadow:0 24px 75px #000b}
