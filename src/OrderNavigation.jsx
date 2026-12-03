@@ -24,7 +24,7 @@ const GROUPS=[
  {id:'administration',name:'HOUSE ADMINISTRATION',hint:'Staff and records'}
 ];
 const DESCRIPTIONS={
- overview:'Your starting point',roster:'Browse Hydra's roster',sheet:'Details and progression',
+ overview:'Your starting point',roster:"Browse Hydra's roster",sheet:'Details and progression',
  scenes:'Battle maps and dice',encounters:'Combat and battle maps',events:'Schedule and attend',construction:'Collaborative long-form construction and restoration',factions:'Allies, rivals and diplomacy',workshop:'Shared stores, crafting and garden',trade:'Faction and settlement delivery contracts',freight:'Mapped cargo movements, trade agreements and supply lines',fronts:'Licensed enterprises, commerce and household supply',treasury:'House treasury records',
  chamber:'Aetheric extraction chamber and alchemical annex',
  'breeding-pit':'Brood incubation, nursery, strains and military transfers',
