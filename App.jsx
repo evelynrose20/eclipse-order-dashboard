@@ -2,6 +2,7 @@ import React from 'react';
 import LocalAccounts from './src/LocalAccounts.jsx';
 import PublicSite from './src/PublicSite.jsx';
 import LoreArchive from './src/LoreArchive.jsx';
+import './src/hydra-global.css';
 
 // The public website is the default. Query routing keeps the portal reachable on GitHub Pages.
 // A clean /portal path is also supported by hosts with SPA fallback.

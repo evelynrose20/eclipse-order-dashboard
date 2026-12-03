@@ -1,0 +1,63 @@
+/* Hydra global surface contract.
+   Imported by the app entrypoint so all routes, lazy panels, and dialogs inherit
+   the same black/red/gold treatment regardless of their feature stylesheet. */
+:root{
+ color-scheme:dark;
+ --hydra-black:#080808;
+ --hydra-base:#100d0e;
+ --hydra-panel:#1b1215;
+ --hydra-panel-raised:#241519;
+ --hydra-inset:#0e0b0c;
+ --hydra-border:#63313a;
+ --hydra-red:#a52535;
+ --hydra-red-hover:#c23a4b;
+ --hydra-gold:#c6a16a;
+ --hydra-text:#f0e7e1;
+ --hydra-muted:#c4b1b0;
+ --imperial-void:var(--hydra-black);
+ --imperial-iron:var(--hydra-base);
+ --imperial-steel:var(--hydra-panel);
+ --imperial-crimson:var(--hydra-red);
+ --imperial-bright:var(--hydra-red-hover);
+ --imperial-silver:var(--hydra-text);
+ --imperial-parchment:var(--hydra-text);
+ --imperial-line:var(--hydra-border);
+ --imperial-muted:var(--hydra-muted);
+ --imperial-brass:var(--hydra-gold);
+ --imperial-heading:'Cormorant Garamond',Georgia,serif;
+ --imperial-display:'Cinzel',Georgia,serif;
+ --imperial-ui:'IBM Plex Sans',Arial,sans-serif;
+}
+html,body,#root{min-height:100%;background:var(--hydra-black);color:var(--hydra-text)}
+:where(.app-shell,.order-public,.login-screen,.shared-login,.discord-access-page,.lore-archive){color:var(--hydra-text)}
+:where(.app-shell,.order-public,.login-screen) :is(dialog,[role="dialog"],[aria-modal="true"]){
+ color:var(--hydra-text);background:var(--hydra-panel);
+ border:1px solid var(--hydra-border);
+ box-shadow:0 18px 56px #000b;
+}
+:where(.app-shell,.order-public,.login-screen) :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select){
+ accent-color:var(--hydra-red);
+ color:var(--hydra-text);
+}
+:where(.app-shell,.order-public,.login-screen) :is(input,textarea,select,button,a):focus-visible{
+ outline:2px solid var(--hydra-gold);outline-offset:2px;
+}
+:where(.app-shell,.order-public,.login-screen) :is(input[type="checkbox"],input[type="radio"],input[type="range"]){
+ accent-color:var(--hydra-red);
+}
+:where(.app-shell,.order-public,.login-screen) ::selection{background:#a52535;color:#fff}
+:where(.app-shell,.order-public,.login-screen) :is(.modal,.modal-content,.dialog-content,.popover-content,.dropdown-menu){
+ border-color:var(--hydra-border);
+}
+:where(.app-shell,.order-public,.login-screen) :is(.btn-primary,.primary-action,.action-primary){
+ background:var(--hydra-red);border-color:var(--hydra-red-hover);color:#fff5ef;
+}
+:where(.app-shell,.order-public,.login-screen) :is(.btn-primary,.primary-action,.action-primary):hover:not(:disabled){
+ background:var(--hydra-red-hover);
+}
+:where(.app-shell,.order-public,.login-screen) :is(.muted,.helper-text){color:var(--hydra-muted)}
+@media(prefers-reduced-motion:reduce){
+ :where(.app-shell,.order-public,.login-screen) *, :where(.app-shell,.order-public,.login-screen) *::before,:where(.app-shell,.order-public,.login-screen) *::after{
+ animation-duration:.01ms!important;transition-duration:.01ms!important;
+ }
+}

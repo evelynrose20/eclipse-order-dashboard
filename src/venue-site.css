@@ -15,7 +15,7 @@
 .venue-section h2{font:600 clamp(42px,5vw,73px)/.98 var(--imperial-heading,'Arial Narrow',sans-serif);letter-spacing:-.02em;text-transform:uppercase;margin:18px 0 26px}
 .venue-section h2 em{color:#ec777b;font-style:normal}
 .venue-section p{color:#b5bec3;line-height:1.8}.venue-lead{font-size:clamp(17px,1.7vw,21px);max-width:650px}
-.venue-hero{background:radial-gradient(ellipse at 18% 44%,#8e182440,transparent 53%),linear-gradient(130deg,#11161c,#090c10);padding:clamp(45px,6vw,90px) 0}
+.venue-hero{background:radial-gradient(ellipse at 18% 44%,#8e182440,transparent 53%),linear-gradient(130deg,#100d0e,#090c10);padding:clamp(45px,6vw,90px) 0}
 .venue-hero-layout{max-width:1510px;margin:auto;padding:0 clamp(22px,5vw,72px);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(32px,6vw,95px)}
 .venue-hero-image{min-height:470px;position:relative;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(90deg,transparent 0,transparent 100px,#8f323515 101px),radial-gradient(circle at 50% 52%,#3d070e,#101115 70%);border:1px solid #902d39;overflow:hidden}
 .venue-hero-image:before,.venue-hero-image:after{content:'';position:absolute;inset:12px;border:1px solid #6b1f29;pointer-events:none}.venue-hero-image:after{inset:20px;border-color:#4b2229}

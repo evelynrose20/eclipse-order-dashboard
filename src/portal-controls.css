@@ -1,14 +1,14 @@
 /* The Order's shared controls: confined to the authenticated workspace.
    Screen-specific styles retain priority; public pages and Discord branding are untouched. */
 .app-shell.eo-local{
- --eo-ui-field:#202a33;
- --eo-ui-field-hover:#202a33;
- --eo-ui-line:#384651;
- --eo-ui-line-hover:#b1bdc1;
+ --eo-ui-field:#211316;
+ --eo-ui-field-hover:#211316;
+ --eo-ui-line:#592e36;
+ --eo-ui-line-hover:#cbb8b6;
  --eo-ui-text:#f7e9f0;
- --eo-ui-muted:#b1bdc1;
+ --eo-ui-muted:#cbb8b6;
  --eo-ui-accent:#c6cfd0;
- --eo-ui-shadow:0 8px 22px #131b2333;
+ --eo-ui-shadow:0 8px 22px #0c0b0c33;
  color-scheme:dark;
 }
 .app-shell.eo-local :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),select,textarea){
@@ -58,8 +58,8 @@
  padding-right:12px;
 }
 .app-shell.eo-local :where(select option,select optgroup){
- background-color:#202a33;
- color:#e0e5e5;
+ background-color:#211316;
+ color:#f0e7e1;
 }
 .app-shell.eo-local :where(textarea){
  min-height:90px;
@@ -87,8 +87,8 @@
  border-radius:2px;
  padding:9px 13px;
  min-height:36px;
- background:linear-gradient(145deg,#29343e,#202a33);
- color:#e0e5e5;
+ background:linear-gradient(145deg,#29343e,#211316);
+ color:#f0e7e1;
  font-weight:600;
  font-size:12px;
  line-height:1.35;
@@ -109,18 +109,18 @@
 }
 .app-shell.eo-local :where(button)[aria-pressed="true"],
 .app-shell.eo-local :where(button)[aria-selected="true"]{
- border-color:#b1bdc1;
+ border-color:#cbb8b6;
 }
 .app-shell.eo-local :where(fieldset){
  min-width:0;
- border:1px solid #384651;
+ border:1px solid #592e36;
  border-radius:2px;
 }
 .app-shell.eo-local :where(legend){color:#c6cfd0;font-weight:650;padding:0 7px}
-.app-shell.eo-local :where(details){border:1px solid #384651;border-radius:2px;padding:12px;background:#202a33}
-.app-shell.eo-local :where(summary){cursor:pointer;color:#e0e5e5;font-weight:650}
-.app-shell.eo-local :where(dialog){background:#202a33;color:#e0e5e5;border:1px solid #596872;border-radius:2px;box-shadow:0 24px 75px #000b}
-.app-shell.eo-local :where(dialog)::backdrop{background:#131b23cb}
+.app-shell.eo-local :where(details){border:1px solid #592e36;border-radius:2px;padding:12px;background:#211316}
+.app-shell.eo-local :where(summary){cursor:pointer;color:#f0e7e1;font-weight:650}
+.app-shell.eo-local :where(dialog){background:#211316;color:#f0e7e1;border:1px solid #63313a;border-radius:2px;box-shadow:0 24px 75px #000b}
+.app-shell.eo-local :where(dialog)::backdrop{background:#0c0b0ccb}
 .app-shell.eo-local :where(.gov-panel,.sen-root,.eo-construction,.eo-fronts,.eo-exchange,.fc-play,.homebrew-workspace,.encounter-studio) :where(label){
  min-width:0;
 }
@@ -142,7 +142,7 @@
  min-width:0;
 }
 .app-shell.eo-local :where(.modal,.gov-panel,.sen-root,.eo-fronts-detail,.eo-construction-detail){
- scrollbar-color:#923943 #202a33;
+ scrollbar-color:#923943 #211316;
 }
 @media(max-width:760px){
  .app-shell.eo-local :where(.sen-settings,.eo-fronts-actions,.eo-exchange-toolbar,.eo-construction-event-add){

@@ -1,20 +1,20 @@
-.eo-local{min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#202a33,#131b23 65%);color:#eee1ed;font-family:Inter,system-ui,sans-serif}
+.eo-local{min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#211316,#0c0b0c 65%);color:#eee1ed;font-family:Inter,system-ui,sans-serif}
 .eo-local *{box-sizing:border-box}
 .eo-local-head{max-width:1120px;margin:auto;padding:28px 32px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff1d}
 .eo-local-head>div{display:flex;align-items:center;gap:12px;letter-spacing:2px}
-.eo-local-head small{font-size:10px;color:#b1bdc1}.eo-mark{font-size:30px;color:#df8584}
+.eo-local-head small{font-size:10px;color:#cbb8b6}.eo-mark{font-size:30px;color:#df8584}
 .eo-local button,.eo-local input,.eo-local select{font:inherit}
-.eo-local button{cursor:pointer;border:1px solid #596872;border-radius:2px;background:#202a33;color:#e0e5e5;padding:10px 16px}
+.eo-local button{cursor:pointer;border:1px solid #63313a;border-radius:2px;background:#211316;color:#f0e7e1;padding:10px 16px}
 .eo-local button:hover{border-color:#df8584}
 .eo-local .eo-primary{border:1px solid #df8584;background:#bd545c;color:#fff;font-weight:700}
 .eo-local button:disabled{opacity:.55;cursor:not-allowed}
-.eo-auth-card{max-width:490px;margin:clamp(25px,8vh,100px) auto;padding:42px;border:1px solid #384651;border-radius:2px;background:#202a33ee;box-shadow:0 16px 70px #0007}
+.eo-auth-card{max-width:490px;margin:clamp(25px,8vh,100px) auto;padding:42px;border:1px solid #592e36;border-radius:2px;background:#211316ee;box-shadow:0 16px 70px #0007}
 .eo-auth-card h1,.eo-members h1{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:36px;margin:12px 0}
 .eo-auth-card p,.eo-members>p{color:#c6cfd0;line-height:1.6}
 .eo-eyebrow{color:#df8584;letter-spacing:2px;font-size:11px}
 .eo-auth-card form{display:grid;gap:18px;margin-top:28px}
-.eo-auth-card label{display:grid;gap:7px;color:#e0e5e5;font-size:13px}
-.eo-auth-card input{padding:13px;background:#131b23;border:1px solid #384651;border-radius:2px;color:#fff;min-width:0}
+.eo-auth-card label{display:grid;gap:7px;color:#f0e7e1;font-size:13px}
+.eo-auth-card input{padding:13px;background:#0c0b0c;border:1px solid #592e36;border-radius:2px;color:#fff;min-width:0}
 .eo-auth-card input:focus{outline:2px solid #df8584}
 .eo-auth-card .eo-check{display:flex;align-items:flex-start;gap:10px;line-height:1.5}
 .eo-check input{width:18px;flex:none}
@@ -22,45 +22,45 @@
 .eo-message{padding:14px;border-radius:2px;background:#29343e;color:#fff!important}
 .eo-members{max-width:1120px;margin:38px auto;padding:24px}
 .eo-summary{display:flex;gap:18px;margin:32px 0}
-.eo-summary>div{flex:1;background:#202a33;border:1px solid #384651;padding:22px;border-radius:2px;display:grid;gap:6px}
+.eo-summary>div{flex:1;background:#211316;border:1px solid #592e36;padding:22px;border-radius:2px;display:grid;gap:6px}
 .eo-summary strong{font-size:32px;color:#df8584}.eo-summary span{color:#c6cfd0}
 .eo-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px}
-.eo-member{padding:18px;margin:12px 0;background:#202a33;border:1px solid #384651;border-radius:2px;display:flex;gap:20px;align-items:center;justify-content:space-between}
-.eo-member>div:first-child{display:grid;gap:4px}.eo-member small{font-size:13px;color:#c6cfd0}.eo-member span{color:#b1bdc1;font-size:12px}
+.eo-member{padding:18px;margin:12px 0;background:#211316;border:1px solid #592e36;border-radius:2px;display:flex;gap:20px;align-items:center;justify-content:space-between}
+.eo-member>div:first-child{display:grid;gap:4px}.eo-member small{font-size:13px;color:#c6cfd0}.eo-member span{color:#cbb8b6;font-size:12px}
 .eo-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .eo-actions label{display:grid;gap:6px;font-size:12px;color:#c6cfd0}
-.eo-actions select{padding:9px;background:#131b23;border:1px solid #596872;color:#fff;border-radius:2px}
-.eo-empty{padding:24px;background:#202a33;border-radius:2px}
+.eo-actions select{padding:9px;background:#0c0b0c;border:1px solid #63313a;color:#fff;border-radius:2px}
+.eo-empty{padding:24px;background:#211316;border-radius:2px}
 @media(max-width:650px){.eo-auth-card{margin:18px;padding:24px}.eo-local-head{padding:18px}.eo-member{align-items:stretch;flex-direction:column}.eo-summary{flex-direction:column}.eo-members{margin:10px auto}.eo-local-head small{display:none}}
 
 /* Reuse the original Imperium Noctis dashboard shell; avoid auth-button styling overriding navigation. */
-.eo-local.app-shell{background:radial-gradient(ellipse at 85% 2%,#202a33 0,transparent 45%),#131b23}
+.eo-local.app-shell{background:radial-gradient(ellipse at 85% 2%,#211316 0,transparent 45%),#0c0b0c}
 .eo-local .nav-link{display:flex;width:100%;text-align:left;align-items:center;gap:10px;background:transparent;border:1px solid transparent;padding:12px 14px;border-radius:2px;color:#c6cfd0;font-weight:500}
-.eo-local .nav-link:hover{border-color:#923943;background:#202a33}
+.eo-local .nav-link:hover{border-color:#923943;background:#211316}
 .eo-local .nav-link.active{background:#29343e;border-color:#bd545c;color:#fff}
 .eo-nav-count{margin-left:auto;padding:2px 7px;border-radius:2px;background:#bd545c;color:#fff;font-size:11px;font-style:normal}
 .eo-local .sidebar{position:sticky;top:0;min-height:100vh;height:100vh}
 .eo-local .sidebar .side-bottom{overflow-wrap:anywhere}
-.eo-local .topbar button{background:#202a33;border:1px solid #384651}
-.eo-local .eo-search{width:100%;max-width:410px;margin:16px 0;padding:12px;border:1px solid #384651;background:#131b23;color:#eee;border-radius:2px}
+.eo-local .topbar button{background:#211316;border:1px solid #592e36}
+.eo-local .eo-search{width:100%;max-width:410px;margin:16px 0;padding:12px;border:1px solid #592e36;background:#0c0b0c;color:#eee;border-radius:2px}
 .eo-character-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
-.eo-local .eo-character{display:grid;gap:6px;text-align:left;min-height:125px;padding:18px;background:#202a33;border:1px solid #384651;border-radius:2px}
+.eo-local .eo-character{display:grid;gap:6px;text-align:left;min-height:125px;padding:18px;background:#211316;border:1px solid #592e36;border-radius:2px}
 .eo-character strong{font-family:var(--imperial-heading, 'Arial Narrow', sans-serif);font-size:20px}
 .eo-character span{font-size:12px;color:#c6cfd0}
-.eo-character small{font-size:12px;color:#b1bdc1}
-.eo-local .eo-sheet-picker{width:min(100%,440px);padding:12px;margin:12px 0 24px;border:1px solid #384651;color:#fff;background:#131b23;border-radius:2px}
+.eo-character small{font-size:12px;color:#cbb8b6}
+.eo-local .eo-sheet-picker{width:min(100%,440px);padding:12px;margin:12px 0 24px;border:1px solid #592e36;color:#fff;background:#0c0b0c;border-radius:2px}
 .eo-local .eo-sheet-head{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
 .eo-local .eo-editor{max-width:1050px}
-.eo-local .eo-editor input,.eo-local .eo-editor textarea{width:100%;background:#131b23;border:1px solid #384651;border-radius:2px;padding:10px;color:#fff}
+.eo-local .eo-editor input,.eo-local .eo-editor textarea{width:100%;background:#0c0b0c;border:1px solid #592e36;border-radius:2px;padding:10px;color:#fff}
 .eo-local .eo-editor .field{display:grid;gap:8px;margin-bottom:14px}
 .eo-member-title{margin-top:30px}
 .eo-local .eo-summary{margin:18px 0 30px}
 @media(max-width:780px){.eo-local.app-shell{display:block}.eo-local .sidebar{position:static;min-height:auto;height:auto;width:100%}.eo-local .sidebar nav{display:flex;gap:8px;overflow:auto}.eo-local .nav-link{min-width:max-content}.eo-local .sidebar .side-bottom{display:none}}
 
 /* Staff-only, read-only member preview: visual test aid, never an auth change. */
-.view-switch{border:1px solid #b1bdc1;border-radius:2px;background:#29343e;color:#e0e5e5;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer}
-.view-switch.preview-active{background:#bd545c;color:#202a33}
-.player-preview-banner{display:grid;gap:4px;padding:13px 17px;border:1px solid #b1bdc1;border-radius:2px;background:#29343e;color:#e0e5e5;margin-bottom:16px}
+.view-switch{border:1px solid #cbb8b6;border-radius:2px;background:#29343e;color:#f0e7e1;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.view-switch.preview-active{background:#bd545c;color:#211316}
+.player-preview-banner{display:grid;gap:4px;padding:13px 17px;border:1px solid #cbb8b6;border-radius:2px;background:#29343e;color:#f0e7e1;margin-bottom:16px}
 .player-preview-banner strong{font-size:13px}.player-preview-banner span{font-size:12px;line-height:1.5}
 .preview-fieldset{border:0;padding:0;margin:0;min-width:0;width:100%}
 .preview-fieldset :disabled{cursor:not-allowed}
@@ -68,20 +68,20 @@
 
 /* Existing member credentials remain available alongside Discord sign-in. */
 .eo-local .eo-discord-login{display:grid;gap:11px;margin-top:20px;text-align:center}
-.eo-local .eo-discord-login>span{font-size:10px;color:#b1bdc1;letter-spacing:.13em;display:flex;align-items:center;gap:13px}
-.eo-local .eo-discord-login>span:before,.eo-local .eo-discord-login>span:after{content:'';height:1px;background:#384651;flex:1}
-.eo-local .eo-discord-button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;width:100%;background:#b1bdc1;border:1px solid #c6cfd0;color:#fff;border-radius:2px;font-size:13px;font-weight:800;padding:12px;cursor:pointer}
+.eo-local .eo-discord-login>span{font-size:10px;color:#cbb8b6;letter-spacing:.13em;display:flex;align-items:center;gap:13px}
+.eo-local .eo-discord-login>span:before,.eo-local .eo-discord-login>span:after{content:'';height:1px;background:#592e36;flex:1}
+.eo-local .eo-discord-button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;width:100%;background:#cbb8b6;border:1px solid #c6cfd0;color:#fff;border-radius:2px;font-size:13px;font-weight:800;padding:12px;cursor:pointer}
 .eo-local .eo-discord-button:hover{background:#87959d}
 .eo-local .eo-discord-button:disabled{opacity:.5;cursor:not-allowed}
-.eo-local .eo-discord-button:focus-visible{outline:2px solid #e0e5e5;outline-offset:3px}
-.eo-local .eo-discord-login small{font-size:11px;line-height:1.6;color:#b1bdc1}
+.eo-local .eo-discord-button:focus-visible{outline:2px solid #f0e7e1;outline-offset:3px}
+.eo-local .eo-discord-login small{font-size:11px;line-height:1.6;color:#cbb8b6}
 
 /* Discord-only member entry: no legacy password form. */
 .eo-local .eo-discord-only{max-width:560px}
 .eo-local .eo-bad-end-note{border:1px solid #bd545c;background:#29343e;border-radius:2px;padding:16px;text-align:left}
-.eo-local .eo-bad-end-note strong{font-size:14px;color:#e0e5e5}
+.eo-local .eo-bad-end-note strong{font-size:14px;color:#f0e7e1}
 .eo-local .eo-bad-end-note p{font-size:12px;line-height:1.7;margin:8px 0 0;color:#c6cfd0}
-.eo-local .eo-discord-consent{display:flex;gap:12px;align-items:start;margin:20px 0 4px;font-size:12px;line-height:1.55;color:#e0e5e5;cursor:pointer}
+.eo-local .eo-discord-consent{display:flex;gap:12px;align-items:start;margin:20px 0 4px;font-size:12px;line-height:1.55;color:#f0e7e1;cursor:pointer}
 .eo-local .eo-discord-consent input{width:18px;height:18px;flex:none;accent-color:#bd545c}
 .eo-local .eo-join-discord{display:flex;width:100%;justify-content:center;align-items:center;min-height:48px;margin-top:7px}
 .eo-local .eo-discord-login small{line-height:1.65}
