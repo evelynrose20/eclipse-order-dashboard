@@ -41,7 +41,7 @@ test('handler sees full assigned sheet; unrelated member sees none',async()=>{
 });
 test('normal member can create their own unbound character but cannot edit a bound sheet',async()=>{
  const m=mock('member',Alice,[bound]);
- const created=await characterRoute(m.pool,req('POST',{name:'New Wisp',class_id:'warrior',str:10,dex:10,con:10,int:10,wis:10,cha:10,player_user_id:Bob,handler_user_id:Bob,collar_bound:false}),'/characters');
+ const created=await characterRoute(m.pool,req('POST',{name:'New Wisp',class_id:'warrior-job',str:10,dex:10,con:10,int:10,wis:10,cha:10,player_user_id:Bob,handler_user_id:Bob,collar_bound:false}),'/characters');
  assert.equal(created.status,201,JSON.stringify(created.body));
  const insertion=m.writes.find(w=>w.sql.startsWith('INSERT INTO characters'));
  assert.equal(insertion.values[2],Alice,'creator owns the new sheet');
@@ -51,7 +51,7 @@ test('normal member can create their own unbound character but cannot edit a bou
 });
 test('members cannot directly create bound characters',async()=>{
  const m=mock('member',Alice,[]);
- const result=await characterRoute(m.pool,req('POST',{name:'New Wisp',class_id:'warrior',collar_bound:true}),'/characters');
+ const result=await characterRoute(m.pool,req('POST',{name:'New Wisp',class_id:'warrior-job',collar_bound:true}),'/characters');
  assert.equal(result.status,403);
  assert.equal(m.writes.length,0);
 });
@@ -83,7 +83,7 @@ test('normal sheet updates cannot alter job, HP or Armor Class',async()=>{
 });
 test('new characters must have first and last names',async()=>{
  const m=mock('domina',Bob,[]);
- const result=await characterRoute(m.pool,req('POST',{name:'Single',class_id:'warrior'}),'/characters');
+ const result=await characterRoute(m.pool,req('POST',{name:'Single',class_id:'warrior-job'}),'/characters');
  assert.equal(result.status,400);
  assert.equal(result.body.error,'first_and_last_name_required');
  assert.equal(m.writes.length,0);
@@ -103,7 +103,7 @@ test('a character cannot save four trained skills by bypassing the editor',async
 
 test('new character is automatically owned by its creator even when another owner is submitted',async()=>{
  const m=mock('domina',Bob,[]);
- const data={name:'New Wisp',class_id:'warrior',str:10,dex:10,con:10,int:10,wis:10,cha:10,player_user_id:Alice,collar_bound:false};
+ const data={name:'New Wisp',class_id:'warrior-job',str:10,dex:10,con:10,int:10,wis:10,cha:10,player_user_id:Alice,collar_bound:false};
  const response=await characterRoute(m.pool,req('POST',data),'/characters');
  assert.equal(response.status,201,JSON.stringify(response.body));
  const insertion=m.writes.find(w=>w.sql.startsWith('INSERT INTO characters'));
@@ -116,9 +116,16 @@ test('new character is automatically owned by its creator even when another owne
 test('new character cannot bypass RP binding consent during creation',async()=>{
  const m=mock('domina',Bob,[]);
  const response=await characterRoute(m.pool,req('POST',{
-  name:'Bound Wisp',class_id:'warrior',str:10,dex:10,con:10,int:10,wis:10,cha:10,collar_bound:true
+  name:'Bound Wisp',class_id:'warrior-job',str:10,dex:10,con:10,int:10,wis:10,cha:10,collar_bound:true
  }),'/characters');
  assert.equal(response.status,403);
  assert.equal(response.body.error,'player_approval_required');
  assert.equal(m.writes.length,0);
+});
+
+test('retired jobs cannot be selected for new characters, vampire starts with server-owned thirst',async()=>{
+ const m=mock('member',Alice,[]);const data={name:'New Wisp',class_id:'warrior',str:10,dex:10,con:10,int:10,wis:10,cha:10};
+ assert.equal((await characterRoute(m.pool,req('POST',data),'/characters')).status,400);
+ const r=await characterRoute(m.pool,req('POST',{...data,class_id:'warrior-job',subclass_id:'vampire',blood_thirst:99}),'/characters');assert.equal(r.status,201);
+ const saved=JSON.parse(m.writes[0].values[6]);assert.equal(saved.subclass_id,'vampire');assert.equal(saved.blood_thirst,0);
 });
