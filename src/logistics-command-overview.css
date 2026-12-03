@@ -9,7 +9,7 @@
 .supply-statusbar small{font-size:9px;letter-spacing:.11em;color:#a8bbc7;font-weight:750}
 .supply-statusbar strong{font-size:13px;color:#f0ddbc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .supply-operations{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,29%);gap:12px;align-items:stretch;min-width:0}
-.supply-theater,.supply-intel,.supply-systems{background:#182733;border:1px solid #405462;border-radius:4px;min-width:0;overflow:hidden}
+.supply-theater,.supply-intel,.supply-systems{background:#191014;border:1px solid #405462;border-radius:4px;min-width:0;overflow:hidden}
 .supply-bar{padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#203441;border-bottom:1px solid #476072}
 .supply-bar h3{font:750 17px var(--imperial-heading,'Barlow Condensed',sans-serif);margin:3px 0;color:#eddbc0}
 .supply-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:6px}
