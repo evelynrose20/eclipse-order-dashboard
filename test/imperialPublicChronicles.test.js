@@ -13,7 +13,7 @@ test('complete published timeline is embedded in the homepage, not linked away a
  assert.match(chronicles,/fetch\(API\+'\/lore\/public'/);
  assert.match(chronicles,/entries\.filter\(e=>e\.kind==='history'\)/);
  assert.match(chronicles,/FOUNDING_RECORDS/);
- assert.match(chronicles,/id:'new-cassia'/);
+ assert.match(chronicles,/id:'hydra-house'/);
 });
 test('homepage keeps chronological section numbering around the inserted lore section',()=>{
  for(const [number,label] of [['01','HYDRA'],['02','A HISTORY WRITTEN IN SHADOW'],['04','THE HOUSE BRANCHES'],['05','HOW WE ROLEPLAY'],['06','THE PRICE OF THE OATH'],['07','BEYOND THE MASK'],['08','FIND HYDRA'],['09',"WHO WE'RE LOOKING FOR"],['11','QUESTIONS BEFORE THE OATH']])
