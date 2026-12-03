@@ -13,6 +13,7 @@ async function tx(pool,fn){const c=await pool.getConnection();try{await c.beginT
 async function lock(c,id){const [[r]]=await c.execute('SELECT * FROM characters WHERE id=? FOR UPDATE',[id]);return r}
 async function activeEncounter(c,ids){const [r]=await c.execute('SELECT 1 FROM order_combatants c JOIN order_encounters e ON e.id=c.encounter_id WHERE c.character_id IN ('+ids.map(()=>'?').join(',')+') AND e.status IN ("active","paused") LIMIT 1',ids);return r.length>0}
 async function reserve(c,id,write=false,isVampire=false){const [[r]]=await c.execute('SELECT reserve_points,TIMESTAMPDIFF(MICROSECOND,updated_at,UTC_TIMESTAMP(3))/3600000000 AS elapsed FROM hydra_blood_reserves WHERE character_id=?'+(write?' FOR UPDATE':''),[id]);return r?reserveAt(r.reserve_points,r.elapsed,isVampire):100}
+async function replenishVampireReserve(c,id,amount){const current=await reserve(c,id,true,true);await c.execute('INSERT INTO hydra_blood_reserves(character_id,reserve_points,updated_at) VALUES(?,?,UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE reserve_points=VALUES(reserve_points),updated_at=VALUES(updated_at)',[id,Math.min(100,current+amount)])}
 async function audit(c,a,id,action,details){await c.execute('INSERT INTO audit_log(actor_account_id,action,entity_type,entity_id,details_json) VALUES(?,?,?,?,?)',[a.id,action,'character',id,JSON.stringify(details)])}
 export async function bloodFeedingRoute(pool,req,path){
  if(!pool)return fail(503,'database_unavailable');const a=await resolveSession(pool,req);if(!a)return fail(401,'not_authenticated');
@@ -42,6 +43,7 @@ export async function bloodFeedingRoute(pool,req,path){
    const remaining=await reserve(c,d.id,true,ds.subclass_id==='vampire');if(remaining<35)return fail(409,'donor_reserve_insufficient');
    vs.blood_thirst=vampireThirst(vs.blood_thirst,vs.blood_thirst_at,now)-35;vs.blood_thirst_at=new Date(now).toISOString();
    await c.execute('UPDATE characters SET sheet_json=? WHERE id=?',[JSON.stringify(vs),v.id]);
+   await replenishVampireReserve(c,v.id,35);
    await c.execute('INSERT INTO hydra_blood_reserves(character_id,reserve_points,updated_at) VALUES(?,?,UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE reserve_points=VALUES(reserve_points),updated_at=VALUES(updated_at)',[d.id,remaining-35]);
    await c.execute("UPDATE hydra_blood_requests SET state='completed',resolved_at=UTC_TIMESTAMP() WHERE id=?",[q.id]);
    await audit(c,a,v.id,'vampire_donor_feeding',{request_id:q.id});return ok({saved:true});
@@ -80,7 +82,7 @@ export async function bloodFeedingRoute(pool,req,path){
    const [[bag]]=await c.execute("SELECT quantity FROM character_reserved_materials WHERE character_id=? AND material_id='blood-bag' FOR UPDATE",[id]);if(!bag||Number(bag.quantity)<1)return fail(409,'blood_bag_required');
    const next=Number(bag.quantity)-1;await c.execute("UPDATE character_reserved_materials SET quantity=? WHERE character_id=? AND material_id='blood-bag'",[next,id]);
    await c.execute("INSERT INTO character_reserved_material_ledger(character_id,material_id,action,quantity,balance_after) VALUES(?,'blood-bag','blood_consume',1,?)",[id,next]);
-   await c.execute('UPDATE characters SET sheet_json=? WHERE id=?',[JSON.stringify(result.sheet),id]);await audit(c,a,id,'vampire_blood_bag',{remaining:next});return ok({saved:true});
+   await c.execute('UPDATE characters SET sheet_json=? WHERE id=?',[JSON.stringify(result.sheet),id]);await replenishVampireReserve(c,id,25);await audit(c,a,id,'vampire_blood_bag',{remaining:next});return ok({saved:true});
   }
   return fail(400,'invalid_action');
  });
