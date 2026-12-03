@@ -8,9 +8,9 @@ import OrderEmblem from './OrderEmblem.jsx';
 
 const DISCORD_INVITE='https://discord.gg/ksqTw4SHYn';
 const FC_ACTIVITIES=[
- {icon:'fa-flag',title:'War campaigns',subtitle:'Campaigns with lasting stakes',description:'Take part in unfolding military campaigns, territorial struggles, and the decisions that shape the Hydra’s future.'},
- {icon:'fa-chess-knight',title:'Political intrigue',subtitle:'Influence is its own battlefield',description:'Navigate negotiations, rival factions, shifting alliances, and schemes whose consequences reach beyond a single event.'},
- {icon:'fa-shield-halved',title:'Combat events',subtitle:'Fight for what matters',description:'Enter story-driven confrontations, tactical encounters, and dangerous missions where the outcome is not guaranteed.'},
+ {icon:'fa-crown',title:'Household affairs',subtitle:'Every oath has a price',description:'Take part in family-led stories, hidden obligations, and choices that shape the future of the house.'},
+ {icon:'fa-masks-theater',title:'Whispers & intrigue',subtitle:'Secrets are a kind of power',description:'Navigate uneasy alliances, covert dealings, hidden rivalries, and the whispers that pass through the household halls.'},
+ {icon:'fa-moon',title:'Trials of the night',subtitle:'Some bonds must be earned',description:'Enter dark character-driven trials, supernatural mysteries, and confrontations where the outcome is not guaranteed.'},
  {icon:'fa-users',title:'Character gatherings',subtitle:'The stories between missions',description:'Share quieter moments, build relationships, and develop personal stories through informal member-led roleplay.'}
 ];
 const RECRUITMENT_LABELS={open:'RECRUITMENT OPEN',limited:'LIMITED RECRUITMENT',closed:'RECRUITMENT CLOSED'};
@@ -170,7 +170,7 @@ export default function PublicSite(){
    <section className="public-section public-activities" id="activities" aria-labelledby="public-activities-heading">
     <div className="public-section-inner">
      <SectionTag number="05 / FIELD OPERATIONS">LIFE WITHIN THE HOUSE</SectionTag>
-     <div className="public-section-heading"><div><h2 id="public-activities-heading">More than a title.<br/><em>A world to take part in.</em></h2></div><p>From campaigns in the field to quiet deals behind closed doors, Hydra events give members different ways to shape our shared story.</p></div>
+     <div className="public-section-heading"><div><h2 id="public-activities-heading">More than a title.<br/><em>A world to take part in.</em></h2></div><p>From secret councils and moonlit gatherings to dangerous trials, Hydra events give every member a way to shape our shared story.</p></div>
      <div className="public-activities-grid">{FC_ACTIVITIES.map(activity=><article className="public-activity-card" key={activity.title}><div className="public-activity-top"><span className="public-activity-symbol" aria-hidden="true"><i className={'fa-solid '+activity.icon}/></span><span className="public-activity-category">FC EVENTS</span></div><h3>{activity.title}</h3><strong>{activity.subtitle}</strong><p>{activity.description}</p></article>)}</div>
      <div className="public-activities-after"><div><h3>Your character matters beyond events.</h3><p>Character-led roleplay, expeditions, intrigue, trade, crafting, and the Hydra’s ongoing story connect what happens between major events. Not every member needs to be a fighter to have a place here.</p><small>Event dates and participation details are shared through our community channels; no fixed schedule is promised here.</small></div><a className="public-button-primary" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-discord" aria-hidden="true"/> Join our community <span aria-hidden="true">↗</span></a></div>
     </div>
