@@ -5,6 +5,7 @@ const categories=['funding','business','research','expedition','branch','appoint
 const kinds=['branch','petition','appointment','decree','charter'];
 const idValid=v=>/^[0-9]+$/.test(String(v))&&Number.isSafeInteger(Number(v))&&Number(v)>0;
 async function read(req){let size=0;const chunks=[];for await(const p of req){size+=p.length;if(size>32000)throw Object.assign(new Error('request_too_large'),{status:413});chunks.push(p)}try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return null}}
+export function canAssignSovereign(actor){return actor.account_role==='domina'}
 export function householdDecisionAllowed(actor,row){return actor.account_role==='domina'&&row.state==='submitted'&&row.author_id!==actor.id}
 export function householdCanRead(actor,row,court=false){return actor.account_role==='domina'||row.author_id===actor.id||(row.kind==='petition'?court&&row.category!=='dispute'&&row.category!=='clearance':row.state==='approved'||row.kind==='charter'&&row.state==='archived')}
 async function isCourt(pool,actor){const [[r]]=await pool.execute("SELECT 1 AS eligible FROM hydra_household_records h JOIN characters c ON c.id=h.character_id WHERE h.kind='appointment' AND h.category='court' AND h.state='approved' AND c.player_account_id=? LIMIT 1",[actor.id]);return !!r}
@@ -13,13 +14,34 @@ export async function householdAffairsRoute(pool,req,path){
  if(!pool)return fail(503,'database_unavailable');
  const actor=await resolveSession(pool,req);if(!actor)return fail(401,'not_authenticated');
  const manage=actor.account_role==='domina',court=await isCourt(pool,actor);
+ const seatMatch=/^\/household-affairs\/sovereigns\/([12])$/.exec(path);
+ if(seatMatch&&req.method==='POST'){
+  if(!canAssignSovereign(actor))return fail(403,'household_authority_required');
+  const b=await read(req);
+  if(!b||!(b.character_id===null||typeof b.character_id==='string'&&/^[a-f0-9-]{36}$/i.test(b.character_id)))return fail(400,'invalid_character_appointment');
+  return tx(pool,async conn=>{
+   const [seats]=await conn.execute('SELECT seat_number,character_id FROM hydra_sovereign_seats ORDER BY seat_number FOR UPDATE');
+   const seat=seats.find(s=>Number(s.seat_number)===Number(seatMatch[1]));
+   if(!seat)return fail(409,'sovereign_seat_unavailable');
+   if(seat.character_id===b.character_id)return ok({saved:true});
+   if(b.character_id){
+    if(seats.some(s=>s.character_id===b.character_id))return fail(409,'character_already_holds_sovereign_seat');
+    const [[eligible]]=await conn.execute("SELECT c.id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE c.id=? AND a.is_active=1 AND a.approval_status='approved'",[b.character_id]);
+    if(!eligible)return fail(400,'character_not_eligible');
+   }
+   await conn.execute('UPDATE hydra_sovereign_seats SET character_id=? WHERE seat_number=?',[b.character_id,seat.seat_number]);
+   await conn.execute('INSERT INTO hydra_sovereign_history(seat_number,previous_character_id,new_character_id,actor_id) VALUES(?,?,?,?)',[seat.seat_number,seat.character_id,b.character_id,actor.id]);
+   return ok({saved:true});
+  });
+ }
  if(path==='/household-affairs'&&req.method==='GET'){
+  const [sovereigns]=await pool.execute('SELECT s.seat_number,s.character_id,c.character_name FROM hydra_sovereign_seats s LEFT JOIN characters c ON c.id=s.character_id ORDER BY s.seat_number');
   const [all]=await pool.execute("SELECT h.*,c.character_name FROM hydra_household_records h LEFT JOIN characters c ON c.id=h.character_id ORDER BY h.id DESC LIMIT 1000");
   const rows=all.filter(r=>householdCanRead(actor,r,court));
   const ids=rows.map(r=>Number(r.id));let comments=[],votes=[];
   if(ids.length){const marks=ids.map(()=>'?').join(',');[comments]=await pool.execute('SELECT id,record_id,detail,created_at,author_id FROM hydra_household_comments WHERE record_id IN ('+marks+') ORDER BY id',ids);[votes]=await pool.execute('SELECT record_id,vote,account_id FROM hydra_household_votes WHERE record_id IN ('+marks+')',ids)}
   const [characters]=manage?await pool.execute("SELECT c.id,c.character_name AS name FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status='approved' ORDER BY c.character_name"):[[]];
-  return ok({manage,court,characters,records:rows.map(r=>({id:r.id,kind:r.kind,title:r.title,detail:r.detail,category:r.category,state:r.state,character_name:r.character_name,created_at:r.created_at,decided_at:r.decided_at,decision_note:r.decision_note,own:r.author_id===actor.id,comments:comments.filter(c=>Number(c.record_id)===Number(r.id)).map(c=>({id:c.id,detail:c.detail,created_at:c.created_at,own:c.author_id===actor.id})),votes:['yes','no','abstain'].map(v=>({vote:v,count:votes.filter(x=>Number(x.record_id)===Number(r.id)&&x.vote===v).length})),my_vote:votes.find(x=>Number(x.record_id)===Number(r.id)&&x.account_id===actor.id)?.vote||null}))});
+  return ok({manage,court,characters,sovereigns,records:rows.map(r=>({id:r.id,kind:r.kind,title:r.title,detail:r.detail,category:r.category,state:r.state,character_name:r.character_name,created_at:r.created_at,decided_at:r.decided_at,decision_note:r.decision_note,own:r.author_id===actor.id,comments:comments.filter(c=>Number(c.record_id)===Number(r.id)).map(c=>({id:c.id,detail:c.detail,created_at:c.created_at,own:c.author_id===actor.id})),votes:['yes','no','abstain'].map(v=>({vote:v,count:votes.filter(x=>Number(x.record_id)===Number(r.id)&&x.vote===v).length})),my_vote:votes.find(x=>Number(x.record_id)===Number(r.id)&&x.account_id===actor.id)?.vote||null}))});
  }
  if(path==='/household-affairs'&&req.method==='POST'){
   const b=await read(req);if(!kinds.includes(b?.kind)||!valid(b?.title,160)||!valid(b?.detail,12000))return fail(400,'invalid_household_record');
