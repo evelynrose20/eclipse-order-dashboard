@@ -22,7 +22,7 @@ test('public website includes Doman household identity, sections, and accessible
  }
  assert.match(site,/Vampire Thralls/);
  assert.match(site,/CLEARANCES/);
- assert.match(site,/001 is the lowest household clearance/);
+ assert.match(site,/from 001 at the lowest standing to 010/);
  assert.match(site,/aria-modal="true"/);
  assert.match(site,/aria-expanded=\{expandedFAQ===entry.id\}/);
  assert.match(site,/fetch\(RECRUITMENT_API\+'\/faq\/public'/);

@@ -16,7 +16,7 @@ test('complete published timeline is embedded in the homepage, not linked away a
  assert.match(chronicles,/id:'hydra-house'/);
 });
 test('homepage keeps chronological section numbering around the inserted lore section',()=>{
- for(const [number,label] of [['01','HYDRA'],['02','A HISTORY WRITTEN IN SHADOW'],['04','THE HOUSE BRANCHES'],['05','HOW WE ROLEPLAY'],['06','THE PRICE OF THE OATH'],['07','BEYOND THE MASK'],['08','FIND HYDRA'],['09',"WHO WE'RE LOOKING FOR"],['11','QUESTIONS BEFORE THE OATH']])
+ for(const [number,label] of [['01','HYDRA'],['02','A HOUSE KEPT IN SHADOW'],['04','THE HOUSE BRANCHES'],['05','HOW WE ROLEPLAY'],['06','THE PRICE OF THE OATH'],['07','BEYOND THE MASK'],['08','FIND HYDRA'],['09',"AN INVITATION TO THE HOUSE"],['11','QUESTIONS BEFORE THE OATH']])
   assert.ok(homepage.includes('<SectionTag number="'+number+'">'+label+'</SectionTag>'),label);
  assert.match(chronicles,/public-section-tag"><span>03<\/span>/);
  assert.match(homepage,/<SectionTag number="10">\{recruitment/);
