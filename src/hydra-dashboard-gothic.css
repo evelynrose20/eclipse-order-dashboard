@@ -384,3 +384,35 @@
  font-weight:600!important;letter-spacing:0!important;text-transform:none!important;
 }
 /* No invented tactical map textures or automatic map legend recoloring. */
+
+/* Framed headings were originally unframed dividers. Reserve space inside the
+   engraved 5px inset so text and actions never sit on the decorative rule. */
+.eo-local.app-shell :is(.lineage-command-head,.pol-masthead,.family-needs-heading,.order-event-board-intro,.encounter-studio-aside-header){
+ box-sizing:border-box;
+ min-width:0;
+ padding:12px 16px;
+ border:1px solid #80515a;
+}
+.eo-local.app-shell :is(.lineage-command-head,.pol-masthead,.family-needs-heading,.encounter-studio-aside-header){
+ flex-wrap:wrap;
+}
+.eo-local.app-shell :is(.lineage-command-head,.pol-masthead,.family-needs-heading,.lineage-card-head)>div{
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.eo-local.app-shell :is(.lineage-command-head,.pol-masthead,.family-needs-heading,.lineage-card-head)>button{
+ flex:0 0 auto;
+ max-width:100%;
+ white-space:normal;
+}
+.eo-local.app-shell :is(.lineage-card-head,.wa-industry-blockhead,.faction-section-heading){
+ box-sizing:border-box;
+ min-width:0;
+ padding:8px 12px;
+ flex-wrap:wrap;
+}
+@media(max-width:700px){
+ .eo-local.app-shell :is(.lineage-command-head,.pol-masthead,.family-needs-heading,.order-event-board-intro,.encounter-studio-aside-header){
+  padding:12px;
+ }
+}
