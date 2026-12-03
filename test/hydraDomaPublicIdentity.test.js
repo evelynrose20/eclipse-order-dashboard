@@ -35,13 +35,13 @@ test('gothic home overrides industrial feature cards and estate silhouette',()=>
  assert.match(theme,/\.eo-local\.app-shell \.panel/);
 });
 
-test('ordinary membership publicly explains the two-week Peregrinus trial and Civis advancement',()=>{
- assert.match(publicSite,/MEMBERSHIP · TWO-WEEK TRIAL/);
- assert.match(publicSite,/Peregrinus <em>→<\/em> Civis/);
- assert.match(publicSite,/two-week trial period/);
+test('ordinary membership shows gothic Petitioner and Nightsworn titles with a two-week trial',()=>{
+ assert.match(publicSite,/MEMBERSHIP · THE HOUSEHOLD OATH/);
+ assert.match(publicSite,/Petitioner <em>→<\/em> Nightsworn/);
+ assert.match(publicSite,/two-week trial/);
  assert.match(publicSite,/household review/);
- assert.match(publicSite,/Membership rank is separate from the household clearance system/);
- assert.match(publicSite,/two-week Peregrinus trial/);
+ assert.match(publicSite,/Membership remains separate from household clearance/);
+ assert.match(publicSite,/two-week trial as a Petitioner/);
 });
 
 test('thrall invitation describes player-directed snatch RP without publishing secret rites',()=>{
@@ -66,4 +66,16 @@ test('home uses gothic household history and invitation rather than the imperial
  const baseTheme=read('src/imperial-theme.css');
  assert.doesNotMatch(baseTheme,/content:'XIII'/);
  assert.doesNotMatch(baseTheme,/\.order-public \.public-fit-card\{[^}]*clip-path:polygon/);
+});
+
+test('legacy rank IDs remain stable while member pages use gothic titles',async()=>{
+ const {displayHydraRank}=await import('../src/hydraMembershipTitles.js');
+ assert.equal(displayHydraRank('Peregrinus','freshscales','membership'),'Petitioner');
+ assert.equal(displayHydraRank('Civis','voidscales','membership'),'Nightsworn');
+ assert.equal(displayHydraRank('Tiro','freshscales','membership'),'Petitioner');
+ assert.equal(displayHydraRank('Centurio','viper','fangs'),'Centurio');
+ const workspace=read('src/LocalWorkspace.jsx');
+ assert.match(workspace,/membership:'Household Membership'/);
+ assert.match(workspace,/displayHydraRank\(r.title,r.code,r.track\)/);
+ assert.doesNotMatch(publicSite,/Peregrinus|Civis/);
 });
