@@ -21,9 +21,12 @@ test('shared UI gives common inputs consistent focus, dropdown and disabled stat
  assert.match(css,/prefers-reduced-motion/);
 });
 
-test('governance navigation no longer advertises a demo',()=>{
+test('household affairs navigation describes the active workspace, not a demo',()=>{
  assert.doesNotMatch(navigation,/Council and approval demo/);
- assert.match(navigation,/governing chamber and charter/);
+ assert.match(navigation,/Petitions, branches, appointments and household decisions/);
+ assert.match(workspace,/\['governance','Household Affairs'/);
+ assert.match(workspace,/<HouseholdAffairs request=\{request\}\/>/);
+ assert.doesNotMatch(workspace,/<GovernancePreview\b/);
 });
 
 test('character editor retains its searchable job picker after Homebrew Classes retirement',()=>{
