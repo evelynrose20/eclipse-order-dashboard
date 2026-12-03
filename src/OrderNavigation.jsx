@@ -31,8 +31,8 @@ const DESCRIPTIONS={
  'lineage-research':'Restricted heredity research and gestation studies',
  profile:'Preferences and boundaries',directory:'Member introductions',
  transitions:'Character requests',members:'Roles and applications',
- governance:'The Imperium’s governing chamber and charter',
- settings:'Rules and records',lore:'The Imperium’s history, figures and places',world:'Territories, climate, civilians and supplies'
+ governance:'The Hydra’s governing chamber and charter',
+ settings:'Rules and records',lore:'The Hydra’s history, figures and places',world:'Territories, climate, civilians and supplies'
 };
 
 export const getNavSection=(id)=>GROUPS.find(g=>g.id===SECTION_MAP[id])?.name||'WORKSPACE';
@@ -60,7 +60,7 @@ export default function OrderNavigation({
   <aside className={'sidebar order-nav '+(open?'order-nav-open':'')} aria-label="Workspace sidebar">
    <div className="order-nav-brand">
     <span className="order-nav-brand-icon" aria-hidden="true"><OrderEmblem className="order-nav-emblem"/></span>
-    <div><strong>IMPERIUM NOCTIS</strong><small>IMPERIAL COMMAND</small></div>
+    <div><strong>HYDRA</strong><small>IMPERIAL COMMAND</small></div>
     <button type="button" className="order-nav-close" aria-label="Close menu" onClick={onClose}><i className="fa-solid fa-xmark"/></button>
    </div>
    <div className="order-nav-workspace"><span className="order-nav-pulse"/> <span>{mode==='member'?'Member portal':'Imperial command'}<small>{mode==='member'?'Your personal workspace':'Operations and administration'}</small></span></div>
