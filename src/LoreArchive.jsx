@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import './lore-archive.css';
 import './imperial-theme.css';
+import './hydra-lore.css';
 
 const API=(import.meta.env.VITE_ECLIPSE_API_URL||'').replace(/\/+$/,'');
 const retiredPublicIds=new Set(['origins-thirteenth','carteneau-crossing','yanxia-order','final-days-fall','dawntrail-return','new-cassia']);
