@@ -95,7 +95,9 @@ export async function characterRoute(pool,req,path){
    let sheet=typeof row.sheet_json==='string'?JSON.parse(row.sheet_json):row.sheet_json;
    if(sheet.archived){await cn.rollback();return err(409,'character_archived')}
    if(body?.action==='assign'){
-    if(!commands.has(actor.account_role)||body.subclass_id!=='vampire'){await cn.rollback();return err(403,'command_required')}
+    if(actor.account_role!=='domina'||body.subclass_id!=='vampire'){await cn.rollback();return err(403,'second_birth_required')}
+    const [[seat]]=await cn.execute('SELECT seat_number FROM hydra_sovereign_seats WHERE character_id=?',[id]);
+    if(!seat){await cn.rollback();return err(403,'second_birth_required')}
     if(sheet.subclass_id!=='vampire')sheet={...sheet,subclass_id:'vampire',blood_thirst:0,blood_thirst_at:new Date().toISOString()};
    }else{
     if(!owner){await cn.rollback();return err(403,'character_owner_required')}
