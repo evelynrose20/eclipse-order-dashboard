@@ -9,7 +9,7 @@ export const GENESIS_WEEKS=[
     ],
     [
       "Blood of the Sovereigns",
-      "Document Hydra's living bloodline with permission",
+      "Obtain voluntary blood samples from Suki and Kaede",
       "Compare the two archival accounts of inheritance",
       "Record hereditary markers from agreed observations"
     ],
@@ -24,7 +24,7 @@ export const GENESIS_WEEKS=[
     [
       "The Twin Signatures",
       "Establish a compatibility baseline",
-      "Compare paired symbolic signatures",
+      "Compare the two founding blood signatures",
       "Document an independent compatibility study"
     ],
     [
