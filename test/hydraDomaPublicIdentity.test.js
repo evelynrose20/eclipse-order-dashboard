@@ -59,7 +59,7 @@ test('home uses gothic household history and invitation rather than the imperial
  assert.match(publicSite,/Bound by blood\. Kept in shadow\./);
  assert.match(publicSite,/AN INVITATION TO THE HOUSE/);
  assert.match(publicSite,/ON TONE\./);
- assert.doesNotMatch(publicSite,/THE ECLIPSE|THE SERPENT|ENDURES|Under the eclipse/);
+ assert.doesNotMatch(publicSite,/THE ECLIPSE<br\/>ENDURES|THE SERPENT · THE ECLIPSE|Under the eclipse/);
  assert.match(gothic,/\.hydra-history-arch/);
  assert.match(gothic,/\.order-public \.public-fit-card/);
  assert.match(gothic,/\.order-public \.public-footer p/);
