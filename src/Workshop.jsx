@@ -1,4 +1,3 @@
-import BloodProduction from './BloodProduction.jsx';
 import MaterialPicker from './MaterialPicker.jsx';
 import SearchPicker from './SearchPicker';
 import React,{useEffect,useState} from 'react';
@@ -125,7 +124,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
    await refresh();setRecipeLevelEditor(null);setNotice('Crafting level requirement saved.');
   }catch(e){setError(e.message)}finally{setBusy(false)}
  };
- const nav=[['garden','The Garden','seedling'],['gather','Expeditions','mountain'],['craft','The Workshop','hammer'],['blood','Blood Production','droplet'],['stores','FC Stores','boxes-stacked']];
+ const nav=[['garden','The Garden','seedling'],['gather','Expeditions','mountain'],['craft','The Workshop','hammer'],['stores','FC Stores','boxes-stacked']];
  return <section className="fc-workshop fc-play">
   <header className="fc-play-banner">
    <div><span className="fc-play-eyebrow">HYDRA · ESTATE GROUNDS</span><h2>The Household Workshop</h2><p>Raise the garden together. Venture into the wilds. Bring every resource home to the same storeroom.</p></div>
@@ -140,7 +139,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
     <div><span>WILDERNESS</span><strong>{gatherLeft} / {data.expedition_limit}</strong><small>expeditions remaining today</small></div>
    </div>
    <nav className="fc-play-nav" aria-label="Workshop locations">{nav.map(([id,title,mark])=><button key={id} type="button" className={tab===id?'active':''} aria-current={tab===id?'page':undefined} onClick={()=>{setTab(id);setReveal(null);setError('')}}><span aria-hidden="true"><i className={'fa-solid fa-'+mark}/></span>{title}</button>)}{command&&<><button type="button" className="fc-play-manage" onClick={()=>setZoneEditor(newZone())}><i className="fa-solid fa-map-location-dot"/> Expedition zones</button><button type="button" className="fc-play-manage" onClick={()=>setCatalog('menu')}><i className="fa-solid fa-plus"/> Expand catalog</button><button type="button" className="fc-play-manage" onClick={()=>setEncounterEditor(scenarioEmpty())}><i className="fa-solid fa-shield-halved"/> Encounters</button></>}</nav>
-   {!['stores','blood'].includes(tab)&&<div className="fc-play-actor"><span>ACTIVE CHARACTER · LEVEL {characterLevel}</span><select aria-label="Choose character" value={characterId} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose a character</option>{characters.map(c=><option key={c.id} value={c.id}>{c.name||c.character_name}</option>)}</select></div>}
+   {tab!=='stores'&&<div className="fc-play-actor"><span>ACTIVE CHARACTER · LEVEL {characterLevel}</span><select aria-label="Choose character" value={characterId} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose a character</option>{characters.map(c=><option key={c.id} value={c.id}>{c.name||c.character_name}</option>)}</select></div>}
    {tab==='garden'&&<div className="fc-scene">
     <div className="fc-scene-title"><div><span>THE GLASSHOUSE</span><h3>Every hand helps it flourish</h3><p>Select one of your characters to water or tend each bed once per UTC day. Care increases growth immediately, and all members contribute to the same beds. Crops also grow 5% every six hours, even when nobody is online. Mature harvests go to FC stores.</p></div><div className="fc-garden-badge">✿ <strong>Garden {data.garden.level}</strong></div></div>
     <div className="fc-garden-world">{data.plots.map(plot=><article className="fc-garden-bed" key={plot.id}>
@@ -181,7 +180,6 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
       {!canCraft&&<p className="fc-scene-hint">Choose a character, make sure the stores have enough, and prepare each ingredient.</p>}
      </div>}</div>
    </div>}
-   {tab==='blood'&&<BloodProduction request={request} onRefresh={refresh} readOnly={readOnly}/>}
    {tab==='stores'&&<div className="fc-scene"><div className="fc-scene-title"><div><span>THE IMPERIUM'S VAULT</span><h3>One treasury, many contributors</h3><p>Every ore, herb, and finished item belongs to the Free Company.</p></div></div>
     <input type="search" aria-label="Find a material" className="fc-store-search" placeholder="Find a material…" value={search} onChange={e=>setSearch(e.target.value)}/>
     <div className="fc-store-grid">{materials.filter(m=>[m.name,m.category].join(' ').toLowerCase().includes(search.toLowerCase())).map(m=><article className="fc-store-item" key={m.id}><span><i className={'fa-solid fa-'+(ICON[m.category]||'box')}/></span><div><small>{m.category}</small><strong>{m.name}</strong></div><b>×{m.quantity}</b></article>)}</div>
