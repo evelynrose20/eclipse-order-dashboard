@@ -1,6 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
 
-/* IMPERIUM NOCTIS / NEW CASSIA
+/* HYDRA / THE VAMPIRE FAMILY
    Architectural identity: brutalist iron, imperial command heraldry,
    scarlet military marking, cold winter light and stamped documentation.
    Never impersonates Garlemald's official insignia.
@@ -512,3 +512,44 @@
 .app-shell.eo-local .order-nav-emblem{width:29px;height:33px;display:block;color:#e6d1c7}
 .eo-local .eo-mark{display:grid;place-items:center;width:42px;height:47px;background:#292e35;border:1px solid #b65a60;clip-path:polygon(50% 0,100% 18%,100% 73%,50% 100%,0 73%,0 18%)}
 .eo-local .eo-login-emblem{width:32px;height:37px;color:#e4d1c5}
+
+
+/* HYDRA — house-wide vampire family visual identity.
+   Keep existing structural selectors and API-facing identifiers stable. */
+:root{
+ --imperial-void:#09070b;
+ --imperial-iron:#140e13;
+ --imperial-steel:#281c25;
+ --imperial-crimson:#9f263f;
+ --imperial-bright:#d75c70;
+ --imperial-silver:#d5c9c9;
+ --imperial-parchment:#f0e5dc;
+ --imperial-line:#60414c;
+ --imperial-muted:#b6a4ad;
+ --imperial-brass:#c6a37a;
+ --imperial-heading:'Cormorant Garamond',Georgia,serif;
+ --imperial-display:'Cinzel',Georgia,serif;
+ --imperial-ui:'IBM Plex Sans',Arial,sans-serif;
+}
+body{background:#100b10;color:#f0e5dc}
+.order-public{
+ --p-ink:#f0e5dc;--p-faded:#b9a8ad;--p-rose:#c64c64;--p-gold:#c6a37a;--p-line:#583c47;--p-bg:#100b10;
+ color:#f0e5dc;background:#100b10;
+}
+.order-public .public-header{background:linear-gradient(180deg,#25151f,#120c12);border-bottom:1px solid #8c3b50}
+.order-public .public-mark{background:linear-gradient(150deg,#442532,#180e17);border-color:#c6a37a}
+.order-public .public-mark-emblem,.order-nav-emblem{color:#dfc4a5}
+.order-public .public-brand strong{font-family:var(--imperial-display);font-size:19px;letter-spacing:.13em}
+.order-public .public-hero{background:radial-gradient(ellipse at 65% 32%,#61223b66,transparent 52%),linear-gradient(145deg,#170e17,#0b080d)}
+.order-public .public-hero h1,.order-public .public-intro h2{font-family:var(--imperial-heading);letter-spacing:.035em}
+.order-public .public-button-primary,.order-public .public-top-cta{background:linear-gradient(120deg,#74243a,#a3324c);border-color:#b85b69;color:#fff4ec}
+.order-public .public-button-primary:hover,.order-public .public-top-cta:hover{background:#b43c55}
+.order-public .public-hero-geometry{filter:sepia(.35) hue-rotate(285deg) saturate(.75)}
+.eo-local.app-shell,.app-shell:has(.order-nav){background:radial-gradient(ellipse at 80% 0%,#341926 0,transparent 48%),#100b10}
+.eo-local.app-shell .order-nav,.app-shell .order-nav{background:linear-gradient(180deg,#21141e,#100b10);border-right-color:#50313f}
+.app-shell .order-nav-item.active{background:linear-gradient(90deg,#6e2439,#281923);border-color:#a34b60;box-shadow:inset 3px 0 #c6a37a}
+.order-nav-brand-icon{background:linear-gradient(135deg,#5b2338,#1a1018);border-color:#aa5264}
+.eo-local .panel,.app-shell .panel{border-color:#513742;background-color:#211820}
+.eo-local :is(input,textarea,select),.app-shell :is(input,textarea,select){border-color:#644452;background-color:#180f17;color:#f0e5dc}
+.eo-local :is(button,a):focus-visible,.order-public :is(button,a):focus-visible{outline:2px solid #d9b687;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.order-public *, .eo-local *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
