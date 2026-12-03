@@ -12,9 +12,9 @@ const world=read('src/WorldAdministration.jsx');
 const app=read('App.jsx');
 const routes=read('scripts/generate-static-routes.mjs');
 
-test('public identity is imperial, antagonist-oriented and not a criminal syndicate',()=>{
- assert.match(homepage,/imperial villain faction/i);
- assert.match(homepage,/BUILDING AN <em>EMPIRE/);
+test('public identity is a vampire family and organization, not a criminal syndicate',()=>{
+ assert.match(homepage,/both a vampire family and a powerful organization/i);
+ assert.match(homepage,/MANY <em>HEADS/);
  assert.match(homepage,/imperial officers, spies, magitek researchers/);
  assert.doesNotMatch(homepage,/criminal syndicate|criminal enterprise|criminal families|underworld|smugglers/i);
 });
