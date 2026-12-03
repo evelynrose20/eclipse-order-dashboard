@@ -21,7 +21,7 @@ test('two founding branches and expandable household do not mutate server roles'
  assert.match(publicSite,/PLAYER-FOUNDED/);
  assert.match(publicSite,/const CLEARANCES=/);
  for(let i=1;i<=10;i++)assert.match(publicSite,new RegExp("'"+String(i).padStart(3,'0')+"'"));
- assert.match(publicSite,/const THRALL_PATH=/);
+ assert.match(publicSite,/The thrall ranks have not yet been named/);
  assert.match(publicSite,/informed OOC agreement/);
 });
 
