@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const get=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const site=get('src/PublicSite.jsx'),theme=get('src/imperial-theme.css'),portal=get('src/LocalWorkspace.jsx');
-test('hero has custom industrial fortress instead of the old circle illustration',()=>{
- assert.match(site,/className="imperial-architecture"/);
- for(const className of ['imperial-structure-left','imperial-structure-center','imperial-structure-right','imperial-citadel-crest','imperial-cityline'])assert.ok(site.includes(className),className);
+const site=get('src/PublicSite.jsx'),theme=get('src/imperial-theme.css'),gothic=get('src/hydra-public-home.css'),portal=get('src/LocalWorkspace.jsx');
+test('hero presents the Hydra ancestral gothic manor instead of the old imperial citadel',()=>{
+ assert.match(site,/className="hydra-manor"/);
+ for(const className of ['hydra-manor-wing-left','hydra-manor-wing-right','hydra-manor-hall','hydra-manor-rose','hydra-manor-door'])assert.ok(site.includes(className),className);
  assert.doesNotMatch(site,/public-hero-ring|public-hero-disk|public-hero-stars/);
  assert.match(site,/MANY <em>HEADS\.<\/em>/);
 });
@@ -17,8 +17,8 @@ test('crest uses the supplied Hydra family image and the page uses gothic letter
  assert.match(theme,/IBM\+Plex\+Sans/);
  assert.match(theme,/--imperial-heading/);
  assert.match(theme,/\.order-public \.public-hero h1/);
- assert.match(theme,/\.imperial-architecture/);
- assert.match(theme,/\.imperial-structure-center/);
+ assert.match(gothic,/\.hydra-manor/);
+ assert.match(gothic,/\.hydra-manor-rose/);
 });
 test('full public site and authenticated portal share the Hydra visual language',()=>{
  for(const section of ['public-introduction','public-history','imperial-chronicles','public-hierarchy','public-play','public-bad-end','public-conduct','public-visit','public-recruit-fit','public-membership','public-faq','public-footer'])assert.ok(theme.includes('public-'+section.replace(/^public-/,''))||theme.includes('.order-public .'+section),section);

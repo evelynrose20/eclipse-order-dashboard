@@ -42,3 +42,49 @@
  border-color:#63313a;
 }
 .order-public :is(a,button):focus-visible{outline:2px solid #c6a16a;outline-offset:3px}
+
+
+/* Architectural rework: a candlelit ancestral manor, not the old imperial citadel. */
+.order-public .public-hero{
+ isolation:isolate;
+ background:radial-gradient(ellipse at 75% 24%,#541b286b,transparent 37%),radial-gradient(ellipse at 25% 78%,#2b0e1780,transparent 56%),#080708;
+}
+.order-public .public-hero:after{
+ background:linear-gradient(90deg,#080708 0%,#0a0709ed 35%,#0a07098c 65%,#08070840 100%);
+}
+.order-public .public-hero-geometry{overflow:hidden;opacity:1;filter:none}
+.order-public .public-hero-ring,.order-public .public-hero-disk{display:none}
+.hydra-manor{position:absolute;inset:0;overflow:hidden;filter:drop-shadow(0 15px 34px #000c)}
+.hydra-manor:before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 52% 19%,#c6a16a18,transparent 27%),repeating-linear-gradient(90deg,transparent 0 85px,#b78a6310 86px 87px);opacity:.75}
+.hydra-manor-moon{position:absolute;top:11%;left:50%;width:24%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e7cfa5,#c4a17e 40%,#6b3c43 73%,transparent 76%);box-shadow:0 0 110px #9e485557;opacity:.72}
+.hydra-manor-wing,.hydra-manor-hall,.hydra-manor-tower{position:absolute;display:block;background:linear-gradient(100deg,#110c10,#27171c 43%,#100b0e);border:1px solid #70404a;box-shadow:inset 16px 0 #4a202628,inset -20px 0 #0008,0 0 32px #0008}
+.hydra-manor-wing{bottom:11%;height:43%;width:34%;background-image:repeating-linear-gradient(90deg,transparent 0 32px,#b37a5a25 33px 35px,transparent 36px 72px),linear-gradient(#241419,#0d0a0d)}
+.hydra-manor-wing-left{left:2%;clip-path:polygon(0 15%,50% 0,100% 15%,100% 100%,0 100%)}
+.hydra-manor-wing-right{right:2%;clip-path:polygon(0 15%,50% 0,100% 15%,100% 100%,0 100%)}
+.hydra-manor-hall{bottom:11%;left:27%;width:46%;height:62%;background:repeating-linear-gradient(90deg,#180f13 0 38px,#39212a 39px 41px,#180f13 42px 80px);clip-path:polygon(0 12%,50% 0,100% 12%,100% 100%,0 100%)}
+.hydra-manor-tower{bottom:11%;width:16%;height:74%;background:repeating-linear-gradient(0deg,#1a1014 0 50px,#49242c 51px 53px,#1a1014 54px 95px)}
+.hydra-manor-tower:before{content:'';position:absolute;inset:0 0 auto;height:26%;background:#130b0f;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.hydra-manor-tower-left{left:18%;clip-path:polygon(50% 0,100% 23%,100% 100%,0 100%,0 23%)}
+.hydra-manor-tower-right{right:18%;clip-path:polygon(50% 0,100% 23%,100% 100%,0 100%,0 23%)}
+.hydra-manor-roof{position:absolute;left:31%;width:38%;height:28%;bottom:68%;background:linear-gradient(120deg,#401922,#120b0f 55%,#441c28);clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 8px #000)}
+.hydra-manor-rose{position:absolute;left:46%;bottom:54%;width:8%;aspect-ratio:1;border:4px solid #b28a63;border-radius:50%;background:radial-gradient(circle,#a52d40 0 12%,#291016 13% 32%,#c6a16a 33% 36%,#5b1a2b 37% 63%,#130b0f 65%);box-shadow:0 0 30px #c03e4e66}
+.hydra-manor-rose:before,.hydra-manor-rose:after{content:'';position:absolute;background:#c6a16a66}
+.hydra-manor-rose:before{width:2px;height:100%;left:50%}
+.hydra-manor-rose:after{height:2px;width:100%;top:50%}
+.hydra-manor-door{position:absolute;left:44%;width:12%;height:31%;bottom:11%;background:linear-gradient(90deg,#100809,#4c1825 50%,#100809);border:4px solid #956a58;border-radius:48% 48% 0 0;box-shadow:0 0 40px #bd37472a,inset 0 0 24px #000}
+.hydra-manor-door:before{content:'';position:absolute;inset:11px;border:1px solid #a78160;border-radius:48% 48% 0 0}
+.hydra-manor-ground{position:absolute;bottom:0;left:0;right:0;height:12%;background:linear-gradient(#150d10,#050405);border-top:2px solid #6e3840}
+.order-public .public-hero-notes span{background:#220e15a8;border:1px solid #793d48;color:#e2c3b5}
+.order-public .public-hero-location{border-top-color:#79434a;color:#cbb7ad}
+.order-public .public-scroll-cue{color:#c6a16a}
+.order-public .public-section-tag{letter-spacing:.19em}
+.order-public .imperial-coc-node,.order-public .imperial-coc-branch,.order-public .public-branch-card{background:linear-gradient(145deg,#231216,#100b0d);border-color:#71333f}
+.order-public .imperial-coc-node:before,.order-public .public-branch-card:before{border-color:#a77b59}
+@media(max-width:900px){
+ .order-public .public-hero-geometry{width:100%;opacity:.5}
+ .order-public .public-hero:after{background:linear-gradient(90deg,#080708ee,#08070899)}
+}
+@media(max-width:600px){
+ .order-public .public-hero-geometry{opacity:.27}
+ .hydra-manor{transform:scale(1.2);transform-origin:center bottom}
+}

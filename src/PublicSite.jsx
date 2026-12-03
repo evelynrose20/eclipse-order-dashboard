@@ -33,7 +33,7 @@ const ORDER_BRANCHES=[
  {name:'Garlean Shadows',short:'INTELLIGENCE',symbol:'fa-user-secret',summary:'Intelligence, reconnaissance, counterintelligence, and covert operations.',ranks:['Eques','Notarius','Frumentarius','Praefectus','Primus Frumentarius'],lead:'Primus Frumentarius'},
  {name:'The Legions',short:'MILITARY',symbol:'fa-shield-halved',summary:'Legion command, territorial defense, security, and campaign operations.',ranks:['Legionarius','Optio','Centurio','Primus Pilus','Legatus Legionis'],lead:'Legatus Legionis'},
  {name:'Officium Aerarii',short:'TREASURY & COMMERCE',symbol:'fa-coins',summary:'Treasury, trade, procurement, enterprise licensing, and supply.',ranks:['Eques','Notarius','Compulsor','Aedilis','Quaestor'],lead:'Quaestor'},
- {name:'R&D',short:'IMPERIAL RESEARCH · MAGITEK',symbol:'fa-flask',summary:'Magitek engineering, scientific research, technical innovation, and industrial design.',ranks:['Architectus','Architectus Veteranus','Architectus Magiteci','Primus Architectus Magiteci'],lead:'Primus Architectus Magiteci'}
+ {name:'R&D',short:'HOUSE RESEARCH · MAGITEK',symbol:'fa-flask',summary:'Magitek engineering, scientific research, technical innovation, and industrial design.',ranks:['Architectus','Architectus Veteranus','Architectus Magiteci','Primus Architectus Magiteci'],lead:'Primus Architectus Magiteci'}
 ];
 const ESTATE=[['WORLD','Dynamis'],['DATA CENTER','Seraph'],['RESIDENTIAL DISTRICT','The Goblet'],['WARD','5'],['PLOT','41']];
 const MODES=[
@@ -104,7 +104,7 @@ export default function PublicSite(){
   <main id="content">
    <section className="public-hero" id="home">
     <div className="public-hero-geometry" aria-hidden="true">
-     <div className="imperial-architecture"><span className="imperial-structure imperial-structure-left"/><span className="imperial-structure imperial-structure-center"/><span className="imperial-structure imperial-structure-right"/><span className="imperial-crown"/><span className="imperial-spire"/><span className="imperial-gate"/><span className="imperial-citadel-crest"><i className="fa-solid fa-chess-rook"/></span><span className="imperial-cityline"/></div>
+     <div className="hydra-manor"><span className="hydra-manor-moon"/><span className="hydra-manor-wing hydra-manor-wing-left"/><span className="hydra-manor-wing hydra-manor-wing-right"/><span className="hydra-manor-hall"/><span className="hydra-manor-tower hydra-manor-tower-left"/><span className="hydra-manor-tower hydra-manor-tower-right"/><span className="hydra-manor-roof"/><span className="hydra-manor-rose"/><span className="hydra-manor-door"/><span className="hydra-manor-ground"/></div>
      <span className="imperial-vertical-copy">ILSABARD · NEW CASSIA · HYDRA</span>
     </div>
     <div className="public-hero-content">
@@ -116,7 +116,7 @@ export default function PublicSite(){
      <div className="public-hero-notes"><span>01 · THE BLOODLINE</span><span>02 · THE INNER CIRCLE</span><span>03 · NEW CASSIA</span></div>
      <div className="public-hero-location"><span>THE GOBLET · WARD 5 · PLOT 41</span><a href="#membership" className={'public-recruitment-'+(recruitment||'unknown')}><span className="public-status-dot" aria-hidden="true"/> {recruitmentLabel}</a></div>
     </div>
-    <div className="public-scroll-cue" aria-hidden="true"><span>ENTER THE DOSSIER</span><i/></div>
+    <div className="public-scroll-cue" aria-hidden="true"><span>ENTER THE HOUSE</span><i/></div>
    </section>
    <section className="public-section public-introduction" id="about">
     <div className="public-section-inner">
@@ -145,8 +145,8 @@ export default function PublicSite(){
      <div className="imperial-coc" role="group" aria-label="Hydra chain of command">
       <div className="imperial-coc-chain">
        <article className="imperial-coc-node imperial-coc-sovereign"><span className="imperial-coc-eyebrow"><i className="fa-solid fa-crown" aria-hidden="true"/> SUPREME COMMAND</span><h3>Imperatrix</h3><p>Rosa · Sovereign and final authority over Hydra.</p></article>
-       <article className="imperial-coc-node imperial-coc-deputy"><span className="imperial-coc-eyebrow">EXECUTIVE COMMAND</span><h3>Consul</h3><p>Principal deputy; coordinates imperial administration and branch command.</p></article>
-       <article className="imperial-coc-node imperial-coc-council"><span className="imperial-coc-eyebrow">IMPERIAL SENATE</span><h3>Senatus Imperialis</h3><p>The imperial governing chamber advises on policy, operations, appointments, and resources under the Imperatrix.</p></article>
+       <article className="imperial-coc-node imperial-coc-deputy"><span className="imperial-coc-eyebrow">EXECUTIVE COMMAND</span><h3>Consul</h3><p>Principal deputy; coordinates household affairs and the family's branches.</p></article>
+       <article className="imperial-coc-node imperial-coc-council"><span className="imperial-coc-eyebrow">THE FAMILY COUNCIL</span><h3>Senatus Imperialis</h3><p>The family council advises on policy, alliances, appointments, and resources under the Imperatrix.</p></article>
       </div>
       <div className="imperial-coc-fork" aria-hidden="true"/>
       <div className="imperial-coc-branches">
@@ -157,10 +157,10 @@ export default function PublicSite(){
        </article>)}
       </div>
      </div>
-     <div className="public-branch-intro"><h3>Imperial appointments</h3><p>Authority flows from the Imperatrix through imperial command to the four operational branches. Each branch maintains its own specialty and promotion track.</p></div>
+     <div className="public-branch-intro"><h3>Household appointments</h3><p>Authority flows from the Imperatrix through the inner circle to the four branches of the house. Each branch maintains its own specialty and promotion track.</p></div>
      <div className="public-other-standing">
       <article><span className="public-branch-kicker">MEMBERSHIP</span><h3>Peregrinus <em>→</em> Civis</h3><p>Hydra's membership standing is distinct from a character's branch duties.</p></article>
-      <article><span className="public-branch-kicker">IMPERIAL RESEARCH REGISTRY</span><h3>Aan · Specimen Registry</h3><p>In Garlean usage, <strong>aan</strong> denotes the lowest subject status and is not exclusively a word for slave. Within Hydra, an Aan may also be registered under one of five specimen research grades. These designations are managed separately from military rank, citizenship, and OOC consent. A higher grade indicates research priority, not required physical alteration.</p><ol>{SERVITUDE_RANKS.map(name=><li key={name}>{name}</li>)}</ol></article>
+      <article><span className="public-branch-kicker">HOUSE RESEARCH REGISTRY</span><h3>Aan · Specimen Registry</h3><p>In Garlean usage, <strong>aan</strong> denotes the lowest subject status and is not exclusively a word for slave. Within Hydra, an Aan may also be registered under one of five specimen research grades. These designations are managed separately from military rank, citizenship, and OOC consent. A higher grade indicates research priority, not required physical alteration.</p><ol>{SERVITUDE_RANKS.map(name=><li key={name}>{name}</li>)}</ol></article>
      </div>
      <p className="public-footnote">In-character command, citizenship, specimen classification, and out-of-character account permissions are separate.</p>
     </div>
@@ -264,8 +264,8 @@ export default function PublicSite(){
    <section className="public-section public-membership" id="membership">
     <div className="public-section-inner">
      <SectionTag number="10">{recruitment==='closed'?'THE DOOR IS CLOSED':recruitment==='limited'?'AN INVITATION BY CONSIDERATION':'THE DOOR IS OPEN'}</SectionTag>
-     <div className="public-membership-grid"><div><h2>Every oath begins<br/><em>with a choice.</em></h2><p>Whether you arrive as an ambitious operative, a quiet specialist, or someone with nowhere else left to go, the story begins when you decide to knock.</p>{applicationsAccepted?<a className="public-button-primary" href="?portal">Request membership <span aria-hidden="true">↗</span></a>:<span className="public-membership-closed">{recruitment==='closed'?'Hydra is not accepting new members at present.':'Recruitment status is temporarily unavailable.'}</span>}{recruitment==='closed'&&<div className="public-recruitment-announcement" role="status"><strong>Notice from the Imperium</strong><p>{recruitmentReason||'Recruitment is presently closed.'}</p>{reopeningNote&&<p className="public-reopening-date">{reopeningNote}</p>}{recruitmentReopens&&<p className="public-reopening-date"><span>Anticipated reopening</span> <time dateTime={recruitmentReopens}>{new Date(recruitmentReopens+'T12:00:00').toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</time></p>}</div>}<span className="public-membership-note">{recruitment==='closed'?'Existing members may continue to enter through the member portal.':recruitment==='limited'?'Hydra is considering applications selectively. Discord membership and approval by Imperial command are required.':'Discord server membership and approval by Imperial command are both required before portal access is granted.'}</span></div>
-      <div className="public-membership-steps"><a className="public-membership-discord" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-discord" aria-hidden="true"/> Join the community Discord <span aria-hidden="true">↗</span></a>{[{title:'Introduce yourself',text:'Authorize Discord and, if needed, request to join the server.'},{title:'Meet the Imperium',text:'Imperial command reviews your Discord-linked membership and the Bad End RP expectations.'},{title:'Begin your story',text:'Once approved, build your character dossier and explore the Hydra’s events.'}].map((step,i)=><div className="public-membership-step" key={step.title}><span>0{i+1}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></div>)}</div>
+     <div className="public-membership-grid"><div><h2>Every oath begins<br/><em>with a choice.</em></h2><p>Whether you arrive as an ambitious operative, a quiet specialist, or someone with nowhere else left to go, the story begins when you decide to knock.</p>{applicationsAccepted?<a className="public-button-primary" href="?portal">Request membership <span aria-hidden="true">↗</span></a>:<span className="public-membership-closed">{recruitment==='closed'?'Hydra is not accepting new members at present.':'Recruitment status is temporarily unavailable.'}</span>}{recruitment==='closed'&&<div className="public-recruitment-announcement" role="status"><strong>Notice from the household</strong><p>{recruitmentReason||'Recruitment is presently closed.'}</p>{reopeningNote&&<p className="public-reopening-date">{reopeningNote}</p>}{recruitmentReopens&&<p className="public-reopening-date"><span>Anticipated reopening</span> <time dateTime={recruitmentReopens}>{new Date(recruitmentReopens+'T12:00:00').toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</time></p>}</div>}<span className="public-membership-note">{recruitment==='closed'?'Existing members may continue to enter through the member portal.':recruitment==='limited'?"Hydra is considering applications selectively. Discord membership and approval by Hydra's household leadership are required.":'Discord server membership and approval by household leadership are both required before portal access is granted.'}</span></div>
+      <div className="public-membership-steps"><a className="public-membership-discord" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-discord" aria-hidden="true"/> Join the community Discord <span aria-hidden="true">↗</span></a>{[{title:'Introduce yourself',text:'Authorize Discord and, if needed, request to join the server.'},{title:'Meet the family',text:"Hydra's household leadership reviews your Discord-linked membership and the Bad End RP expectations."},{title:'Begin your story',text:'Once approved, build your character dossier and explore the Hydra’s events.'}].map((step,i)=><div className="public-membership-step" key={step.title}><span>0{i+1}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></div>)}</div>
      </div>
     </div>
    </section>
