@@ -1,7 +1,7 @@
 # Hydra Dashboard — Mandatory UI/UX Design Rules
 
 **Status:** Required for all future frontend work  
-**Applies to:** The authenticated Imperium Noctis dashboard, including World Administration, Industry & Projects, maps, diplomacy, settlement management, military systems, economy, crafting, and staff tools.  
+**Applies to:** The authenticated Hydra dashboard, including World Administration, Industry & Projects, maps, diplomacy, settlement management, military systems, economy, crafting, and staff tools.  
 **Reference implementation:** `src/imperial-theme.css`, `src/world-administration.css`, `src/world-industry.css`, `src/portal-controls.css`, `src/order-navigation.css`.  
 **Anti-reference:** The original `src/military-installations.css` purple-panel treatment is **not** a visual precedent.  
 **Design direction:** An immersive **Hydra vampire-family gothic command interface** that is polished, readable, responsive, consistent, and feels like a strategy game instead of an administrative form.
@@ -10,7 +10,7 @@
 
 ## 1. What the site should feel like
 
-- A coherent dark **oxblood, blackened plum, charcoal and aged parchment** family command interface, with restrained **crimson**, **antique gold**, and pale neutral accents; use existing design tokens and local styles.
+- A coherent dark **black, deep red, charcoal and warm ivory** family command interface, with restrained **red**, **restrained antique gold**, and pale neutral accents; use existing design tokens and local styles.
 - A game-like strategy / grand-strategy control room, informed by Hearts of Iron IV-style management density, **not** a generic SaaS analytics dashboard, mobile app, or purple fantasy RPG.
 - Elegant but functional: data-rich, purposeful, grounded in the existing map and simulation. Show real states, inventories, ownership, capabilities, production, and consequences.
 - Real UI text for Order personnel or players. No developer notes, schema names, migration messages, architectural explanations, “fictional” disclaimers, or implementation commentary visible on gameplay screens.
@@ -22,18 +22,18 @@ Use the shared Hydra theme in `src/imperial-theme.css` (historical filename reta
 
 | Purpose | Existing reference |
 |---|---|
-| Main page / application background | `#100b10`, `#140e13`, `#09070b` |
-| World Administration panel background | `#211820`, `#281c25`, `#180f17` |
-| Input / inset surfaces | `#180f17`, `#281c25` |
-| Borders / dividers | `#513742`, `#60414c`, `#644452` |
+| Main page / application background | `#080808`, `#111012`, `#090909` |
+| World Administration panel background | `#171214`, `#211316`, `#100e0f` |
+| Input / inset surfaces | `#0e0c0d`, `#211316` |
+| Borders / dividers | `#563137`, `#60313a`, `#69343d` |
 | Primary text | `#f0e5dc`, `#d5c9c9` |
 | Muted labels | `#b6a4ad`, `#b9a8ad` |
-| Brass / gold emphasis | `#c6a37a`, `#dfc4a5`, `#f0e5dc` |
-| Imperial scarlet / danger | `#9f263f`, `#a3324c`, `#d75c70` |
+| Brass / gold emphasis | `#c6a16a`, `#dfc4a5`, `#f0e7e1` |
+| Imperial scarlet / danger | `#a52535`, `#b72c3e`, `#d34150` |
 | Operational / success state | existing muted green (`#a9dfc3`) |
 
 Rules:
-1. **No neon purple or violet page/panel palette** for new work; subdued oxblood/plum is part of Hydra's approved theme. The purple Military Installations panel was a visual regression.
+1. **No neon purple or violet page/panel palette** for new work; black and red are Hydra's primary colors; gold is a limited accent. The purple Military Installations panel was a visual regression.
 2. Keep sidebar, page headings, tabs, panels, forms, badges, overlays, and buttons within one coherent visual system.
 3. Accent colors have meaning: brass for active/selected/important; scarlet for critical/danger/destructive actions; green for functioning/ready; amber for damaged/rebuilding; muted gray for unavailable.
 4. Avoid neon colors, candy gradients, bright card fills, glassmorphism, giant shadows, glow-heavy effects, and decorative noise.

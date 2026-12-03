@@ -60,10 +60,10 @@ export default function OrderNavigation({
   <aside className={'sidebar order-nav '+(open?'order-nav-open':'')} aria-label="Workspace sidebar">
    <div className="order-nav-brand">
     <span className="order-nav-brand-icon" aria-hidden="true"><OrderEmblem className="order-nav-emblem"/></span>
-    <div><strong>HYDRA</strong><small>IMPERIAL COMMAND</small></div>
+    <div><strong>HYDRA</strong><small>THE HYDRA FAMILY</small></div>
     <button type="button" className="order-nav-close" aria-label="Close menu" onClick={onClose}><i className="fa-solid fa-xmark"/></button>
    </div>
-   <div className="order-nav-workspace"><span className="order-nav-pulse"/> <span>{mode==='member'?'Member portal':'Imperial command'}<small>{mode==='member'?'Your personal workspace':'Operations and administration'}</small></span></div>
+   <div className="order-nav-workspace"><span className="order-nav-pulse"/> <span>{mode==='member'?'Member portal' :'Hydra household'}<small>{mode==='member'?'Your personal workspace':'Family affairs and administration'}</small></span></div>
    <label className="order-nav-search"><span className="order-nav-search-mark" aria-hidden="true"><i className="fa-solid fa-magnifying-glass"/></span><input type="search" aria-label="Find a page" placeholder="Find a page…" value={filter} onChange={e=>setFilter(e.target.value)}/>{filter&&<button type="button" onClick={()=>setFilter('')} aria-label="Clear navigation search"><i className="fa-solid fa-xmark"/></button>}</label>
    <nav className="order-nav-groups" aria-label="Primary navigation">
     {groups.length===0&&<p className="order-nav-empty">No matching pages.</p>}

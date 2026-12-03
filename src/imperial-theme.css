@@ -553,3 +553,156 @@ body{background:#100b10;color:#f0e5dc}
 .eo-local :is(input,textarea,select),.app-shell :is(input,textarea,select){border-color:#644452;background-color:#180f17;color:#f0e5dc}
 .eo-local :is(button,a):focus-visible,.order-public :is(button,a):focus-visible{outline:2px solid #d9b687;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.order-public *, .eo-local *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* Hydra house-wide portal treatment: a gothic family archive, not an imperial console.
+   This intentionally overrides legacy steel-blue selectors without changing their APIs. */
+.eo-local.app-shell:has(.order-nav){
+ --imperial-void:#0d080c;--imperial-iron:#160e14;--imperial-steel:#2c1d27;
+ --imperial-line:#67414d;--imperial-muted:#c3abb2;--imperial-brass:#d6b78b;
+ --eo-ui-bg:#110b11;--eo-ui-panel:#20151e;--eo-ui-border:#64414c;
+ background:radial-gradient(ellipse at 80% -15%,#542136 0,transparent 55%),#100a10!important;
+ color:#f1e5dc;
+}
+.eo-local.app-shell .order-nav{
+ background:linear-gradient(165deg,#25131f 0%,#170e16 45%,#100b12 100%)!important;
+ border-right:1px solid #78505d!important;
+ box-shadow:8px 0 28px #07040855;
+}
+.eo-local.app-shell .order-nav-brand{
+ background:radial-gradient(ellipse at top left,#5c253b66,transparent 75%);
+ border-bottom:1px solid #8c5b63;
+}
+.eo-local.app-shell .order-nav-brand-icon{
+ width:46px;height:46px;padding:3px;background:transparent;border:0;
+ box-shadow:none;
+}
+.eo-local.app-shell .order-nav-brand-icon img,.order-public .public-mark img{
+ display:block;width:100%;height:100%;object-fit:contain;
+}
+.eo-local.app-shell .order-nav-brand strong{font:600 20px/1.1 var(--imperial-display);letter-spacing:.16em;color:#f3dfc5}
+.eo-local.app-shell .order-nav-brand small{color:#d2ad9d;font-size:9px;letter-spacing:.17em}
+.eo-local.app-shell .order-nav-workspace{background:#351d2b;border-bottom:1px solid #79515b;color:#eed9c9}
+.eo-local.app-shell .order-nav-workspace small{color:#c7acaf}
+.eo-local.app-shell .order-nav-search{background:#140d13;border:1px solid #79515b;color:#f0dfd7}
+.eo-local.app-shell .order-nav-group-head{color:#d6b78b;letter-spacing:.13em}
+.eo-local.app-shell .order-nav-item{border-left:2px solid transparent;color:#e6d8d5}
+.eo-local.app-shell .order-nav-item:hover{background:#412330;border-left-color:#aa6876}
+.eo-local.app-shell .order-nav-item.active{
+ background:linear-gradient(90deg,#703148 0%,#39212e 100%)!important;
+ border:1px solid #9e5968!important;border-left:3px solid #e0ba85!important;
+ box-shadow:inset 0 0 0 1px #e0ba851c!important;
+}
+.eo-local.app-shell .order-nav-symbol{color:#d8a0a4}
+.eo-local.app-shell .order-nav-footer{background:#180e16;border-top:1px solid #704756}
+.eo-local.app-shell .main{background:transparent!important}
+.eo-local.app-shell .topbar{
+ background:linear-gradient(90deg,#261620,#1b111a)!important;
+ border-bottom:1px solid #82505d!important;
+}
+.eo-local.app-shell .breadcrumb{color:#e6cbb7}
+.eo-local.app-shell .content{
+ background:radial-gradient(ellipse at 48% 0%,#3d203026,transparent 52%);
+}
+.eo-local.app-shell .page-intro{
+ padding:22px 25px 24px;margin-bottom:18px;
+ background:linear-gradient(110deg,#2b1925,#1a1119 80%);
+ border:1px solid #704a56;border-left:4px solid #bd8b74;
+ position:relative;overflow:hidden;
+}
+.eo-local.app-shell .page-intro:after{
+ content:'H';position:absolute;right:30px;top:-65px;
+ font:500 190px/1 var(--imperial-heading);color:#b57d8520;pointer-events:none;
+}
+.eo-local.app-shell .page-intro .eyebrow{color:#d7b88d;letter-spacing:.18em}
+.eo-local.app-shell .page-intro h1{
+ font:600 clamp(35px,3.6vw,55px)/1.05 var(--imperial-heading)!important;
+ letter-spacing:.045em;color:#f7e7d5;text-transform:uppercase;
+}
+.eo-local.app-shell .page-intro p{color:#cdb7b9}
+.eo-local.app-shell .eo-summary{gap:12px}
+.eo-local.app-shell .eo-summary>div{
+ background:linear-gradient(140deg,#301c29,#1b121b)!important;
+ border:1px solid #78505d!important;border-top:2px solid #c39b7d!important;
+ box-shadow:inset 0 1px #e6c2a014,0 8px 20px #09050933;
+ padding:22px 20px!important;
+}
+.eo-local.app-shell .eo-summary strong{
+ font:600 40px/1 var(--imperial-heading)!important;color:#e4b8a1!important;
+}
+.eo-local.app-shell .eo-summary span{color:#d4c1c0}
+.eo-local.app-shell .panel,.eo-local.app-shell .discord-account{
+ background:linear-gradient(145deg,#291a25,#1c131c)!important;
+ border:1px solid #704b58!important;
+ box-shadow:0 10px 30px #0704082e;
+}
+.eo-local.app-shell .panel h2,.eo-local.app-shell .discord-account h3{
+ font-family:var(--imperial-heading)!important;color:#f3dfc5;
+}
+.eo-local.app-shell :is(input,select,textarea){
+ background:#160d15!important;border-color:#76505b!important;color:#f3e5de!important;
+}
+.eo-local.app-shell :is(button,a):focus-visible{outline:2px solid #e4be89;outline-offset:3px}
+@media(max-width:920px){.eo-local.app-shell .page-intro{padding:18px}.eo-local.app-shell .page-intro:after{font-size:120px;top:-30px}}
+
+
+/* HYDRA final palette: BLACK + RED first; antique gold reserved for hierarchy.
+   Applied after historical rules to cover dashboard and public surfaces consistently. */
+:root{
+ --imperial-void:#080808;--imperial-iron:#111012;--imperial-steel:#21171a;
+ --imperial-crimson:#a52535;--imperial-bright:#d34150;
+ --imperial-silver:#ded4d1;--imperial-parchment:#f0e7e1;
+ --imperial-line:#563137;--imperial-muted:#bcaeb0;--imperial-brass:#c6a16a;
+}
+body{background:#080808;color:#f0e7e1}
+.order-public{
+ --p-bg:#090909;--p-ink:#f0e7e1;--p-faded:#bcaeb0;
+ --p-rose:#c53243;--p-gold:#c6a16a;--p-line:#592d35;
+ background:#090909;color:#f0e7e1;
+}
+.order-public .public-header{background:linear-gradient(180deg,#191113,#0b0a0a);border-bottom-color:#8b2635}
+.order-public .public-hero{background:radial-gradient(ellipse at 70% 24%,#66192366,transparent 55%),#090909}
+.order-public .public-mark{background:#130d0e;border-color:#a52535}
+.order-public .public-button-primary,.order-public .public-top-cta{background:#a52535;border-color:#d34150}
+.eo-local.app-shell:has(.order-nav){
+ --imperial-void:#080808;--imperial-iron:#111012;--imperial-steel:#21171a;
+ --imperial-line:#563137;--imperial-brass:#c6a16a;
+ --eo-ui-bg:#090909;--eo-ui-panel:#171214;--eo-ui-border:#563137;
+ background:radial-gradient(ellipse at 75% -20%,#47141c50,transparent 52%),#090909!important;
+ color:#f0e7e1;
+}
+.eo-local.app-shell .order-nav{
+ background:linear-gradient(180deg,#171012,#0b0a0b 65%)!important;
+ border-right-color:#662832!important;
+}
+.eo-local.app-shell .order-nav-brand{background:linear-gradient(120deg,#2a1116,#100d0e);border-bottom-color:#852c39}
+.eo-local.app-shell .order-nav-brand strong{color:#f5e7df}
+.eo-local.app-shell .order-nav-brand small{color:#c6a16a}
+.eo-local.app-shell .order-nav-workspace{background:#1d1014;border-bottom-color:#712a35}
+.eo-local.app-shell .order-nav-search{background:#0d0b0c;border-color:#582b34}
+.eo-local.app-shell .order-nav-item:hover{background:#34151d;border-left-color:#b72c3e}
+.eo-local.app-shell .order-nav-item.active{
+ background:linear-gradient(90deg,#6e1928,#281116)!important;
+ border-color:#a92a3c!important;border-left-color:#c6a16a!important;
+}
+.eo-local.app-shell .order-nav-group-head{color:#c6a16a}
+.eo-local.app-shell .order-nav-symbol{color:#d34a57}
+.eo-local.app-shell .order-nav-footer{background:#110d0e;border-top-color:#602833}
+.eo-local.app-shell .topbar{background:#151012!important;border-bottom-color:#8b2635!important}
+.eo-local.app-shell .content{background:radial-gradient(ellipse at 50% 0%,#4b121b22,transparent 52%)}
+.eo-local.app-shell .page-intro{
+ background:linear-gradient(110deg,#231115,#100d0e 85%)!important;
+ border-color:#6b3039!important;border-left-color:#bd3445!important;
+}
+.eo-local.app-shell .page-intro:after{color:#b8324224}
+.eo-local.app-shell .page-intro .eyebrow{color:#c6a16a}
+.eo-local.app-shell .eo-summary>div{
+ background:linear-gradient(135deg,#211316,#100e0f)!important;
+ border-color:#60313a!important;border-top-color:#b72c3e!important;
+}
+.eo-local.app-shell .eo-summary strong{color:#dc5962!important}
+.eo-local.app-shell .panel,.eo-local.app-shell .discord-account{
+ background:linear-gradient(145deg,#1e1417,#100e0f)!important;
+ border-color:#60313a!important;
+}
+.eo-local.app-shell :is(input,select,textarea){background:#0e0c0d!important;border-color:#69343d!important}
