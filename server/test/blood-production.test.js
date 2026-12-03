@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {eligibleThrall,canProduce} from '../src/blood-production.js';
+test('production only accepts mortal linked thralls',()=>{const d={collar_bound:1,player_account_id:'a',sheet_json:{}};assert.equal(eligibleThrall(d),true);assert.equal(eligibleThrall({...d,collar_bound:0}),false);assert.equal(eligibleThrall({...d,sheet_json:{subclass_id:'vampire'}}),false);assert.equal(eligibleThrall({...d,sheet_json:{archived:true}}),false)});
+test('production consumes finite reserves and preserves a minimum',()=>{assert.equal(canProduce(75),true);assert.equal(canProduce(74.99),false);assert.equal(canProduce(0),false)});
