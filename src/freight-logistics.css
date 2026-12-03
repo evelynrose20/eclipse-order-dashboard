@@ -4,7 +4,7 @@
 .freight-root button{cursor:pointer;font:inherit}
 .freight-root button:disabled{opacity:.5;cursor:not-allowed}
 .freight-root :is(button,input,select,textarea):focus-visible{outline:2px solid #debf8c;outline-offset:2px}
-.freight-toolbar{display:flex;justify-content:space-between;gap:16px;align-items:center;background:#191014;border:1px solid #435565;padding:16px;border-radius:5px}
+.freight-toolbar{display:flex;justify-content:space-between;gap:16px;align-items:center;background:#191014;border:1px solid #60333c;padding:16px;border-radius:5px}
 .freight-toolbar span{font-size:10px;color:#c6a16a;letter-spacing:.13em;font-weight:800}
 .freight-toolbar h2{font:800 24px var(--imperial-heading,'Barlow Condensed',Arial,sans-serif);color:#f1dabc;margin:5px 0}
 .freight-toolbar p{color:#acbdc9;font-size:12px;margin:0}
@@ -14,7 +14,7 @@
 .freight-root button.freight-primary{border-color:#aa916c;color:#f3debd}
 .freight-actions button i{margin-right:6px}
 .freight-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.freight-stats>div{display:grid;gap:4px;padding:12px;border:1px solid #405462;border-radius:5px;background:#201217}
+.freight-stats>div{display:grid;gap:4px;padding:12px;border:1px solid #563039;border-radius:5px;background:#201217}
 .freight-stats small{color:#a1b3c1;font-size:11px}.freight-stats strong{color:#f1dabc;font-size:20px}
 .freight-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:9px;background:#182734;border:1px solid #405260;border-radius:5px}
 .freight-tabs button{border-color:#3d5160;color:#bbc9d2;background:#243543}
@@ -40,7 +40,7 @@
 .freight-vehicle span,.freight-history small{color:#a9bac6}
 .freight-overlay{position:fixed;inset:0;background:#080e14df;z-index:320;display:grid;place-items:center;padding:16px}
 .freight-modal{width:min(750px,100%);max-height:87vh;overflow:auto;background:#191014;border:1px solid #5d7180;border-radius:5px;box-shadow:0 20px 60px #080d13b3}
-.freight-modal header{position:sticky;top:0;z-index:2;background:#233543;border-bottom:1px solid #405462;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 17px}
+.freight-modal header{position:sticky;top:0;z-index:2;background:#233543;border-bottom:1px solid #563039;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 17px}
 .freight-modal h3{margin:0;color:#f1dabc;font-size:17px}
 .freight-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:16px}
 .freight-form label{display:grid;gap:5px;font-size:11px;color:#b7c3cb;min-width:0}
@@ -49,7 +49,7 @@
 .freight-form .freight-hint,.freight-routecheck,.freight-form footer{grid-column:1/-1}
 .freight-hint{padding:10px 12px;background:#233642;border-left:3px solid #a28c70;color:#c1cdd4;margin:0;line-height:1.6}
 .freight-routecheck{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:#c5d2da}
-.freight-form footer{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #405462;padding-top:13px}
+.freight-form footer{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #563039;padding-top:13px}
 .freight-root .wa-error{border:1px solid #ad676a;background:#482e32;color:#f3c9ca;padding:10px}
 @media(max-width:830px){.freight-toolbar{align-items:flex-start;flex-direction:column}.freight-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.freight-form{grid-template-columns:1fr}}
 
@@ -65,7 +65,7 @@
 .freight-console-intro strong{font:800 18px var(--imperial-heading,'Barlow Condensed',sans-serif);color:#f0dbb9}
 .freight-console-intro p{font-size:12px;color:#a9bac6;margin:5px 0 0;line-height:1.5}
 .freight-fleet-workflow,.freight-treaty-workflow{display:grid;min-width:0}
-.freight-fleet-filters{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:13px 18px;border-bottom:1px solid #405462}
+.freight-fleet-filters{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:13px 18px;border-bottom:1px solid #563039}
 .freight-fleet-filters input{background:#101f2a;border:1px solid #526879;border-radius:3px;color:#e7e8e9;font:inherit;padding:10px;flex:1;min-width:180px}
 .freight-fleet-filters button.active,.freight-stage-nav button.active{background:#495040;color:#f0dfbb;border-color:#c4ab7f}
 .freight-fleet-grid{padding:14px 17px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:400px;overflow:auto}
