@@ -43,3 +43,31 @@
 @media(max-width:690px){.eo-fronts-supply-board>.eo-fronts-fields{grid-template-columns:1fr}}
 
 .eo-front-reserved-transfer>p{font-size:12px;line-height:1.6;color:#c6cfd0;margin:0}
+
+/* Compact household enterprise folio. */
+.eo-fronts{gap:12px}
+.eo-fronts-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eo-fronts-heading span{font:600 10px var(--imperial-display,serif);letter-spacing:.12em;color:#c6a16a}
+.eo-fronts-heading h2{font:600 26px var(--imperial-heading,serif);margin:3px 0;color:#f0e5dc}
+.eo-fronts-heading button,.eo-fronts-section button,.eo-fronts-apply,.eo-fronts-native-dialog button{background:#28191e;border:1px solid #80515a;border-radius:2px;color:#dfc4a5;padding:8px 12px;font-size:12px}
+.eo-fronts-stats{gap:8px}.eo-fronts-stats>div{padding:10px 14px;background:#171214;border-color:#563137;gap:5px}.eo-fronts-stats strong{font:600 25px var(--imperial-heading,serif);color:#dfc4a5}
+.eo-fronts-layout{grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:12px}
+.eo-fronts-directory,.eo-fronts-detail{background:#171214;border-color:#563137}
+.eo-fronts-directory-head{padding:12px;background:#211316}.eo-fronts-directory-head strong{color:#c6a16a}
+.eo-fronts-location{padding:10px;background:#171214}.eo-fronts-location.selected{background:#28191e;box-shadow:inset 3px 0 #c6a16a}
+.eo-fronts-location-icon{width:32px;height:32px;font-size:15px;border-color:#80515a;background:#211316;color:#c6a16a}
+.eo-fronts-detail-cover{padding:14px;background:#211316;gap:12px}.eo-fronts-signage{width:42px;height:42px;flex-basis:42px;font-size:20px;border:1px solid #80515a;border-radius:2px;box-shadow:none;background:#171214;color:#c6a16a}
+.eo-fronts-detail-cover h3{font-size:26px;margin:4px 0}.eo-fronts-detail-cover>div:nth-child(2){min-width:140px}
+.eo-fronts-ownership{padding:10px 14px;background:#171214}.eo-fronts-tabs{padding:4px 10px;background:#211316}.eo-fronts-tabs button{padding:10px 9px}.eo-fronts-tabs button.selected{border-bottom-color:#c6a16a;color:#dfc4a5}
+.eo-fronts-section{padding:15px;gap:12px}.eo-fronts-section-head h4{font-size:22px;margin:0}.eo-fronts-section-head span{color:#c6a16a}
+.eo-fronts-readiness{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:1px solid #563137;background:#100e0f}
+.eo-fronts-readiness>div{display:grid;gap:6px;padding:12px;border-bottom:1px solid #563137;min-width:0}.eo-fronts-readiness>div:nth-child(odd){border-right:1px solid #563137}.eo-fronts-readiness span,.eo-fronts-readiness-item small,.eo-fronts-chart-key{font-size:11px;color:#b9a8ad}.eo-fronts-readiness strong{font-size:15px;color:#dfc4a5;overflow-wrap:anywhere}.eo-fronts .eo-fronts-warning{color:#e5b786}
+.eo-fronts-readiness-item{display:grid;gap:7px;padding:9px 12px;border:1px solid #563137;background:#171214}.eo-fronts-readiness-item>div:first-child{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.eo-fronts-readiness-item strong{font-size:12px}
+.eo-fronts-track{height:5px;background:#382229}.eo-fronts-track span{display:block;height:100%;background:#759b84}.eo-fronts-track span.short{background:#a52535}
+.eo-fronts-chart{height:130px;display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;align-items:end;border-bottom:1px solid #80515a;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#563137 25%)}
+.eo-fronts-chart>div{display:flex;align-items:end;gap:1px;height:100%}.eo-fronts-chart span{width:50%;background:#759b84}.eo-fronts-chart span+span{background:#a52535}
+.eo-fronts-native-dialog{width:min(650px,92vw);max-height:85vh;overflow:auto;padding:18px;border:1px solid #a88a59;border-radius:3px;background:#171214;color:#f0e5dc}.eo-fronts-native-dialog::backdrop{background:#080808bb}
+.eo-fronts-native-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.eo-fronts-native-dialog h3{font:600 24px var(--imperial-heading,serif);margin:0}.eo-fronts-native-dialog .eo-fronts-form{border:0;padding:0;background:transparent}.eo-fronts-native-dialog .eo-fronts-fields{margin-bottom:8px}.eo-fronts-native-dialog :is(input,select){min-width:0;width:100%;background:#100e0f;border:1px solid #563137;color:#f0e5dc;padding:8px}
+.eo-fronts-supply-board,.eo-fronts-supply-list>div{background:#171214;border-color:#563137}.eo-fronts-ledger strong.expense{color:#d98787}.eo-fronts :is(button,input,select,textarea):focus-visible{outline-color:#c6a16a}
+@media(max-width:930px){.eo-fronts-layout{grid-template-columns:1fr}.eo-fronts-directory{max-height:320px;overflow:auto}}
+@media(max-width:540px){.eo-fronts-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.eo-fronts-stats>div{padding:8px}.eo-fronts-stats span{font-size:9px}.eo-fronts-readiness{grid-template-columns:1fr}.eo-fronts-readiness>div:nth-child(odd){border-right:0}}
