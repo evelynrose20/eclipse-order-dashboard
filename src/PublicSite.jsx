@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import './public-site.css';
 import './imperial-theme.css';
 import './imperial-coc.css';
+import './hydra-public-home.css';
 import PublicChronicles from './PublicChronicles.jsx';
 import OrderEmblem from './OrderEmblem.jsx';
 import {SERVITUDE_RANKS} from './servitudeRanks.js';
@@ -139,7 +140,7 @@ export default function PublicSite(){
    <PublicChronicles/>
    <section className="public-section public-hierarchy" id="ranks">
     <div className="public-section-inner">
-     <SectionTag number="04">THE IMPERIAL BRANCHES</SectionTag>
+     <SectionTag number="04">THE HOUSE BRANCHES</SectionTag>
      <div className="public-section-heading"><div><h2>Many paths.<br/><em>One eclipse.</em></h2></div><p>A unified chain of command governs four specialist branches. Membership standing and Specimen Classification are separate from operational authority.</p></div>
      <div className="imperial-coc" role="group" aria-label="Hydra chain of command">
       <div className="imperial-coc-chain">
@@ -257,7 +258,7 @@ export default function PublicSite(){
      <aside className="public-fit-lore">
       <p><strong>ON CHARACTERS AND LORE.</strong> We bend lore; we don't break it. Original Garlean characters, imperial loyalists, former enemies, and morally complex outsiders are welcome. Bring your own story, not the realm's main cast. Hydra is an antagonist faction, but individual members may have sincere ideals and conflicting loyalties; it is not a home for would-be saviors.</p>
      </aside>
-     <div className="public-fit-invitation"><p>Sound like your sort of trouble?</p><a href="#membership" className="public-text-link">Find your place in the Imperium <span aria-hidden="true">↗</span></a></div>
+     <div className="public-fit-invitation"><p>Sound like your sort of trouble?</p><a href="#membership" className="public-text-link">Find your place in Hydra <span aria-hidden="true">↗</span></a></div>
     </div>
    </section>
    <section className="public-section public-membership" id="membership">
