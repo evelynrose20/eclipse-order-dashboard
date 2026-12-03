@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import SearchPicker from './SearchPicker.jsx';
+import './character-dossier.css';
 export default function BloodProduction({request,onRefresh,readOnly=false}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[name,setName]=useState(''),[donor,setDonor]=useState('');
  const load=async()=>setData(await request('/blood-production'));
