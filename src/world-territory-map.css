@@ -1,17 +1,17 @@
 .wtm-root{display:grid;gap:9px;min-width:0}
-.wtm-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding:11px;background:#211519;border-bottom:1px solid #465660}
+.wtm-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding:11px;background:#211519;border-bottom:1px solid #63343d}
 .wtm-toolbar>div[role=group]{display:flex;flex-wrap:wrap;gap:4px}
-.wtm-toolbar button{padding:9px 12px;background:#263440;color:#e5e8e8;border:1px solid #566573;border-radius:2px;font-size:11px;font-weight:800}
+.wtm-toolbar button{padding:9px 12px;background:#24161a;color:#e5e8e8;border:1px solid #63343d;border-radius:2px;font-size:11px;font-weight:800}
 .wtm-toolbar button.active{color:#f1d9b2;border-color:#c4a474;background:#51363a}
 .wtm-toolbar label,.wtm-symbol label{display:grid;gap:5px;color:#cbd3d7;font-size:11px;min-width:145px}
 .wtm-toolbar input{width:180px}
 .wtm-root select{width:100%}
-.wtm-stage{position:relative;isolation:isolate;overflow:hidden;height:440px;min-height:280px;margin:12px;background:linear-gradient(154deg,#283b49,#121d29);border:1px solid #586777;background-position:center;background-size:cover;touch-action:pan-y}
+.wtm-stage{position:relative;isolation:isolate;overflow:hidden;height:440px;min-height:280px;margin:12px;background:linear-gradient(154deg,#24161a,#151012);border:1px solid #63343d;background-position:center;background-size:cover;touch-action:pan-y}
 .wtm-stage:before{content:'';position:absolute;inset:0;background:linear-gradient(#60798a22 1px,transparent 1px),linear-gradient(90deg,#60798a22 1px,transparent 1px);background-size:25px 25px;pointer-events:none;z-index:0}
 .wtm-stage.wtm-editing{touch-action:none}
 .wtm-network{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:2;pointer-events:none}
 .wtm-road{pointer-events:visibleStroke;cursor:pointer}
-.wtm-road-base{fill:none;stroke:#080e14;stroke-width:2.3;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.wtm-road-base{fill:none;stroke:#151012;stroke-width:2.3;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .wtm-road-top{fill:none;stroke:#b09c81;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .wtm-road-trail .wtm-road-top,.wtm-road-skyway .wtm-road-top{stroke-dasharray:5 4}
 .wtm-road-rail .wtm-road-top{stroke:#c4c5b8;stroke-dasharray:2 2}
@@ -25,17 +25,17 @@
  background:none!important;border:none!important;padding:5px!important;color:#eff0ee!important;box-shadow:none!important;text-align:center!important;cursor:pointer;
  touch-action:none
 }
-.wtm-pin-icon{display:grid;place-items:center;min-width:30px;min-height:30px;background:#9b4653;border:2px solid #d8bc86;box-shadow:0 0 0 3px #111b26;border-radius:50%;font-size:16px;line-height:1;color:#fcf1e1;pointer-events:none}
-.wtm-pin.selected .wtm-pin-icon,.wtm-pin.origin .wtm-pin-icon{background:#d4a86e;color:#15212b;border-color:#fff0c1;box-shadow:0 0 0 4px #a4485b99}
-.wtm-pin-name{color:#f4eee3!important;font-size:11px!important;font-weight:800;background:#101a24e8;border:1px solid #5e6e7c;padding:4px 6px;max-width:135px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
+.wtm-pin-icon{display:grid;place-items:center;min-width:30px;min-height:30px;background:#9b4653;border:2px solid #d8bc86;box-shadow:0 0 0 3px #151012;border-radius:50%;font-size:16px;line-height:1;color:#fcf1e1;pointer-events:none}
+.wtm-pin.selected .wtm-pin-icon,.wtm-pin.origin .wtm-pin-icon{background:#d4a86e;color:#151012;border-color:#fff0c1;box-shadow:0 0 0 4px #a4485b99}
+.wtm-pin-name{color:#f4eee3!important;font-size:11px!important;font-weight:800;background:#101a24e8;border:1px solid #63343d;padding:4px 6px;max-width:135px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
 .wtm-bend-layer{position:absolute;inset:0;z-index:1;cursor:crosshair}
-.app-shell.eo-local .wtm-stage button.wtm-waypoint,.wtm-stage button.wtm-waypoint{position:absolute!important;z-index:6!important;width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;padding:0!important;margin:0!important;transform:translate(-50%,-50%)!important;border-radius:3px!important;background:#f4c578!important;border:2px solid #15222c!important;cursor:move;touch-action:none}
+.app-shell.eo-local .wtm-stage button.wtm-waypoint,.wtm-stage button.wtm-waypoint{position:absolute!important;z-index:6!important;width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;padding:0!important;margin:0!important;transform:translate(-50%,-50%)!important;border-radius:3px!important;background:#f4c578!important;border:2px solid #151012!important;cursor:move;touch-action:none}
 .wtm-blank{position:absolute;inset:0;display:grid;place-items:center;color:#a7b9c2;font-size:12px;pointer-events:none}
 .wtm-bottom{display:flex;flex-wrap:wrap;gap:9px;align-items:center;justify-content:space-between;padding:4px 13px 12px;font-size:11px;color:#adbdc5}
 .wtm-actions{display:flex;gap:5px;flex-wrap:wrap}
-.wtm-actions button{background:#273640;color:#e7e5dc;border:1px solid #8b765a;padding:8px 11px;font-size:11px}
+.wtm-actions button{background:#24161a;color:#e7e5dc;border:1px solid #8b765a;padding:8px 11px;font-size:11px}
 .wtm-actions button:last-child{border-color:#a45761;color:#e9b9c0}
-.wtm-symbol{display:flex;align-items:end;gap:13px;padding:10px 13px;border-top:1px solid #3d4c56;flex-wrap:wrap}
+.wtm-symbol{display:flex;align-items:end;gap:13px;padding:10px 13px;border-top:1px solid #24161a;flex-wrap:wrap}
 .wtm-symbol small{color:#90a4af;font-size:10px}
 .wtm-legend{display:flex;gap:15px;flex-wrap:wrap;padding:8px 13px 13px;color:#9dafb9;font-size:10px}
 .wtm-error{margin:6px 12px;color:#f3c8c9;background:#482b32;border-left:3px solid #d26171;padding:10px}
@@ -43,24 +43,24 @@
 @media(max-width:700px){.wtm-stage{height:335px;margin:6px}.wtm-toolbar{padding:8px}.wtm-toolbar label{flex:1}.wtm-pin-name{font-size:10px!important}.wtm-pin-icon{min-width:26px;min-height:26px}}
 
 /* Cassian cartography — detailed, subdued topographical presentation */
-.wtm-root{gap:0;border:1px solid #485867;background:linear-gradient(145deg,#180f13,#0e1821)}
-.wtm-map-frame{position:relative;background:#101b25;border-top:1px solid #6b5c46;padding:0 12px 7px}
+.wtm-root{gap:0;border:1px solid #63343d;background:linear-gradient(145deg,#180f13,#151012)}
+.wtm-map-frame{position:relative;background:#151012;border-top:1px solid #6b5c46;padding:0 12px 7px}
 .wtm-map-title{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:18px;padding:16px 9px 10px;color:#e9e0d0}
 .wtm-map-title span{grid-column:1/-1;color:#c2a574;font-size:9px;letter-spacing:.22em;font-weight:800}
 .wtm-map-title strong{font:800 clamp(20px,2.6vw,31px) var(--imperial-heading,'Arial Narrow',sans-serif);letter-spacing:.09em;text-transform:uppercase}
-.wtm-map-title small{font-size:9px;letter-spacing:.12em;color:#9cabb4;border:1px solid #596777;padding:7px 9px;text-align:right}
-.wtm-stage{height:clamp(360px,40vw,580px);margin:5px 0;outline:1px solid #6e6658;outline-offset:-1px;background-color:#182932;box-shadow:inset 0 0 70px #070c14;transition:box-shadow .2s}
-.wtm-stage.wtm-editing{box-shadow:inset 0 0 70px #070c14,0 0 0 1px #bea174}
+.wtm-map-title small{font-size:9px;letter-spacing:.12em;color:#9cabb4;border:1px solid #63343d;padding:7px 9px;text-align:right}
+.wtm-stage{height:clamp(360px,40vw,580px);margin:5px 0;outline:1px solid #6e6658;outline-offset:-1px;background-color:#151012;box-shadow:inset 0 0 70px #151012;transition:box-shadow .2s}
+.wtm-stage.wtm-editing{box-shadow:inset 0 0 70px #151012,0 0 0 1px #bea174}
 .wtm-stage:before{background:linear-gradient(#a7ac9a13 1px,transparent 1px),linear-gradient(90deg,#a7ac9a13 1px,transparent 1px);background-size:48px 48px;z-index:1}
 .wtm-terrain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;filter:sepia(.12)}
 .wtm-with-image .wtm-terrain{opacity:.28}
-.wtm-map-compass{position:absolute;right:15px;top:13px;z-index:3;display:grid;justify-items:center;gap:0;width:45px;height:74px;color:#d9c49e;pointer-events:none;text-shadow:0 2px 4px #081119}
+.wtm-map-compass{position:absolute;right:15px;top:13px;z-index:3;display:grid;justify-items:center;gap:0;width:45px;height:74px;color:#d9c49e;pointer-events:none;text-shadow:0 2px 4px #151012}
 .wtm-map-compass span,.wtm-map-compass small{font:800 10px var(--imperial-ui,sans-serif);letter-spacing:.1em}
 .wtm-map-compass b{font:400 34px Georgia,serif;line-height:1}
-.wtm-map-corner{position:absolute;bottom:10px;right:11px;display:grid;text-align:right;gap:2px;color:#c4af8d;letter-spacing:.12em;z-index:1;pointer-events:none;text-shadow:0 1px 5px #030608}
+.wtm-map-corner{position:absolute;bottom:10px;right:11px;display:grid;text-align:right;gap:2px;color:#c4af8d;letter-spacing:.12em;z-index:1;pointer-events:none;text-shadow:0 1px 5px #151012}
 .wtm-map-corner span{font:800 9px var(--imperial-heading,'Arial Narrow',sans-serif)}
 .wtm-map-corner small{font-size:8px;color:#99a7a9}
-.wtm-road-base{stroke:#070b0e;stroke-width:7}
+.wtm-road-base{stroke:#151012;stroke-width:7}
 .wtm-road-top{stroke:#ceb88d;stroke-width:3.1;opacity:.92}
 .wtm-road-rail .wtm-road-top{stroke:#c2d0d1;stroke-width:3}
 .wtm-road-skyway .wtm-road-top{stroke:#96b4d6}
@@ -68,7 +68,7 @@
 .wtm-road-trail .wtm-road-top{stroke:#a99479;stroke-width:2.2}
 .wtm-road.selected .wtm-road-top{stroke:#f8da9f;stroke-width:4.1;opacity:1}
 .wtm-road-hit{stroke-width:23}
-.wtm-pin-icon{min-width:33px;min-height:33px;width:33px;height:33px;border-radius:8px;transform:rotate(45deg);background:linear-gradient(135deg,#863b48,#502b38);border:1px solid #e0c38b;box-shadow:0 3px 0 #0e1821,0 0 0 3px #141e26;line-height:1;font-size:0}
+.wtm-pin-icon{min-width:33px;min-height:33px;width:33px;height:33px;border-radius:8px;transform:rotate(45deg);background:linear-gradient(135deg,#863b48,#502b38);border:1px solid #e0c38b;box-shadow:0 3px 0 #151012,0 0 0 3px #151012;line-height:1;font-size:0}
 .wtm-pin-icon::first-letter{font-size:17px}
 .wtm-pin .wtm-pin-icon{font-size:16px}
 .wtm-pin-icon{font-family:Georgia,serif}
@@ -79,8 +79,8 @@
 }
 .wtm-pin[data-state="occupied"] .wtm-pin-icon{background:linear-gradient(150deg,#81313a,#451c26);border-color:#eb9093}
 .wtm-pin[data-state="contested"] .wtm-pin-icon{background:linear-gradient(145deg,#a17b40,#4a4534);border-color:#f4cd7f}
-.wtm-pin[data-state="liberated"] .wtm-pin-icon{background:linear-gradient(145deg,#367c72,#1b4747);border-color:#a6dcc9}
-.wtm-pin[data-state="rebuilding"] .wtm-pin-icon{background:linear-gradient(145deg,#547287,#2b485c);border-color:#bdd8e2}
+.wtm-pin[data-state="liberated"] .wtm-pin-icon{background:linear-gradient(145deg,#367c72,#24161a);border-color:#a6dcc9}
+.wtm-pin[data-state="rebuilding"] .wtm-pin-icon{background:linear-gradient(145deg,#63343d,#24161a);border-color:#bdd8e2}
 .wtm-pin[data-type="capital"] .wtm-pin-icon{min-width:40px;min-height:40px;width:40px;height:40px;font-size:21px}
 .wtm-pin.selected .wtm-pin-icon,.wtm-pin.origin .wtm-pin-icon{background:linear-gradient(145deg,#e2bf7e,#936842);color:#1b1d22;border-color:#fff1c7;box-shadow:0 0 0 5px #ae5c4d99,0 2px 15px #f7e0af6b}
 .wtm-pin-name{background:#101b23e8;border:1px solid #66727b;border-top-color:#ad9777;color:#f2ede2!important;font-size:10.5px!important;letter-spacing:.025em;box-shadow:0 4px 12px #0306087a;padding:5px 8px}
@@ -89,17 +89,17 @@
 .wtm-blank{display:grid;align-content:center;justify-items:center;gap:10px;text-align:center;padding:30px;background:#111a23b8;color:#bdc7c8}
 .wtm-blank strong{color:#d3b582;font:800 23px var(--imperial-heading,'Arial Narrow',sans-serif);letter-spacing:.13em}
 .wtm-blank span{font-size:11px;max-width:280px;line-height:1.6}
-.wtm-legend{display:grid;grid-template-columns:1fr 1fr minmax(0,1.6fr);gap:9px;border-top:1px solid #42525e;padding:14px}
+.wtm-legend{display:grid;grid-template-columns:1fr 1fr minmax(0,1.6fr);gap:9px;border-top:1px solid #63343d;padding:14px}
 .wtm-legend>div{display:grid;gap:5px;border-left:2px solid #94744c;padding-left:10px}
 .wtm-legend strong{color:#d4b888;letter-spacing:.12em;font-size:9px}
 .wtm-legend span{color:#bdc7cc;font-size:11px}
 .wtm-key{display:inline-block;width:17px;height:0;border-top:3px solid #d0b992;vertical-align:middle;margin:0 5px}
 .wtm-key-trail{border-top-style:dashed;border-color:#af977e}
 .wtm-key-rail{border-top-style:dotted;border-color:#c2d0d1}
-.wtm-bottom{background:#192632;padding:13px 16px;border-top:1px solid #384b56}
-.wtm-toolbar{background:#1d2b37;border-bottom:1px solid #52616e}
+.wtm-bottom{background:#151012;padding:13px 16px;border-top:1px solid #24161a}
+.wtm-toolbar{background:#151012;border-bottom:1px solid #63343d}
 .wtm-toolbar button.active{color:#ffe4b6;border-color:#bfa26c;background:#49363a}
-.wtm-symbol{background:#14222d;border-top:1px solid #43515d;padding:14px}
+.wtm-symbol{background:#151012;border-top:1px solid #63343d;padding:14px}
 @media(max-width:700px){
  .wtm-stage{height:390px;margin:4px 0}
  .wtm-map-frame{padding:0 6px 5px}
@@ -115,13 +115,13 @@
 .wtm-pin[data-state="contested"] .wtm-pin-icon{background:linear-gradient(145deg,#ba853b,#79501e);border-color:#ffe4a4}
 .wtm-pin[data-state="occupied"] .wtm-pin-icon{background:linear-gradient(145deg,#b7434e,#6e202b);border-color:#ffc0c6}
 .wtm-pin[data-state="liberated"] .wtm-pin-icon{background:linear-gradient(145deg,#3d9e8d,#216356);border-color:#bbffe1}
-.wtm-pin[data-state="rebuilding"] .wtm-pin-icon{background:linear-gradient(145deg,#4e91ba,#2b5676);border-color:#c7edff}
+.wtm-pin[data-state="rebuilding"] .wtm-pin-icon{background:linear-gradient(145deg,#4e91ba,#63343d);border-color:#c7edff}
 .wtm-pin-state{font-size:9px!important;line-height:1.2;text-transform:uppercase;letter-spacing:.09em;font-weight:900;background:#18242bef;border:1px solid #91a69e;padding:4px 7px;color:#b9dfcb;white-space:nowrap;pointer-events:none}
 .wtm-pin[data-state="occupied"] .wtm-pin-state{color:#ffd4d5;border-color:#cb606b;background:#54252be8}
 .wtm-pin[data-state="contested"] .wtm-pin-state{color:#ffdfa1;border-color:#c19a58;background:#523f29e8}
 .wtm-pin[data-state="liberated"] .wtm-pin-state{color:#baf5db;border-color:#5ab79e;background:#174e48e8}
 .wtm-pin[data-state="rebuilding"] .wtm-pin-state{color:#c4eaff;border-color:#6daecf;background:#24475ee8}
-.wtm-pin.selected .wtm-pin-icon,.wtm-pin.origin .wtm-pin-icon{outline:3px solid #e8c58a;outline-offset:4px;box-shadow:0 0 0 5px #0c151f,0 0 13px #e0af5999}
+.wtm-pin.selected .wtm-pin-icon,.wtm-pin.origin .wtm-pin-icon{outline:3px solid #e8c58a;outline-offset:4px;box-shadow:0 0 0 5px #151012,0 0 13px #e0af5999}
 .wtm-state-key{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
 .wtm-state-key>span{display:inline-flex;align-items:center;gap:4px;font-size:9px;text-transform:uppercase;letter-spacing:.02em}
 .wtm-state-key i{display:block;width:10px;height:10px;background:#388164;border:1px solid #badbc8}
@@ -132,17 +132,17 @@
 /* Saved mountains sit between terrain and roads, and remain readable without
    being mistaken for the trade routes. */
 .wtm-mountains{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
-.wtm-range-shadow{fill:none;stroke:#0a1018;stroke-width:10;opacity:.6;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.wtm-range-shadow{fill:none;stroke:#151012;stroke-width:10;opacity:.6;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .wtm-range-ridge{fill:none;stroke:#b7b7ac;stroke-width:5;opacity:.76;vector-effect:non-scaling-stroke;stroke-dasharray:2 6;stroke-linecap:round}
 .wtm-range-peak{fill:none;stroke:#e0dcc6;stroke-width:.75;opacity:.94;vector-effect:non-scaling-stroke}
-.wtm-range-label{fill:#e3e5d8;font-size:2.2px;font-weight:900;letter-spacing:.07em;paint-order:stroke;stroke:#0c1b25;stroke-width:.75}
+.wtm-range-label{fill:#e3e5d8;font-size:2.2px;font-weight:900;letter-spacing:.07em;paint-order:stroke;stroke:#151012;stroke-width:.75}
 .wtm-range-draft-path{fill:none;stroke:#f2cd8b;stroke-width:2.5;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}
 .wtm-mountain-draw{position:absolute;inset:0;z-index:5;cursor:crosshair;background:transparent}
-.wtm-mountain-editor{background:#202e3b;border-top:1px solid #5d6d75;padding:13px;display:flex;align-items:end;flex-wrap:wrap;gap:10px}
+.wtm-mountain-editor{background:#24161a;border-top:1px solid #63343d;padding:13px;display:flex;align-items:end;flex-wrap:wrap;gap:10px}
 .wtm-mountain-editor label{display:grid;gap:5px;color:#d5c5a9;font-size:11px;min-width:175px}
 .wtm-mountain-editor select,.wtm-mountain-editor input{width:100%;min-width:0}
 .wtm-mountain-editor>span{color:#b3c0c5;font-size:11px;align-self:center}
-.wtm-mountain-editor button{background:#263541;border:1px solid #b19769;color:#e9d6b5;padding:9px 12px;font-size:11px;font-weight:800}
+.wtm-mountain-editor button{background:#24161a;border:1px solid #b19769;color:#e9d6b5;padding:9px 12px;font-size:11px;font-weight:800}
 .wtm-mountain-editor button:disabled{opacity:.45;cursor:not-allowed}
 .wtm-mountain-editor button:last-child:not(:first-child){border-color:#a86267}
 .wtm-symbol{gap:16px}
@@ -151,37 +151,37 @@
 /* Separate settlement condition from legal ownership. */
 .wtm-pin[data-state="secure"] .wtm-pin-icon{background:linear-gradient(145deg,#248c61,#18543b);border-color:#c6f7d9}
 .wtm-pin[data-state="secure"] .wtm-pin-state{color:#dcffeb;border-color:#7fdcb0;background:#164a39ef}
-.wtm-pin[data-state="abandoned"] .wtm-pin-icon{background:linear-gradient(145deg,#68737c,#313b46);border-color:#bac3c8}
+.wtm-pin[data-state="abandoned"] .wtm-pin-icon{background:linear-gradient(145deg,#68737c,#24161a);border-color:#bac3c8}
 .wtm-pin[data-state="abandoned"] .wtm-pin-state{color:#d0d6dc;border-color:#87939f;background:#2a3542ef}
 .wtm-pin[data-state="destroyed"] .wtm-pin-icon{background:linear-gradient(145deg,#68353c,#2d1f28);border-color:#d18b91}
 .wtm-pin[data-state="destroyed"] .wtm-pin-state{color:#ffc7c9;border-color:#bd6f78;background:#45242aef}
 .wtm-state-key [data-state="secure"] i{background:#248c61;border-color:#a9e4c7}
-.wtm-state-key [data-state="abandoned"] i{background:#62717c;border-color:#c2d0d6}
+.wtm-state-key [data-state="abandoned"] i{background:#63343d;border-color:#c2d0d6}
 .wtm-state-key [data-state="destroyed"] i{background:#68353c;border-color:#e59da2}
 /* New railway cartography: sleepers across a dark ballast line and two
    bright parallel rails rather than a dotted road. All layers follow the
    same editable path with no baked-in rail geometry. */
-.wtm-road-rail .wtm-road-base{stroke:#0a131b;stroke-width:10}
+.wtm-road-rail .wtm-road-base{stroke:#151012;stroke-width:10}
 .wtm-road-rail .wtm-road-top{stroke:#d2d5d5;stroke-width:5.4;stroke-dasharray:none}
-.wtm-road-rail .wtm-rail-ties{fill:none;stroke:#303c45;stroke-width:8;stroke-dasharray:1.6 7;vector-effect:non-scaling-stroke}
-.wtm-road-rail .wtm-rail-center{fill:none;stroke:#1f2f3a;stroke-width:2.1;vector-effect:non-scaling-stroke}
+.wtm-road-rail .wtm-rail-ties{fill:none;stroke:#24161a;stroke-width:8;stroke-dasharray:1.6 7;vector-effect:non-scaling-stroke}
+.wtm-road-rail .wtm-rail-center{fill:none;stroke:#24161a;stroke-width:2.1;vector-effect:non-scaling-stroke}
 .wtm-road-rail.selected .wtm-rail-center{stroke:#86602a}
 .wtm-road-rail.selected .wtm-road-top{stroke:#f4d4a1}
 .wtm-planned-route{fill:none;stroke:#f8d299;stroke-width:3;stroke-dasharray:7 4;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .wtm-route-draw{position:absolute;inset:0;z-index:3;cursor:crosshair}
-.wtm-plan-point{position:absolute;z-index:5;width:11px;height:11px;transform:translate(-50%,-50%);background:#e6c48b;border:2px solid #1a2732;border-radius:2px;pointer-events:none}
-.wtm-route-editor{padding:15px 17px;border-top:1px solid #5f6c76;background:linear-gradient(145deg,#24313d,#15222c);display:grid;gap:12px}
+.wtm-plan-point{position:absolute;z-index:5;width:11px;height:11px;transform:translate(-50%,-50%);background:#e6c48b;border:2px solid #151012;border-radius:2px;pointer-events:none}
+.wtm-route-editor{padding:15px 17px;border-top:1px solid #5f6c76;background:linear-gradient(145deg,#24161a,#151012);display:grid;gap:12px}
 .wtm-route-heading{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 .wtm-route-heading strong{color:#e1c38d;letter-spacing:.12em;font-size:12px}
 .wtm-route-heading span{color:#9aafbb;font-size:10px;letter-spacing:.08em}
 .wtm-route-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 .wtm-route-field{min-width:0}
 .wtm-route-field label{display:grid;gap:6px;color:#cbd2d4;font-size:11px;font-weight:700}
-.wtm-route-field input,.wtm-route-field select{width:100%;min-width:0;padding:9px 11px;border-radius:2px;background:#111e2a;color:#f0eae2;border:1px solid #71818d;font-size:12px}
-.wtm-endpoints{padding:10px;background:#14222f;border:1px solid #4d6170;color:#e5cba3;line-height:1.5;min-height:37px}
+.wtm-route-field input,.wtm-route-field select{width:100%;min-width:0;padding:9px 11px;border-radius:2px;background:#151012;color:#f0eae2;border:1px solid #71818d;font-size:12px}
+.wtm-endpoints{padding:10px;background:#151012;border:1px solid #63343d;color:#e5cba3;line-height:1.5;min-height:37px}
 .wtm-route-help{font-size:11px;line-height:1.6;color:#a8bac3;margin:0}
 .wtm-route-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.wtm-route-actions button{padding:10px 13px;border:1px solid #a89066;border-radius:2px;background:#324250;color:#f1e2c7;font-size:11px;font-weight:800;cursor:pointer}
+.wtm-route-actions button{padding:10px 13px;border:1px solid #a89066;border-radius:2px;background:#24161a;color:#f1e2c7;font-size:11px;font-weight:800;cursor:pointer}
 .wtm-route-actions button:first-child{background:#7c4840;border-color:#ce9b7f}
 .wtm-route-actions button.wtm-delete-route{border-color:#c86d77;color:#f0c1c4;background:#50303b}
 .wtm-route-actions button:disabled{opacity:.45;cursor:not-allowed}
@@ -193,11 +193,11 @@
 .wtm-symbol select{min-width:180px}
 
 /* Shared transport nodes live on the original cartographic stage, not a second map. */
-.wtm-stage button.wtm-junction,.app-shell.eo-local .wtm-stage button.wtm-junction{position:absolute!important;z-index:7!important;display:grid!important;place-items:center!important;width:23px!important;height:23px!important;min-width:23px!important;min-height:23px!important;padding:0!important;margin:0!important;transform:translate(-50%,-50%)!important;border:2px solid #e0c48e!important;border-radius:50%!important;background:#253e48!important;color:#ffe5b1!important;box-shadow:0 2px 5px #070c14bc!important;cursor:pointer;touch-action:none}
+.wtm-stage button.wtm-junction,.app-shell.eo-local .wtm-stage button.wtm-junction{position:absolute!important;z-index:7!important;display:grid!important;place-items:center!important;width:23px!important;height:23px!important;min-width:23px!important;min-height:23px!important;padding:0!important;margin:0!important;transform:translate(-50%,-50%)!important;border:2px solid #e0c48e!important;border-radius:50%!important;background:#24161a!important;color:#ffe5b1!important;box-shadow:0 2px 5px #070c14bc!important;cursor:pointer;touch-action:none}
 .wtm-stage button.wtm-junction.endpoint{background:#91623d!important;outline:2px solid #f5ddb0;outline-offset:2px}
 .wtm-stage button.wtm-junction i{font-size:10px;line-height:1}
 .wtm-junction-tools{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0}
-.wtm-junction-tools button{background:#273b45;color:#f0e6d7;border:1px solid #71818b;border-radius:3px;padding:8px 10px;font-size:11px;font-weight:800;cursor:pointer}
+.wtm-junction-tools button{background:#24161a;color:#f0e6d7;border:1px solid #71818b;border-radius:3px;padding:8px 10px;font-size:11px;font-weight:800;cursor:pointer}
 .wtm-junction-tools button.active{background:#59443a;border-color:#dfbf89;color:#ffe7b2}
 .wtm-junction-tools button:disabled{opacity:.45;cursor:not-allowed}
 .wtm-junction-tools button i{margin-right:5px}
@@ -218,19 +218,19 @@
 }
 .wtm-stage .wtm-pin[data-type="capital"] .wtm-pin-icon{width:39px!important;height:39px!important}
 .wtm-stage .wtm-pin[data-type="capital"] .wtm-pin-icon i.fa-solid{font-size:21px!important}
-.wtm-stage .wtm-pin.selected .wtm-pin-icon > i.fa-solid,.wtm-stage .wtm-pin.origin .wtm-pin-icon > i.fa-solid{color:#1b2530!important;text-shadow:none}
+.wtm-stage .wtm-pin.selected .wtm-pin-icon > i.fa-solid,.wtm-stage .wtm-pin.origin .wtm-pin-icon > i.fa-solid{color:#151012!important;text-shadow:none}
 .wtm-stage button.wtm-junction.selected,.app-shell.eo-local .wtm-stage button.wtm-junction.selected{border-color:#fff3cc!important;background:#aa7246!important;outline:2px solid #f7d99c!important;outline-offset:2px!important}
 .wtm-junction-editor{display:grid;gap:12px;padding:12px;margin:10px 0;background:#201217;border:1px solid #bfa67b;color:#e5e9e7}
 .wtm-junction-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .wtm-junction-fields label{display:grid;gap:5px;font-size:11px;font-weight:800}
-.wtm-junction-fields input,.wtm-junction-fields select{min-width:0;width:100%;padding:9px;background:#101e29;border:1px solid #6d7d88;color:#f6eee0}
+.wtm-junction-fields input,.wtm-junction-fields select{min-width:0;width:100%;padding:9px;background:#151012;border:1px solid #6d7d88;color:#f6eee0}
 .wtm-junction-warning{margin:0;font-size:12px;line-height:1.45;color:#f4caa6}
 
 
 /* Preserve the original cartographic highway appearance on BOTH legacy and connected roads.
    Mountain-ridge stippling and trail/rail styles are deliberately separate. */
 .wtm-network .wtm-road-road .wtm-road-base{
- fill:none;stroke:#080d13;stroke-width:7;stroke-dasharray:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;
+ fill:none;stroke:#151012;stroke-width:7;stroke-dasharray:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;
 }
 .wtm-network .wtm-road-road .wtm-road-top{
  fill:none;stroke:#d2bc93;stroke-width:3.2;stroke-dasharray:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:1;
@@ -239,7 +239,7 @@
 .wtm-network .wtm-road-rail .wtm-road-top{stroke-dasharray:none}
 .wtm-route-endpoint-pickers{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
 .wtm-route-endpoint-pickers label{display:grid;gap:5px;font-size:11px;font-weight:800;color:#d8e0de}
-.wtm-route-endpoint-pickers select{min-width:0;width:100%;padding:9px;background:#111f29;border:1px solid #9b927e;color:#f8eeda}
+.wtm-route-endpoint-pickers select{min-width:0;width:100%;padding:9px;background:#151012;border:1px solid #9b927e;color:#f8eeda}
 .wtm-route-endpoint-pickers select:focus-visible{outline:2px solid #e9c78b;outline-offset:2px}
 
 
@@ -247,13 +247,13 @@
 .wtm-stage.wtm-editing:has(.wtm-track-preview){cursor:crosshair}
 .wtm-planned-route.wtm-track-preview{
  stroke:#ead7b2;stroke-width:4;stroke-dasharray:9 4;
- filter:drop-shadow(0 0 2px #070f18);pointer-events:none
+ filter:drop-shadow(0 0 2px #151012);pointer-events:none
 }
 .wtm-stage button.wtm-waypoint.wtm-draft-handle,
 .app-shell.eo-local .wtm-stage button.wtm-waypoint.wtm-draft-handle{
  z-index:9!important;
  background:#f5d99a!important;
- border:2px solid #273843!important;
+ border:2px solid #24161a!important;
  border-radius:50%!important;
  width:19px!important;height:19px!important;
  min-width:19px!important;min-height:19px!important;
@@ -264,7 +264,7 @@
 .wtm-stage button.wtm-waypoint.wtm-draft-handle:focus-visible{outline:2px solid #fff0ba;outline-offset:2px}
 .wtm-track-guide{
  display:flex;gap:9px;align-items:center;padding:10px 12px;
- background:#1a313c;border-left:3px solid #d2ae73;
+ background:#24161a;border-left:3px solid #d2ae73;
  color:#dbe5e7;font-size:12px;line-height:1.55
 }
 .wtm-track-guide i{color:#ead19e;font-size:17px}
@@ -273,7 +273,7 @@
 }
 .wtm-track-steps>span{
  display:inline-flex;gap:6px;align-items:center;
- padding:7px 10px;background:#1b2a34;border:1px solid #566a76;
+ padding:7px 10px;background:#151012;border:1px solid #63343d;
  color:#97aab4;border-radius:3px;font-size:11px;font-weight:800
 }
 .wtm-track-steps>span.current{color:#f9dbac;border-color:#d5a968;background:#3f3533}
@@ -281,11 +281,11 @@
 .wtm-route-actions button i{margin-right:5px}
 
 
-.wtm-track-options{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;padding:10px 12px;background:#152b35;border:1px solid #526d7a}
+.wtm-track-options{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;padding:10px 12px;background:#151012;border:1px solid #63343d}
 .wtm-track-options span{color:#bdd0d5;font-size:11px;line-height:1.5}
 .wtm-track-toggle{display:flex;gap:8px;align-items:center;color:#f4dab2;font-size:12px;font-weight:800;cursor:pointer}
 .wtm-track-toggle input{width:16px;height:16px;accent-color:#d0ad74}
-.wtm-track-trace{fill:none;stroke:#f0dfb9;stroke-width:2.8;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none;filter:drop-shadow(0 0 2px #17222c)}
+.wtm-track-trace{fill:none;stroke:#f0dfb9;stroke-width:2.8;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none;filter:drop-shadow(0 0 2px #151012)}
 .wtm-stage:has(.wtm-track-trace){cursor:crosshair}
 
 /* Independent farms and production sites are map objects, not civilian settlements. */
@@ -296,7 +296,7 @@
 /* Terrain is a gameplay restriction, not a decorative route. Mountain ridge
    lines designate an impassable band roughly 3.2% of map space each side. */
 .wtm-range-exclusion{fill:none;stroke:#716c54;stroke-width:6.4;stroke-linejoin:round;stroke-linecap:round;opacity:.36}
-.wtm-range-shadow{stroke:#101718;stroke-width:4.2;opacity:.85}
+.wtm-range-shadow{stroke:#151012;stroke-width:4.2;opacity:.85}
 .wtm-range-ridge{stroke:#c7c6b0;stroke-width:2.8;stroke-dasharray:1.4 2.8;opacity:.92;stroke-linecap:round}
 .wtm-range-peak{stroke:#eee2bf;stroke-width:1.05;opacity:1}
 .wtm-range-label{font-size:2.5px;letter-spacing:.04em;stroke-width:1}
@@ -304,20 +304,20 @@
 .wtm-mountain-rule>strong{font-size:13px;letter-spacing:.07em}
 .wtm-mountain-rule .wtm-mountain-conflict{color:#ffb8a4}
 .wtm-rivers{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
-.wtm-river-bank{fill:none;stroke:#102e3a;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.wtm-river-bank{fill:none;stroke:#151012;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .wtm-river-flow{fill:none;stroke:#7ec9df;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
-.wtm-river-label{font-size:2.1px;fill:#c8ecf5;font-weight:700;paint-order:stroke;stroke:#13303d;stroke-width:.75}
+.wtm-river-label{font-size:2.1px;fill:#c8ecf5;font-weight:700;paint-order:stroke;stroke:#151012;stroke-width:.75}
 .wtm-river-draft>path{fill:none;stroke:#b2edfa;stroke-width:2.1;stroke-dasharray:2 2}
-.wtm-river-editor{border-top-color:#6199ac;background:#193745}
+.wtm-river-editor{border-top-color:#ad9899;background:#24161a}
 .wtm-river-editor button{border-color:#74b1c0}
 .wtm-road-waterway,.wtm-road-skyway{display:none}
 
 
 /* Illustrated relief repeated along the ridge, distinct from transport lines. */
-.wtm-range-shadow{stroke-width:4.9;stroke:#141b20;opacity:.72}
+.wtm-range-shadow{stroke-width:4.9;stroke:#151012;opacity:.72}
 .wtm-range-ridge{stroke-width:2.1;stroke:#807c70;stroke-dasharray:none;opacity:.68}
-.wtm-peak-rock{fill:#696c68;stroke:#161e23;stroke-width:.33;stroke-linejoin:round}
-.wtm-peak-shade{fill:#424d52;opacity:.95}
+.wtm-peak-rock{fill:#696c68;stroke:#151012;stroke-width:.33;stroke-linejoin:round}
+.wtm-peak-shade{fill:#24161a;opacity:.95}
 .wtm-peak-snow{fill:#e0e0d0;stroke:#f8e9c7;stroke-width:.12}
 .wtm-relief-peak:nth-child(3n) .wtm-peak-rock{fill:#8c8b7c}
 
@@ -326,14 +326,14 @@
    ridge lines remain corridors. These fills sit beneath all settlement pins. */
 .wtm-mountain-area .wtm-range-fill{fill:#77725d;fill-opacity:.46;stroke:#c0ad86;stroke-width:.55;stroke-linejoin:round}
 .wtm-mountain-area .wtm-range-exclusion{stroke:#aa9d82;opacity:.30}
-.wtm-mountain-area .wtm-range-shadow{stroke:#141b1b;opacity:.64}
+.wtm-mountain-area .wtm-range-shadow{stroke:#151012;opacity:.64}
 .wtm-mountain-area .wtm-range-ridge{stroke:#e4d9be;opacity:.58}
 .wtm-range-draft-fill{fill:#ad8c5a;fill-opacity:.36;stroke:#e7c689;stroke-width:.8;stroke-dasharray:2 1}
 .wtm-mountain-editor button:disabled{opacity:.42}
 .wtm-mountain-editor>span{white-space:nowrap}
 .wtm-npc-edge-buffer{position:absolute;inset:0;z-index:1;pointer-events:none;border:0 solid rgba(207,127,83,.08);border-width:44px 0 0 0}
 .wtm-npc-edge-guide{position:absolute;inset:3%;border:1px dashed rgba(227,188,130,.32);z-index:1;pointer-events:none}
-.wtm-npc-edge-label{position:absolute;left:4%;top:4%;z-index:1;color:#c6a77b;font-size:10px;font-weight:700;pointer-events:none;text-shadow:0 1px 3px #081019}
+.wtm-npc-edge-label{position:absolute;left:4%;top:4%;z-index:1;color:#c6a77b;font-size:10px;font-weight:700;pointer-events:none;text-shadow:0 1px 3px #151012}
 
 
 /* Mountain cartography v2: read as landscape, not repeated icons. The polygon
@@ -345,39 +345,39 @@
 .wtm-mountain-ridge .wtm-ridge-shadow{fill:none;stroke:#847e6a;stroke-opacity:.2;stroke-width:34;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .wtm-mountain-ridge .wtm-ridge-ground{fill:none;stroke:#9b9175;stroke-opacity:.38;stroke-width:18;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .wtm-cartographic-summit{opacity:.89}
-.wtm-cartographic-summit .wtm-summit-face{fill:#777e79;stroke:#25343c;stroke-width:.16;stroke-linejoin:round}
-.wtm-cartographic-summit .wtm-summit-shadow{fill:#47555c}
+.wtm-cartographic-summit .wtm-summit-face{fill:#777e79;stroke:#24161a;stroke-width:.16;stroke-linejoin:round}
+.wtm-cartographic-summit .wtm-summit-shadow{fill:#63343d}
 .wtm-cartographic-summit .wtm-summit-cap{fill:#b9baab;opacity:.73}
 .wtm-cartographic-summit .wtm-summit-cap-snow{fill:#e5dfca;opacity:.93}
 .wtm-cartographic-summit .wtm-summit-strata{fill:none;stroke:#a6a69a;stroke-width:.15;opacity:.68}
-.wtm-mountain-area .wtm-range-label,.wtm-mountain-ridge .wtm-range-label{fill:#e3ddc9;font-size:1.6px;font-weight:800;letter-spacing:.045em;stroke:#12212a;stroke-width:.37;paint-order:stroke;stroke-linejoin:round}
+.wtm-mountain-area .wtm-range-label,.wtm-mountain-ridge .wtm-range-label{fill:#e3ddc9;font-size:1.6px;font-weight:800;letter-spacing:.045em;stroke:#151012;stroke-width:.37;paint-order:stroke;stroke-linejoin:round}
 
 
 /* Faction ownership is a separate layer from civic/military condition. */
-.wtm-ownership-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 13px;background:#142531;border-bottom:1px solid #465966}
+.wtm-ownership-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 13px;background:#151012;border-bottom:1px solid #63343d}
 .wtm-ownership-toolbar>span{font-size:10px;font-weight:900;letter-spacing:.11em;color:#d9bd8e;text-transform:uppercase;margin-right:4px}
-.wtm-ownership-toolbar button{padding:7px 12px;font-size:11px;font-weight:750;background:#213542;color:#c7d5d8;border:1px solid #57707c;border-radius:4px;cursor:pointer}
+.wtm-ownership-toolbar button{padding:7px 12px;font-size:11px;font-weight:750;background:#24161a;color:#c7d5d8;border:1px solid #63343d;border-radius:4px;cursor:pointer}
 .wtm-ownership-toolbar button.active{color:#fff1d5;background:#49523f;border-color:#d0b37f}
 .wtm-ownership-toolbar small{margin-left:auto;color:#c5d0ce;font-size:11px}
 .wtm-stage .wtm-pin-owner{display:flex;align-items:center;justify-content:center;gap:5px;background:#13242ceF;color:#e7e6da;font-size:9px!important;font-weight:850;line-height:1.3;max-width:160px;white-space:normal;padding:3px 5px;border:1px solid var(--wtm-owner-color,#889ca5);border-radius:3px;pointer-events:none;text-wrap:balance}
 .wtm-stage .wtm-pin-owner i,.wtm-ownership-legend i{display:inline-block;flex:0 0 auto;width:9px;height:9px;background:var(--wtm-owner-color,#889ca5);border-radius:2px;border:1px solid #ede2c399}
 .wtm-stage .wtm-pin-owner small{display:block;font-size:7px;color:#c5cab9;letter-spacing:.075em}
-.wtm-stage .wtm-pin.wtm-ownership-mode .wtm-pin-icon{border:3px solid var(--wtm-owner-color,#8998a6)!important;box-shadow:0 0 0 3px #101923!important}
+.wtm-stage .wtm-pin.wtm-ownership-mode .wtm-pin-icon{border:3px solid var(--wtm-owner-color,#8998a6)!important;box-shadow:0 0 0 3px #151012!important}
 .wtm-stage .wtm-pin.wtm-ownership-mode .wtm-pin-name{border-top:2px solid var(--wtm-owner-color,#8998a6)!important}
 .wtm-stage .wtm-pin.wtm-condition-mode .wtm-pin-owner{opacity:.78}
 .wtm-stage .wtm-pin[data-owner-kind="foreign"].wtm-ownership-mode .wtm-pin-owner{border-style:dashed;box-shadow:0 0 0 1px #9b66777a}
 .wtm-stage .wtm-pin[data-owner-kind="unclaimed"].wtm-ownership-mode .wtm-pin-owner{color:#d1d5db}
-.wtm-ownership-legend{padding:12px 14px;background:#172a34;border-top:1px solid #485c65;display:grid;gap:8px}
+.wtm-ownership-legend{padding:12px 14px;background:#151012;border-top:1px solid #63343d;display:grid;gap:8px}
 .wtm-ownership-legend>strong{font-size:10px;color:#d3b885;letter-spacing:.12em}
 .wtm-ownership-legend>div{display:flex;flex-wrap:wrap;gap:8px}
-.wtm-ownership-legend>div>span{display:flex;align-items:center;gap:6px;border:1px solid #4c6069;background:#233542;padding:5px 8px;border-radius:4px;font-size:11px;color:#e3e6e2}
+.wtm-ownership-legend>div>span{display:flex;align-items:center;gap:6px;border:1px solid #63343d;background:#24161a;padding:5px 8px;border-radius:4px;font-size:11px;color:#e3e6e2}
 .wtm-ownership-legend>div>span i{width:12px;height:12px}
 .wtm-ownership-legend small{color:#afc0c8}
 .wtm-ownership-legend p{font-size:11px;line-height:1.5;color:#a8b9c0;margin:0}
 @media(max-width:690px){.wtm-ownership-toolbar small{margin-left:0;width:100%}}
 
 /* Paired boundary exits reuse the cartography's existing steel and brass palette. */
-.wtm-stage .wtm-crossing{position:absolute;z-index:8;display:flex;align-items:center;flex-direction:column;gap:2px;transform:translate(-50%,-50%);padding:4px 6px;min-width:30px;border:1px solid #ceb58a;border-radius:3px;background:#162933;color:#f6dba5;cursor:pointer;box-shadow:0 2px 8px #080f17b8}
+.wtm-stage .wtm-crossing{position:absolute;z-index:8;display:flex;align-items:center;flex-direction:column;gap:2px;transform:translate(-50%,-50%);padding:4px 6px;min-width:30px;border:1px solid #ceb58a;border-radius:3px;background:#151012;color:#f6dba5;cursor:pointer;box-shadow:0 2px 8px #080f17b8}
 .wtm-stage .wtm-crossing i{font-size:13px}
 .wtm-stage .wtm-crossing small{font-size:9px;max-width:105px;white-space:normal;line-height:1.2}
 .wtm-stage .wtm-crossing.wtm-crossing-closed{color:#b1b4b8;border-color:#66727b;opacity:.76}
@@ -388,14 +388,14 @@
 .wtm-crossing-editor .wtm-route-grid input,.wtm-crossing-editor .wtm-route-grid select{width:100%;min-width:0}
 .wtm-crossing-entry{display:flex;align-items:center;color:#f0d3a2;font-size:12px}
 .wtm-crossing-list{display:grid;gap:6px;margin-top:12px}
-.wtm-crossing-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:#192831;border:1px solid #63313a;padding:8px;font-size:12px}
+.wtm-crossing-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:#151012;border:1px solid #63313a;padding:8px;font-size:12px}
 .wtm-crossing-row strong{color:#f0e7e1}
 .wtm-crossing-row span{flex:1;color:#aebbc1}
 .wtm-crossing-row select{min-width:120px}
 .wtm-crossing-row button{padding:5px 9px}
 
 .wtm-crossing-target{margin:12px 0;display:grid;gap:7px;color:#cdd7d8;font-size:12px}
-.wtm-crossing-target-map{position:relative;display:block;width:min(100%,460px);height:210px;min-height:160px;border:1px solid #6c7d83;background-color:#172b36;background-size:cover;background-position:center;cursor:crosshair;overflow:hidden}
+.wtm-crossing-target-map{position:relative;display:block;width:min(100%,460px);height:210px;min-height:160px;border:1px solid #6c7d83;background-color:#151012;background-size:cover;background-position:center;cursor:crosshair;overflow:hidden}
 .wtm-crossing-target-map:focus-visible{outline:2px solid #f5d7a3;outline-offset:2px}
 .wtm-crossing-target-safe{position:absolute;inset:5%;border:1px dashed #d9b88777;pointer-events:none}
-.wtm-crossing-target-point{position:absolute;transform:translate(-50%,-95%);font-size:18px;color:#e6c18a;pointer-events:none;text-shadow:0 1px 5px #101923}
+.wtm-crossing-target-point{position:absolute;transform:translate(-50%,-95%);font-size:18px;color:#e6c18a;pointer-events:none;text-shadow:0 1px 5px #151012}
