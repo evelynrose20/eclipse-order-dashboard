@@ -324,3 +324,63 @@
 .eo-local:not(.app-shell) .eo-bad-end-note{
  background:#211319;border-color:#754750;
 }
+
+
+/* Additional native screens: council, household projects, treasury and lineage. */
+.eo-local.app-shell :is(
+ .eo-treasury-hero,.eo-construction-hero,.pol-masthead,.lineage-command-head,
+ .order-city-hero,.eo-fronts-head,.fc-play-banner,.family-needs-heading
+ ){
+ background:radial-gradient(ellipse at 86% 8%,#6b2b3851,transparent 53%),linear-gradient(135deg,#24141c,#100b10 78%)!important;
+ border-color:#80515a!important;
+ box-shadow:inset 0 0 0 4px #110c10,inset 0 0 0 5px #a07a5c44;
+}
+.eo-local.app-shell :is(
+ .eo-treasury-hero h2,.eo-construction-hero h2,.pol-masthead h3,
+ .lineage-command-head h2,.order-city-hero h2,.family-needs-heading h4
+ ){
+ font-family:var(--imperial-heading)!important;
+ font-weight:600!important;
+ text-transform:none!important;letter-spacing:.005em!important;
+ color:#f2e1d7!important;
+}
+.eo-local.app-shell :is(
+ .eo-treasury-hero>div>span,.eo-construction-hero>div>span,.pol-kicker,
+ .lineage-command-head>div>span,.order-city-hero>div>span
+ ){
+ color:#c6a16a!important;
+ font-family:var(--imperial-display)!important;
+ font-size:10px!important;font-weight:500!important;letter-spacing:.08em!important;
+}
+.eo-local.app-shell :is(
+ .pol-rail,.pol-panel,.pol-stats>div,.lineage-record,.lineage-info-grid>div,
+ .order-city-ledger>div,.order-city-main,.order-city-intake,
+ .eo-treasury-card,.eo-construction-main,.family-need,
+ .lineage-view-cards>article,.eo-construction-work
+ ){
+ background-color:#191017!important;border-color:#764952!important;
+}
+.eo-local.app-shell :is(
+ .pol-rail-title,.pol-panel>header,.lineage-card-head,.order-city-card-head,
+ .eo-construction-main-head,.eo-treasury-card>header
+ ){
+ background-color:#26171e!important;
+ border-color:#83505b!important;
+}
+.eo-local.app-shell :is(.pol-rail button.active,.lineage-tabs button.selected,.lineage-tabs button[aria-current='page']){
+ background:#451c2b!important;color:#f3dabb!important;border-color:#c6a16a!important;
+}
+.eo-local.app-shell :is(.pol-rail-title,.lineage-card-head h4,.order-city-card-head h3,.eo-construction-main-head h3){
+ font-family:var(--imperial-heading)!important;
+}
+.eo-local.app-shell :is(.se-window,.eo-fronts-modal,.fc-catalog-dialog,.gov-removal-dialog){
+ background:#120c10!important;border:1px solid #83515a!important;
+}
+.eo-local.app-shell :is(.se-header,.eo-fronts-modal>header,.fc-catalog-dialog>header,.gov-removal-dialog>header){
+ background:linear-gradient(120deg,#491d2d,#1a0e15)!important;border-color:#906767!important;
+}
+.eo-local.app-shell :is(.se-window h2,.eo-fronts-modal h3,.fc-catalog-dialog h3,.gov-removal-dialog h3){
+ font-family:var(--imperial-heading)!important;
+ font-weight:600!important;letter-spacing:0!important;text-transform:none!important;
+}
+/* No invented tactical map textures or automatic map legend recoloring. */
