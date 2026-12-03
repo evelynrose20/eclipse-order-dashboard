@@ -39,9 +39,9 @@ test('P4 freight migration is additive and local setup runs it',()=>{
  assert.match(setup,/087_world_logistics_freight\.sql/);
  assert.doesNotMatch(sql,/DROP TABLE|DELETE FROM world_industry_stock/i);
 });
-test('freight command UI follows shared imperial industrial styling',()=>{
+test('freight command UI follows shared Hydra industrial styling',()=>{
  const css=readFileSync(new URL('../../src/freight-logistics.css',import.meta.url),'utf8');
- assert.match(css,/#182733/);
+ assert.match(css,/#191014/);
  assert.match(css,/#405462/);
  assert.doesNotMatch(css,/#69527e|#9984ae|#26202d|#211d28/i);
 });
