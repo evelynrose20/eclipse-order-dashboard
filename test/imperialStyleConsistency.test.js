@@ -20,10 +20,10 @@ test('all legacy component stylesheets have been brought into the industrial pal
   assert.ok(!/border-radius:\s*(?:8|9|10|11|12|13|14|15|16|17|18|20|24|28|30)px/.test(css),name+' has old rounded panel styles');
  }
 });
-test('important game and management modules share cold steel and crimson colors',()=>{
+test('important game and management modules share Hydra dark surfaces and crimson colors',()=>{
  for(const name of ['commerce','workshop','fronts','construction','event-board','factions','governance-preview','senate','inline-sheet','character-dossier','dashboard','public-site']){
   const css=sources.find(s=>s.name===name).css;
-  assert.match(css,/#(?:202a33|29343e|384651|131b23)/i,name+' missing iron surfaces');
+  assert.match(css,/#(?:211316|25171b|1b1215|0c0b0c|100d0e|201316|231418|141012|211519)/i,name+' missing Hydra dark surfaces');
   assert.match(css,/#(?:bd545c|923943|df8584)/i,name+' missing crimson accents');
  }
 });

@@ -192,7 +192,7 @@
 .order-public .public-branch-symbol{color:#e07073}
 .order-public .public-play{background:#181d23}
 .order-public .public-play-stage{background:#202730;border:2px solid #647079}
-.order-public .public-play-tabs{background:#101720;border-right:2px solid #53616b}
+.order-public .public-play-tabs{background:#101720;border-right:2px solid #63313a}
 .order-public .public-play-tabs button{border-radius:0;font:800 18px var(--imperial-heading);letter-spacing:.09em;text-transform:uppercase}
 .order-public .public-play-tabs button.active{background:#6a2d38;border:1px solid #b96165;color:#fff}
 .order-public .public-play-content{background:radial-gradient(circle at 85% 45%,#65323c77,transparent 49%),#202830}

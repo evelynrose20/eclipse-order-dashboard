@@ -36,7 +36,7 @@
 .se-window input:focus,.se-window select:focus,.se-window textarea:focus{outline:2px solid #c5a778;outline-offset:1px}
 .se-window input:disabled{opacity:.58;cursor:not-allowed;background:#24303a}
 .se-window textarea{line-height:1.55;resize:vertical}
-.se-help{display:flex;align-items:start;gap:10px;background:#273846;border-left:3px solid #b29b73;padding:12px 14px;font-size:11px;color:#d9d3c2;line-height:1.55}
+.se-help{display:flex;align-items:start;gap:10px;background:#26171c;border-left:3px solid #b29b73;padding:12px 14px;font-size:11px;color:#d9d3c2;line-height:1.55}
 .se-help>i{color:#d8b57a;margin-top:2px}.se-help-alert{border-color:#d5897c;background:#482f35;color:#f3cfc8}
 .se-faction-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .se-faction-card{display:flex;align-items:start;gap:11px;border:1px solid #4c626d;background:#21343f;padding:14px;min-width:0}

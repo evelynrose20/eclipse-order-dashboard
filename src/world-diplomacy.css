@@ -40,7 +40,7 @@
 .wdi-stats>div{min-width:85px;padding:9px 13px;border-color:#53636a;background:#1a2b36}
 .wdi-stats strong{font-size:21px}
 .wdi-command-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:12px;align-items:start;min-height:470px}
-.wdi-command-nav{background:linear-gradient(155deg,#172935,#101c27);border:1px solid #53616b;box-shadow:inset 3px 0 0 #b29a72;min-height:460px;padding:14px 9px;display:grid;align-content:start;gap:5px}
+.wdi-command-nav{background:linear-gradient(155deg,#172935,#101c27);border:1px solid #63313a;box-shadow:inset 3px 0 0 #b29a72;min-height:460px;padding:14px 9px;display:grid;align-content:start;gap:5px}
 .wdi-command-nav-title{padding:5px 12px 12px;font-size:10px;font-weight:900;letter-spacing:.18em;color:#d1b584;border-bottom:1px solid #52616c;margin-bottom:6px}
 .wdi-root .wdi-command-nav button{display:grid;grid-template-columns:19px minmax(0,1fr) auto;align-items:center;gap:9px;text-align:left;font-size:12px;font-weight:750;color:#bfced4;background:transparent;border:1px solid transparent;border-radius:3px;padding:12px 10px;transition:background .15s,border-color .15s}
 .wdi-command-nav button i{color:#a9ac9c}
