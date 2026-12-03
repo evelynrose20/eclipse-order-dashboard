@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {householdCanRead,householdDecisionAllowed} from '../src/household-affairs.js';
+import {householdCanRead,householdDecisionAllowed,canAssignSovereign} from '../src/household-affairs.js';
 const member={id:'member',account_role:'member'},other={id:'other',account_role:'member'},leader={id:'leader',account_role:'domina'};
 const petition={kind:'petition',state:'submitted',category:'funding',author_id:'member'};
 test('petitions are private to their applicant, authorized leadership and eligible court',()=>{
@@ -21,4 +21,9 @@ test('approved household records and archived charter revisions remain readable'
  assert.equal(householdCanRead(other,{kind:'branch',state:'approved'}),true);
  assert.equal(householdCanRead(other,{kind:'charter',state:'archived'}),true);
  assert.equal(householdCanRead(other,{kind:'appointment',state:'archived'}),false);
+});
+
+test('only existing leadership may assign sovereign seats',()=>{
+ assert.equal(canAssignSovereign({account_role:'domina'}),true);
+ for(const role of ['member','handler','high_command'])assert.equal(canAssignSovereign({account_role:role}),false);
 });
