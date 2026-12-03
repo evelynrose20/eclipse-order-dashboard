@@ -15,8 +15,8 @@ test('recruitment fit appears before membership with a working anchor',()=>{
 });
 
 test('recruitment fit welcomes mortals and vampire outsiders but rejects heroic main-character play',()=>{
- assert.match(publicSite,/vampires, loyal retainers, outsiders/);
- assert.match(publicSite,/household retainer, envoy, protector, researcher/);
+ assert.match(publicSite,/stories about vampires, retainers, outsiders/);
+ assert.match(publicSite,/Your character has ambitions, loyalties, and something to lose/);
  assert.match(publicSite,/heroic Free Company/);
  assert.match(publicSite,/Warrior of Light/);
  assert.match(publicSite,/player/i);
@@ -30,7 +30,7 @@ test('recruitment fit is rendered as HTML and responsive CSS rather than a stati
 });
 
 test('section numbering remains sequential',()=>{
- for(const [number,label] of [['09',"WHO WE'RE LOOKING FOR"],['10','THE DOOR IS OPEN'],['11','QUESTIONS BEFORE THE OATH']]){
+ for(const [number,label] of [['09',"AN INVITATION TO THE HOUSE"],['10','THE DOOR IS OPEN'],['11','QUESTIONS BEFORE THE OATH']]){
   assert.ok(number==='10'?publicSite.includes('<SectionTag number="10">{recruitment='):publicSite.includes('<SectionTag number="'+number+'">'+label+'</SectionTag>'));
  }
 });
