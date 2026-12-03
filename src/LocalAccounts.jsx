@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import './local-accounts.css';
 import './imperial-theme.css';
+import './hydra-dashboard-gothic.css';
 import OrderEmblem from './OrderEmblem.jsx';
 import LocalWorkspace from './LocalWorkspace.jsx';
 import DiscordAccessPage from './DiscordAccessPage.jsx';
