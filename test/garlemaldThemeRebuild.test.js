@@ -9,9 +9,9 @@ test('hero has custom industrial fortress instead of the old circle illustration
  assert.doesNotMatch(site,/public-hero-ring|public-hero-disk|public-hero-stars/);
  assert.match(site,/MANY <em>HEADS\.<\/em>/);
 });
-test('crest is a custom geometric symbol and the page uses an Hydra gothic lettering system',()=>{
+test('crest uses the supplied Hydra family image and the page uses gothic lettering',()=>{
  const emblem=get('src/OrderEmblem.jsx');
- assert.ok(emblem.includes('<svg className={className} viewBox="0 0 64 72"'));
+ assert.match(emblem,/H_alternate_3\\.webp/);
  assert.ok(site.includes('<OrderEmblem className="public-mark-emblem"/>'));
  assert.match(theme,/Cormorant\+Garamond/);
  assert.match(theme,/IBM\+Plex\+Sans/);
