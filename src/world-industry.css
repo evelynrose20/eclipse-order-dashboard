@@ -1,11 +1,11 @@
 .wa-industry{display:grid;gap:14px;min-width:0;color:#e7e4df}
 .wa-industry button{cursor:pointer}
-.wa-industry-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px;background:#182733;border:1px solid #435565;border-radius:6px}
+.wa-industry-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px;background:#191014;border:1px solid #435565;border-radius:6px}
 .wa-industry-heading h2{font-size:23px;color:#f0d7b6;margin:4px 0 7px}
 .wa-industry-heading p{font-size:12px;color:#acbdc9;margin:0;line-height:1.6}
 .wa-industry-heading>button,.wa-industry-blockhead button,.wa-industry-directory-heading button{background:#324553;border:1px solid #927d64;color:#f1ddc1;border-radius:5px;padding:9px 13px}
 .wa-industry-summary,.wa-industry-statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.wa-industry-summary>div,.wa-industry-statgrid>div{border:1px solid #405462;background:#1b2a36;border-radius:5px;padding:13px;display:grid;gap:7px}
+.wa-industry-summary>div,.wa-industry-statgrid>div{border:1px solid #405462;background:#201217;border-radius:5px;padding:13px;display:grid;gap:7px}
 .wa-industry-summary small,.wa-industry-statgrid small{color:#a1b3c1;font-size:11px}
 .wa-industry-summary strong,.wa-industry-statgrid strong{color:#f1dabc;font-size:20px}
 .wa-industry-tabs{display:flex;gap:6px;flex-wrap:wrap;background:#182734;padding:9px;border:1px solid #405260;border-radius:6px}
@@ -13,7 +13,7 @@
 .wa-industry-tabs button.active{background:#47493e;border-color:#d2b17f;color:#f3dfc4}
 .wa-industry-tabs button:hover{border-color:#a99b83}
 .wa-industry-layout{display:grid;grid-template-columns:minmax(225px,28%) minmax(0,1fr);gap:13px;min-width:0;align-items:start}
-.wa-industry-directory,.wa-industry-detail,.wa-industry-workspace{background:#182733;border:1px solid #415463;border-radius:6px;min-width:0}
+.wa-industry-directory,.wa-industry-detail,.wa-industry-workspace{background:#191014;border:1px solid #415463;border-radius:6px;min-width:0}
 .wa-industry-directory{max-height:780px;overflow:auto}
 .wa-industry-directory-heading{display:flex;gap:7px;padding:12px;border-bottom:1px solid #3c5061}
 .wa-industry-directory-heading input{min-width:0;flex:1;padding:9px 10px;background:#101f2a;border:1px solid #516979;border-radius:5px;color:#e3e7ec}
