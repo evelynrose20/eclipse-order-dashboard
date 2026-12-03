@@ -3,7 +3,7 @@
 Replaces the active Governance tab with a six-tab household workspace. Existing Council/Senate tables and endpoints are retained for compatibility; historical data is not deleted.
 
 - Inner Court: appointed eligible characters; one advisory ballot per account per petition.
-- Branches: founding branch labels (Veil and Thorn), plus persistent leadership-created branch records.
+- Branches: founding branch labels (RNA — Research & Alchemy, and The Thorn — Wardens & Protection), shared with the homepage via src/hydraBranches.js, plus persistent leadership-created branch records.
 - Petitions: member submission, private discussion, advisory ballots, recorded leadership decisions and withdrawal.
 - Appointments: character-backed configurable offices and court appointments; archiving ends the appointment without deleting it.
 - Decrees: persistent published records, archival.
