@@ -47,6 +47,12 @@ export async function bloodFeedingRoute(pool,req,path){
    await audit(c,a,v.id,'vampire_donor_feeding',{request_id:q.id});return ok({saved:true});
   }
   const r=await lock(c,id);if(!r||sheet(r).archived)return fail(404,'character_not_found');
+  if(b.action==='stock'){
+   if(!command(a)||!Number.isInteger(b.quantity)||b.quantity<1||b.quantity>100||typeof b.note!=='string'||!b.note.trim()||b.note.length>200)return fail(400,'stock_receipt_requires_authority_and_note');
+   const [[stock]]=await c.execute("SELECT quantity FROM fc_material_stock WHERE material_id='blood-bag' FOR UPDATE");const next=Number(stock?.quantity||0)+b.quantity;if(!stock||next>100000000)return fail(409,'stock_limit');
+   await c.execute("UPDATE fc_material_stock SET quantity=? WHERE material_id='blood-bag'",[next]);
+   await c.execute("INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,character_id,note) VALUES('blood-bag',?,?,'blood_receipt',?,NULL,?)",[b.quantity,next,a.id,b.note.trim()]);return ok({saved:true});
+  }
   if(b.action==='issue'){
    if(!command(a)||!Number.isInteger(b.quantity)||b.quantity<1||b.quantity>100)return fail(403,'invalid_issue');
    const [[stock]]=await c.execute("SELECT quantity FROM fc_material_stock WHERE material_id='blood-bag' FOR UPDATE");if(Number(stock?.quantity||0)<b.quantity)return fail(409,'blood_bag_stock_insufficient');
@@ -54,6 +60,7 @@ export async function bloodFeedingRoute(pool,req,path){
    const [[bag]]=await c.execute("SELECT quantity FROM character_reserved_materials WHERE character_id=? AND material_id='blood-bag' FOR UPDATE",[id]);
    const next=Number(bag.quantity)+b.quantity;if(next>100000000)return fail(409,'reserved_stock_limit');
    await c.execute("UPDATE fc_material_stock SET quantity=quantity-? WHERE material_id='blood-bag'",[b.quantity]);
+   await c.execute("INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,character_id,note) VALUES('blood-bag',?,?,'blood_issue',?,?,'Issued to character')",[-b.quantity,Number(stock.quantity)-b.quantity,a.id,id]);
    await c.execute("UPDATE character_reserved_materials SET quantity=? WHERE character_id=? AND material_id='blood-bag'",[next,id]);
    await c.execute("INSERT INTO character_reserved_material_ledger(character_id,material_id,action,quantity,balance_after) VALUES(?,'blood-bag','blood_issue',?,?)",[id,b.quantity,next]);
    await audit(c,a,id,'blood_bag_issue',{quantity:b.quantity});return ok({saved:true});
