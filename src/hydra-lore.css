@@ -1,0 +1,15 @@
+/* Hydra's public and private archive: parchment, candlelight and heraldic framing. */
+.lore-root{--imperial-heading:'Cormorant Garamond',Georgia,serif;--imperial-display:'Cinzel',Georgia,serif;background:radial-gradient(circle at 65% 10%,#431c293d,transparent 35%),#090709;color:#f1e3d9}
+.lore-root .lore-hero{position:relative;background:radial-gradient(ellipse at 78% 15%,#5e202d88,transparent 55%),linear-gradient(130deg,#201117,#0b090d)!important;border-bottom:1px solid #76505a!important}
+.lore-root .lore-hero:after{content:'✦';position:absolute;right:5%;top:20%;font:clamp(65px,12vw,180px) Georgia,serif;color:#bb8f6b24;pointer-events:none}
+.lore-root .lore-hero h1{font:500 clamp(42px,6vw,82px)/1 'Cormorant Garamond',Georgia,serif!important;letter-spacing:0!important;text-transform:none!important}
+.lore-root .lore-hero h1 em{color:#e4b8a5}
+.lore-root .lore-kicker,.lore-root .lore-index-head>span{font-family:'Cinzel',Georgia,serif;letter-spacing:.14em;color:#cda579}
+.lore-root .lore-index{background:#140c11!important;border:1px solid #774750!important}
+.lore-root .lore-index-entry{background:#180e13;border-color:#64404a!important;color:#e7d2cb}
+.lore-root .lore-index-entry:hover,.lore-root .lore-index-entry.active{background:#45202d!important;border-color:#c09a72!important}
+.lore-root .lore-sheet,.lore-root .lore-reading,.lore-root .lore-editor{background:linear-gradient(145deg,#1c1117,#0d0a0d)!important;border:1px solid #7c4d55!important;box-shadow:inset 0 0 0 6px #110c0e,inset 0 0 0 7px #9a755847}
+.lore-root .lore-reading h2,.lore-root .lore-editor h2{font:500 clamp(35px,4vw,62px) 'Cormorant Garamond',Georgia,serif!important;color:#f4e3d9}
+.lore-root .lore-text p,.lore-root .lore-reading p{color:#d9c4bc;line-height:1.8}
+.lore-root .lore-footer,.lore-root .lore-exit{background:#110b0f!important;border-color:#754450!important;color:#c9ae9d}
+.lore-root button:focus-visible,.lore-root a:focus-visible{outline:2px solid #c6a16a;outline-offset:3px}
