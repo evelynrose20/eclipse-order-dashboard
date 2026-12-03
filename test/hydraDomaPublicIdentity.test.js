@@ -23,7 +23,7 @@ test('two founding branches and expandable household do not mutate server roles'
  for(let i=1;i<=10;i++)assert.match(publicSite,new RegExp("'"+String(i).padStart(3,'0')+"'"));
  assert.match(publicSite,/best discovered in-character/);
  assert.doesNotMatch(publicSite,/The Taken|The Bound|The Attendant|The Devoted|The Aspirant|The Second Birth|THRALL_PATH/);
- assert.match(publicSite,/requires OOC agreement/);
+ assert.match(publicSite,/limits and outcome agreed on beforehand/);
 });
 
 test('gothic home overrides industrial feature cards and estate silhouette',()=>{
