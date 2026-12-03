@@ -10,10 +10,10 @@ const admin=read('src/LocalWorkspace.jsx');
 const servitude=read('src/servitudeRanks.js');
 
 test('public command presentation uses two founding branches and clearance tiers',()=>{
- for(const title of ['The Veil','The Thorn','The Two Sovereigns','Keeper of Secrets','Thornkeeper'])assert.ok(site.includes(title),title);
+ for(const title of ['RNA','The Thorn','The Two Sovereigns','Master Researcher','Thornkeeper'])assert.ok(site.includes(title),title);
  for(const cls of ['hydra-clearance-grid','hydra-branches','hydra-clearance-card'])assert.ok(site.includes(cls),cls);
  assert.match(site,/PLAYER-FOUNDED/);
- assert.match(site,/THRALL_PATH/);
+ assert.match(site,/The path of the Thrall/);
  assert.match(admin,/golden_claws:'Officium Aerarii'/); // Back-end legacy identifiers remain for compatibility.
  assert.match(admin,/household:'R&D'/);
 });
@@ -23,7 +23,7 @@ test('imperial ranks preserve stable IDs and five specimen grades are a separate
  assert.match(ranks,/WHERE track IN \('leadership','snakes','fangs','golden_claws','household','membership'\)/);
  assert.doesNotMatch(ranks,/UPDATE account_order_ranks|UPDATE character_order_ranks|WHERE track='servitude'/);
  assert.match(setup,/136_garlean_ranks_and_senate_name\.sql/);
- assert.match(site,/THRALL_PATH\.map/);
+ assert.match(site,/The path of the Thrall/);
  assert.match(read('server/sql/134_imperial_command_hierarchy.sql'),/WHEN 'domina' THEN 'Imperatrix'/);
  assert.match(ranks,/Primus Frumentarius/);
  assert.match(ranks,/Legatus Legionis/);
