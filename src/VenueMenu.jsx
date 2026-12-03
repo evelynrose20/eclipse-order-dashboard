@@ -61,7 +61,7 @@ function MenuPhoto({name}) {
 
 function VenueMark(){return <span className="venue-mark" aria-hidden="true"><OrderEmblem className="venue-order-emblem"/></span>}
 export default function VenueMenu(){
- useEffect(()=>{document.title='The Menu — The Midnight Eclipse';return()=>{document.title='Imperium Noctis — A Final Fantasy XIV Roleplay Free Company'}},[]);
+ useEffect(()=>{document.title='The Menu — The Midnight Eclipse';return()=>{document.title='Hydra — A Final Fantasy XIV Roleplay Free Company'}},[]);
  return <div className="midnight-venue venue-menu-page">
   <a className="venue-skip" href="#venue-menu-main">Skip to menu</a>
   <header className="venue-header"><a className="venue-brand" href="/venue/"><VenueMark/><span>THE MIDNIGHT <em>ECLIPSE</em><small>AN IMPERIUM NOCTIS VENUE</small></span></a>
