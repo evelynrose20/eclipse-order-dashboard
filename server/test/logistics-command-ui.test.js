@@ -35,7 +35,7 @@ test('selecting a settlement opens a targeted freight manifest without directly 
 });
 test('integrated screen matches Hydra black-red palette without oversized duplicated hero cards',()=>{
  assert.match(css,/#191014/);
- assert.match(css,/#405462/);
+ assert.match(css,/#563039/);
  assert.doesNotMatch(css,/#69527e|#9984ae|#26202d|#211d28/i);
  assert.match(command,/Supply priorities/);
 });
