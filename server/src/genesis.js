@@ -2,6 +2,7 @@ import {randomInt,randomUUID} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {GENESIS_CHAPTERS,GENESIS_ROLES,genesisOutcome} from '../../src/genesisCampaign.js';
 import {weeklyObjectives,weekUnlocked,GENESIS_MILESTONES,milestoneCount} from '../../src/genesisWeeks.js';
+import {researchDetails,researchAction,consumeResearch,caseCounts,finalVote} from './genesis-research.js';
 const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
 const json=v=>typeof v==='string'?JSON.parse(v):v;
 const uuid=v=>typeof v==='string'&&/^[0-9a-f-]{36}$/i.test(v);
@@ -21,7 +22,7 @@ export async function genesisRoute(pool,req,path){
  const [rows]=await pool.execute('SELECT f.*,d.name AS child_name,d.birth_date,pa.character_name AS parent_a_name,pb.character_name AS parent_b_name,pc.character_name AS carrier_name,pa.player_account_id AS account_a,pb.player_account_id AS account_b,pc.player_account_id AS account_c FROM hydra_genesis_family f JOIN order_dependents d ON d.id=f.dependent_id JOIN characters pa ON pa.id=f.parent_a JOIN characters pb ON pb.id=f.parent_b JOIN characters pc ON pc.id=f.carrier WHERE f.owner_id=? OR pa.player_account_id=? OR pb.player_account_id=? OR pc.player_account_id=? ORDER BY f.created_at',[a.id,a.id,a.id,a.id]);
  const [[descendantCount]]=await pool.execute("SELECT COUNT(*) AS n FROM hydra_genesis_family f JOIN order_dependents d ON d.id=f.dependent_id WHERE f.state='confirmed' AND d.birth_date IS NOT NULL");
  const family=rows.map(r=>{const ids=[...new Set([r.account_a,r.account_b,r.account_c,r.owner_id])];return {id:r.id,dependent_id:r.dependent_id,child_name:r.child_name,birth_date:r.birth_date,parent_a:r.parent_a,parent_b:r.parent_b,carrier:r.carrier,parent_a_name:r.parent_a_name,parent_b_name:r.parent_b_name,carrier_name:r.carrier_name,state:r.state,approved:ids.filter(id=>json(r.approvals).includes(id)).length,required:ids.length,myApproval:json(r.approvals).includes(a.id)}});
- return ok({campaign:{state:r.state,chapter:Number(r.chapter),elapsed:elapsed(r),started_at:r.started_at,completed_at:r.completed_at},command,staff,findings,own,choices,dependents,family,descendantCount:Number(descendantCount.n)});
+ return ok({campaign:{state:r.state,chapter:Number(r.chapter),elapsed:elapsed(r),started_at:r.started_at,completed_at:r.completed_at},command,staff,findings,own,choices,dependents,family,descendantCount:Number(descendantCount.n),research:await researchDetails(pool,a,staff)});
  }
  if(req.method!=='POST'||path!=='/genesis')return fail(404,'not_found');const b=await read(req);if(!b||b.confirm!==true)return fail(400,'confirmation_required');
  const c=await pool.getConnection();try{await c.beginTransaction();const result=await (async()=>{
@@ -45,6 +46,7 @@ export async function genesisRoute(pool,req,path){
  const votes=[...new Set([...json(f.approvals).filter(id=>owners.includes(id)),a.id])];await c.execute('UPDATE hydra_genesis_family SET approvals=?,state=? WHERE id=?',[JSON.stringify(votes),owners.every(id=>votes.includes(id))?'confirmed':'pending',f.id]);return ok({saved:true});
  }
  const seat=await sovereign(c,a.id);
+ if(b.action?.startsWith('trial_')||b.action?.startsWith('assignment_'))return researchAction(c,a,r,b,seat||['domina','high_command'].includes(a.account_role),elapsed(r));
  if(b.action==='start'&&seat&&r.state==='planned'){await c.execute("UPDATE hydra_genesis_campaign SET state='active',active_since=UTC_TIMESTAMP(),started_at=UTC_TIMESTAMP() WHERE id=1");return ok({saved:true})}
  if(b.action==='pause'&&seat&&r.state==='active'){await c.execute("UPDATE hydra_genesis_campaign SET state='paused',elapsed_seconds=?,active_since=NULL WHERE id=1",[elapsed(r)]);return ok({saved:true})}
  if(b.action==='resume'&&seat&&r.state==='paused'){await c.execute("UPDATE hydra_genesis_campaign SET state='active',active_since=UTC_TIMESTAMP() WHERE id=1");return ok({saved:true})}
@@ -56,10 +58,13 @@ export async function genesisRoute(pool,req,path){
  const [[prior]]=await c.execute('SELECT outcome, TIMESTAMPDIFF(HOUR,recorded_at,UTC_TIMESTAMP()) AS hours FROM hydra_genesis_findings WHERE chapter=? AND investigation=? ORDER BY id DESC LIMIT 1',[index,b.investigation]);
  if(prior&&prior.outcome!=='setback')return fail(409,'investigation_complete');
  if(prior&&Number(prior.hours)<168)return fail(409,'investigation_retry_in_seven_days');
+ if(index===2&&!await consumeResearch(c,a,'Genesis investigation '+b.investigation))return fail(409,'duskbloom_required');
  const roll=randomInt(1,21),outcome=genesisOutcome(roll,b.role);await c.execute('INSERT INTO hydra_genesis_findings(chapter,investigation,role,roll,outcome,actor_id) VALUES(?,?,?,?,?,?)',[index,b.investigation,b.role,roll,outcome,a.id]);return ok({roll,outcome});
  }
  if(b.action==='advance'&&seat){
  const [findings]=await c.execute('SELECT investigation,outcome FROM hydra_genesis_findings WHERE chapter=?',[index]);const [[descendants]]=await c.execute("SELECT COUNT(*) AS n FROM hydra_genesis_family f JOIN order_dependents d ON d.id=f.dependent_id WHERE f.state='confirmed' AND d.birth_date IS NOT NULL");if(!chapterReady(index,elapsed(r),findings,Number(descendants.n)))return fail(409,'chapter_requirements_unmet');
+ const counts=await caseCounts(c);if((index===4&&counts.trials<3)||(index===5&&counts.outcomes<3))return fail(409,'research_case_requirements_unmet');
+ if(index===GENESIS_CHAPTERS.length-1&&!await finalVote(c,a))return ok({saved:true,awaiting_second_sovereign:true});
  if(index===GENESIS_CHAPTERS.length-1)await c.execute("UPDATE hydra_genesis_campaign SET state='completed',elapsed_seconds=?,active_since=NULL,completed_at=UTC_TIMESTAMP() WHERE id=1",[elapsed(r)]);
  else await c.execute('UPDATE hydra_genesis_campaign SET chapter=chapter+1,elapsed_seconds=0,active_since=UTC_TIMESTAMP() WHERE id=1');return ok({saved:true});
  }
