@@ -283,7 +283,7 @@ export async function craftingRoute(pool,req,path){
  if(path==='/workshop/catalog/recipes'&&req.method==='POST'){
   if(!command)return fail(403,'command_required');
   const b=await read(req);
-  if(!validId(b?.id)||!label(b?.name,110)||typeof b?.description!=='string'||b.description.length>450||!validId(b?.output_material)||!validId(b?.category_id)||!amount(b?.output_quantity)||!Number.isInteger(b?.minimum_level)||b.minimum_level<1||b.minimum_level>100||
+  if(!validId(b?.id)||!label(b?.name,110)||typeof b?.description!=='string'||b.description.length>450||!validId(b?.output_material)||b.output_material==='blood-bag'||!validId(b?.category_id)||!amount(b?.output_quantity)||!Number.isInteger(b?.minimum_level)||b.minimum_level<1||b.minimum_level>100||
     !Array.isArray(b?.inputs)||b.inputs.length<1||b.inputs.length>12||
     b.inputs.some(i=>!validId(i.material_id)||!amount(i.quantity))||
     new Set(b.inputs.map(i=>i.material_id)).size!==b.inputs.length||
@@ -340,6 +340,7 @@ export async function craftingRoute(pool,req,path){
    if(!await checkCharacter(conn,user,body.character_id))return fail(403,'character_not_owned');
    const [recipes]=await conn.execute('SELECT output_material,output_quantity,minimum_level FROM fc_recipes WHERE id=?',[body.recipe_id]);
    if(!recipes.length)return fail(404,'recipe_not_found');
+   if(recipes[0].output_material==='blood-bag')return fail(403,'blood_production_required');
    const characterCraftLevel=await characterLevel(conn,user,body.character_id);
    if(characterCraftLevel===null||characterCraftLevel<Number(recipes[0].minimum_level))return fail(403,'crafting_level_too_low');
    const [inputs]=await conn.execute('SELECT material_id,quantity FROM fc_recipe_inputs WHERE recipe_id=? ORDER BY material_id',[body.recipe_id]);
