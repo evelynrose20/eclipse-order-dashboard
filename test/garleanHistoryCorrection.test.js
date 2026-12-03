@@ -18,7 +18,7 @@ test('public chronicle retires obsolete founding claims and keeps stable era key
  assert.match(chapters,/The Hidden House/);
  assert.match(chapters,/Two surviving vampires/);
  assert.doesNotMatch(chapters.replaceAll('origins-thirteenth','').replaceAll('yanxia-order',''),/Elira|Thirteenth|Yanxia/i);
- assert.match(chapters,/const CHAPTERS=\['garlemald'/);
+ assert.match(chapters,/const CHAPTERS=\['present'\]/);
  assert.match(archive,/\['garlemald','Origins & Garlean Ties'\]/);
 });
 test('migration corrects only original seed titles and preserves edited history',()=>{
