@@ -16,12 +16,13 @@ test('public identity is the secluded Doman household, never New Cassia or the I
 });
 
 test('two founding branches and expandable household do not mutate server roles',()=>{
- const names=publicSite.match(/\{name:'The (?:Veil|Thorn)'/g)||[];
+ const names=publicSite.match(/\{name:'(?:RNA|The Thorn)'/g)||[];
  assert.equal(names.length,2);
  assert.match(publicSite,/PLAYER-FOUNDED/);
  assert.match(publicSite,/const CLEARANCES=/);
  for(let i=1;i<=10;i++)assert.match(publicSite,new RegExp("'"+String(i).padStart(3,'0')+"'"));
- assert.match(publicSite,/The thrall ranks have not yet been named/);
+ assert.match(publicSite,/internal rites, and private household traditions are not published here/);
+ assert.doesNotMatch(publicSite,/The Taken|The Bound|The Attendant|The Devoted|The Aspirant|The Second Birth|THRALL_PATH/);
  assert.match(publicSite,/informed OOC agreement/);
 });
 
