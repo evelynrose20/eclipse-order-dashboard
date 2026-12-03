@@ -35,6 +35,17 @@ export async function genesisRoute(pool,req,path){
  const c=await pool.getConnection();try{await c.beginTransaction();const result=await (async()=>{
  const [[r]]=await c.execute('SELECT * FROM hydra_genesis_campaign WHERE id=1 FOR UPDATE');
  if(b.action==='family_request')return fail(403,'genesis_birth_required');
+ if(b.action==='register_trial_birth'){
+  if(!uuid(b.trial_id)||!uuid(b.parent_a)||!uuid(b.parent_b)||b.parent_a===b.parent_b||typeof b.name!=='string'||!b.name.trim()||b.name.trim().length>120)return fail(400,'invalid_birth_record');
+  const [[t]]=await c.execute("SELECT * FROM hydra_genesis_trials WHERE id=? AND participant_type='player' AND state='successful' AND account_id=? FOR UPDATE",[b.trial_id,a.id]);if(!t)return fail(403,'successful_own_trial_required');
+  const [[existing]]=await c.execute('SELECT family_id FROM hydra_genesis_birth_links WHERE trial_id=?',[t.id]);if(existing)return fail(409,'birth_already_registered');
+  const ids=[...new Set([b.parent_a,b.parent_b,t.participant_id])],people=await participants(c,ids,true);
+  if(people.length!==ids.length||people.find(p=>p.id===t.participant_id)?.player_account_id!==a.id||!people.some(p=>[b.parent_a,b.parent_b].includes(p.id)&&json(p.sheet_json).subclass_id==='vampire'))return fail(403,'eligible_family_required');
+  const [child]=await c.execute("INSERT INTO order_dependents(guardian_account_id,name,birth_date,stage,notes) VALUES(?,?,UTC_DATE(),'newborn','')",[a.id,b.name.trim()]);
+  const id=randomUUID();await c.execute("INSERT INTO hydra_genesis_family(id,dependent_id,parent_a,parent_b,carrier,owner_id,approvals) VALUES(?,?,?,?,?,?,?)",[id,child.insertId,b.parent_a,b.parent_b,t.participant_id,a.id,JSON.stringify([a.id])]);
+  await c.execute('INSERT INTO hydra_genesis_birth_links(trial_id,family_id) VALUES(?,?)',[t.id,id]);
+  return ok({saved:true});
+ }
  if(b.action==='founder_sample'){
   const founders=await founderSamples(c),founder=founders.find(f=>f.id===b.character_id&&f.player_account_id===a.id);
   if(!founder)return fail(403,'founder_owner_required');
