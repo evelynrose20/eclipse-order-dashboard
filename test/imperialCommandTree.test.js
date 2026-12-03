@@ -9,25 +9,21 @@ const setup=read('server/src/setup-local.js');
 const admin=read('src/LocalWorkspace.jsx');
 const servitude=read('src/servitudeRanks.js');
 
-test('imperial command tree has linked command and four operational branches',()=>{
- for(const title of ['Imperatrix','Consul','Senatus Imperialis','Garlean Shadows','The Legions','Officium Aerarii','R&D'])
-  assert.ok(site.includes(title),title);
- for(const cls of ['imperial-coc-chain','imperial-coc-fork','imperial-coc-branches','imperial-coc-ranks'])
-  assert.ok(site.includes(cls),cls);
- assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
- assert.match(css,/@media\(max-width:620px\)/);
- assert.match(site,/Peregrinus <em>→<\/em> Civis/);
- assert.match(admin,/golden_claws:'Officium Aerarii'/);
+test('public command presentation uses two founding branches and clearance tiers',()=>{
+ for(const title of ['The Veil','The Thorn','The Two Sovereigns','Keeper of Secrets','Thornkeeper'])assert.ok(site.includes(title),title);
+ for(const cls of ['hydra-clearance-grid','hydra-branches','hydra-clearance-card'])assert.ok(site.includes(cls),cls);
+ assert.match(site,/PLAYER-FOUNDED/);
+ assert.match(site,/THRALL_PATH/);
+ assert.match(admin,/golden_claws:'Officium Aerarii'/); // Back-end legacy identifiers remain for compatibility.
  assert.match(admin,/household:'R&D'/);
 });
-
 test('imperial ranks preserve stable IDs and five specimen grades are a separate classification',()=>{
  for(const code of ['grand_viper','inner_council','hatchling','high_serpent','high_fang','goldkeeper','high_claw','keepers_apprentice','high_steward','freshscales','voidscales'])
   assert.match(ranks,new RegExp("WHEN '"+code+"' THEN"));
  assert.match(ranks,/WHERE track IN \('leadership','snakes','fangs','golden_claws','household','membership'\)/);
  assert.doesNotMatch(ranks,/UPDATE account_order_ranks|UPDATE character_order_ranks|WHERE track='servitude'/);
  assert.match(setup,/136_garlean_ranks_and_senate_name\.sql/);
- assert.match(site,/SERVITUDE_RANKS\.map/);
+ assert.match(site,/THRALL_PATH\.map/);
  assert.match(read('server/sql/134_imperial_command_hierarchy.sql'),/WHEN 'domina' THEN 'Imperatrix'/);
  assert.match(ranks,/Primus Frumentarius/);
  assert.match(ranks,/Legatus Legionis/);
