@@ -101,7 +101,7 @@ export default function SenateChamber({request,preview=false,senate,onRefresh}){
     {NAV.map(([key,name],i)=><button type="button" key={key} className={section===key?'active':''} aria-current={section===key?'page':undefined} onClick={()=>setSection(key)}><span>{String(i+1).padStart(2,'0')}</span>{name}</button>)}
    </nav>
    <main className="pol-main">
-    <div className="pol-masthead"><div><span className="pol-kicker">NEW CASSIA · SENATE REGISTRY</span><h3>{section==='chamber'?'THE SENATE CHAMBER':section.toUpperCase()}</h3><p>Fifteen senatorial seats · Three Heads of the Imperium · Imperatrix confirmation</p></div><span className="pol-operational">{preview?'VISUAL PREVIEW':data.enabled?'CHAMBER CONVENED':'NOT CONVENED'}</span></div>
+    <div className="pol-masthead"><div><span className="pol-kicker">HYDRA · HOUSEHOLD COUNCIL REGISTRY</span><h3>{section==='chamber'?'THE SENATE CHAMBER':section.toUpperCase()}</h3><p>Fifteen senatorial seats · Three council heads · Imperatrix confirmation</p></div><span className="pol-operational">{preview?'VISUAL PREVIEW':data.enabled?'CHAMBER CONVENED':'NOT CONVENED'}</span></div>
     <div className="pol-stats">
      <div><span>GOVERNING BODY</span><strong>Hybrid Senate</strong><small>Under the Imperatrix</small></div>
      <div><span>CONFIRMING AUTHORITY</span><strong>Imperatrix</strong><small>One of three Heads</small></div>
