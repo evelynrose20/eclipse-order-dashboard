@@ -2,7 +2,7 @@ import React,{useEffect,useState,useRef} from 'react';
 import './treasury.css';
 
 const money=n=>Number(n||0).toLocaleString()+' gil';
-const categoryLabel=s=>({trade:'Trade revenue',daily_pay:'Household wages',mission:'Event rewards'}[s]||String(s||'').replaceAll('_',' '));
+const categoryLabel=s=>({trade:'Trade revenue',daily_pay:'Household wages',mission:'Event rewards',research:'Research grants'}[s]||String(s||'').replaceAll('_',' '));
 const noteLabel=s=>String(s||'').replace(/Order daily pay/g,'Household wages');
 const cycleLabel=s=>s?new Date(String(s).slice(0,10)+'T12:00:00Z').toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'Not run yet';
 
