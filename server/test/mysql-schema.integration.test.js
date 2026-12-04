@@ -855,11 +855,20 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   const appointedClaw=await accountRoute(admin,request('POST',{track:'golden_claws',code:'high_claw'}),'/admin/accounts/'+recruitId+'/order-rank');
   assert.equal(appointedClaw.status,200,JSON.stringify(appointedClaw.body));
   const ic=await frontsRoute(admin,recruitRequest('POST',{stage:'ic',approved:true}),'/fronts/'+frontId+'/approve');
-  assert.equal(ic.body.status,'pending','Golden Claws IC approval alone cannot open a front');
+  assert.equal(ic.status,403,'new enterprises require a Court establishment decision');
+  const [[establishment]]=await admin.execute("SELECT record_id FROM hydra_enterprise_petitions WHERE front_id=? AND action_type='establish'",[frontId]);
+  assert.ok(establishment);
+  await admin.execute("UPDATE hydra_household_records SET state='approved' WHERE id=?",[establishment.record_id]);
+  const established=await frontsRoute(admin,request('POST',{record_id:establishment.record_id}),'/fronts/'+frontId+'/development/execute');
+  assert.equal(established.status,200,JSON.stringify(established.body));
+  const [[pendingFront]]=await admin.execute('SELECT status FROM order_fronts WHERE id=?',[frontId]);
+  assert.equal(pendingFront.status,'pending','Court approval alone cannot open a front');
   const deniedWebsite=await frontsRoute(admin,recruitRequest('POST',{stage:'website',approved:true}),'/fronts/'+frontId+'/approve');
   assert.equal(deniedWebsite.status,403,'Golden Claws officers cannot self-grant portal approval');
   const web=await frontsRoute(admin,request('POST',{stage:'website',approved:true}),'/fronts/'+frontId+'/approve');
   assert.equal(web.body.status,'active','two approvals activate the licensed business');
+  // Preserve coverage of legacy unrestricted enterprise operations separately from the new Court gate.
+  await admin.execute('UPDATE hydra_enterprise_development SET restricted_charter=0 WHERE front_id=?',[frontId]);
   const notLicensed=await frontsRoute(admin,request('POST',{offer_type:'service',name:'Masked Consultation',description:'Private occult consultation',posted_price:15,restricted:true}),'/fronts/'+frontId+'/offerings');
   assert.equal(notLicensed.status,403,'restricted services require explicit additional approval');
   const serviceRequest=await frontsRoute(admin,request('POST',{request_type:'restricted_service',requested_value:'Masked Consultation',justification:'Private consultations at the licensed front.'}),'/fronts/'+frontId+'/changes');
