@@ -19,3 +19,13 @@ test('garden growth migration keeps existing crop state and runs again safely',a
  assert.match(sql,/UPDATE fc_garden_plots SET last_growth_at=UTC_TIMESTAMP\(\) WHERE last_growth_at IS NULL/);
  assert.doesNotMatch(sql,/TRUNCATE|DROP TABLE|DELETE FROM fc_garden_plots/i);
 });
+
+test('optional genetics schema failure leaves growth untouched and does not crash Workshop',async()=>{
+ const calls=[];
+ const result=await advanceGardenGrowth({execute:async(sql,args)=>{calls.push([sql,args]);throw Object.assign(new Error("Table 'eclipse_order.fc_garden_bed_genetics' doesn't exist"),{code:'ER_NO_SUCH_TABLE'})}});
+ assert.equal(result,false);
+ assert.equal(calls.length,1);
+});
+test('unrelated database failures are not hidden by garden schema isolation',async()=>{
+ await assert.rejects(advanceGardenGrowth({execute:async()=>{throw Object.assign(new Error('connection lost'),{code:'PROTOCOL_CONNECTION_LOST'})}}),/connection lost/);
+});
