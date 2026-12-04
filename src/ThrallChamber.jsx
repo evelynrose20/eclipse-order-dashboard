@@ -72,7 +72,6 @@ export default function ThrallChamber({request}){
     <div className="chamber-layout">
      <section className="chamber-card chamber-machine">
       <div className="chamber-heading"><div><span>01 / MAIN APPARATUS</span><h3>Magitek control station</h3></div><i className="fa-solid fa-gears"/></div>
-      <div className="chamber-power-readout" role="status"><i className="fa-solid fa-bolt"/> Power flow: <strong>{(data.power?.grade||'legacy').toUpperCase()}</strong> · {Number(data.power?.rate?.amount??0.1).toFixed(1)} fluid units / {Number(data.power?.rate?.interval_ms??30000)/1000}s{Number(data.power?.rate?.amount)===0?' · Extraction paused until power improves':''}</div>
       <div className="chamber-visual" aria-label="Schematic of the central magitek apparatus">
        <div className="chamber-lightstrip"/>
        <div className="chamber-apparatus-layout">
