@@ -48,14 +48,6 @@ CREATE TABLE IF NOT EXISTS fc_assembly_stages (
 -- Reconcile every legacy withdrawal, including trade, commissions and upgrades.
 DROP TRIGGER IF EXISTS hydra_shared_quality_withdraw;
 CREATE TRIGGER hydra_shared_quality_withdraw AFTER UPDATE ON fc_material_stock FOR EACH ROW
- UPDATE fc_material_quality_stock q JOIN
- (SELECT COALESCE(SUM(quantity),0) AS total FROM fc_material_quality_stock WHERE material_id=NEW.material_id) s
- SET q.quantity=LEAST(q.quantity,GREATEST(0,CAST(NEW.quantity AS SIGNED)-GREATEST(0,CAST(s.total AS SIGNED)-CAST(q.quantity AS SIGNED))))
- WHERE q.material_id=NEW.material_id AND NEW.quantity<OLD.quantity AND s.total>NEW.quantity;
--- The trigger above conservatively trims tagged stock; replace with precise lowest-tier-first
--- accounting in a single ordered set update using cumulative higher-tier quantities.
-DROP TRIGGER IF EXISTS hydra_shared_quality_withdraw;
-CREATE TRIGGER hydra_shared_quality_withdraw AFTER UPDATE ON fc_material_stock FOR EACH ROW
  UPDATE fc_material_quality_stock q
  JOIN (SELECT material_id,
  SUM(CASE WHEN quality='masterwork' THEN quantity ELSE 0 END) AS masterwork,
@@ -63,7 +55,7 @@ CREATE TRIGGER hydra_shared_quality_withdraw AFTER UPDATE ON fc_material_stock F
  SUM(CASE WHEN quality='superior' THEN quantity ELSE 0 END) AS superior
  FROM fc_material_quality_stock GROUP BY material_id) s ON s.material_id=q.material_id
  SET q.quantity=LEAST(q.quantity,GREATEST(0,CAST(NEW.quantity AS SIGNED)-
- CASE q.quality WHEN 'masterwork' THEN 0 WHEN 'exceptional' THEN s.masterwork WHEN 'superior' THEN s.masterwork+s.exceptional ELSE s.masterwork+s.exceptional+s.superior END))
+ CASE q.quality WHEN 'masterwork' THEN 0 WHEN 'exceptional' THEN CAST(s.masterwork AS SIGNED) WHEN 'superior' THEN CAST(s.masterwork+s.exceptional AS SIGNED) ELSE CAST(s.masterwork+s.exceptional+s.superior AS SIGNED) END))
  WHERE q.material_id=NEW.material_id AND NEW.quantity<OLD.quantity;
 DROP TRIGGER IF EXISTS hydra_reserved_quality_withdraw;
 CREATE TRIGGER hydra_reserved_quality_withdraw AFTER UPDATE ON character_reserved_materials FOR EACH ROW
@@ -74,6 +66,6 @@ CREATE TRIGGER hydra_reserved_quality_withdraw AFTER UPDATE ON character_reserve
  SUM(CASE WHEN quality='superior' THEN quantity ELSE 0 END) AS superior
  FROM character_reserved_quality_stock GROUP BY character_id,material_id) s ON s.character_id=q.character_id AND s.material_id=q.material_id
  SET q.quantity=LEAST(q.quantity,GREATEST(0,CAST(NEW.quantity AS SIGNED)-
- CASE q.quality WHEN 'masterwork' THEN 0 WHEN 'exceptional' THEN s.masterwork WHEN 'superior' THEN s.masterwork+s.exceptional ELSE s.masterwork+s.exceptional+s.superior END))
+ CASE q.quality WHEN 'masterwork' THEN 0 WHEN 'exceptional' THEN CAST(s.masterwork AS SIGNED) WHEN 'superior' THEN CAST(s.masterwork+s.exceptional AS SIGNED) ELSE CAST(s.masterwork+s.exceptional+s.superior AS SIGNED) END))
  WHERE q.character_id=NEW.character_id AND q.material_id=NEW.material_id AND NEW.quantity<OLD.quantity;
 INSERT IGNORE INTO schema_migrations(version) VALUES('166_hydra_workshop_production');
