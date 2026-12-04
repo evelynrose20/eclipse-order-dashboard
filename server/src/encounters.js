@@ -1,3 +1,4 @@
+import {mapLibrary} from './battle-map-library.js';
 import {validateTacticalState,tacticalView} from './tactical-state.js';
 import {randomUUID,randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
@@ -61,7 +62,7 @@ export async function encounterRoute(pool,req,path){
    [id,name,text(b.notes,5000),JSON.stringify(b.themes.filter(x=>typeof x==='string').slice(0,30)),u.id,text(b.notes,2400)]);
   return ok(id,201);
  }
- const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore))?$/.exec(path);
+ const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|maps|plan|state|check|pause|initiative|archive|restore))?$/.exec(path);
  if(route){
   const [,id,action]=route,e=await getEvent(pool,id);
   if(!e||!await hasAccess(pool,u,e))return err(404,'encounter_not_found');
@@ -82,6 +83,7 @@ export async function encounterRoute(pool,req,path){
    return ok({status:'saved'});
   }
   if(!director)return err(403,'director_required');
+  if(action==='maps')return mapLibrary(pool,e,u,req.method,req.method==='POST'?await read(req):null);
   if(!action&&req.method==='DELETE'){
    if(!e.archived_at)return err(409,'archive_before_delete');
    const [result]=await pool.execute('DELETE FROM order_encounters WHERE id=? AND archived_at IS NOT NULL',[id]);
