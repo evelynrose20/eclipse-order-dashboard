@@ -38,6 +38,16 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
    const sql=await readFile(new URL('../sql/'+filename,import.meta.url),'utf8');
    try{await admin.query(sql)}catch(error){throw new Error('Migration '+filename+': '+error.message,{cause:error})}
   }
+  // Exercise all existing categories plus research and ensure repeat setup cannot drop any.
+  const [[treasurySchema]]=await admin.query("SELECT COLUMN_TYPE AS definition FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='order_treasury_ledger' AND COLUMN_NAME='category'");
+  assert.equal(treasurySchema.definition,"enum('trade','daily_pay','mission','front_share','research')");
+  await admin.execute("INSERT INTO order_treasury_ledger(direction,category,amount,balance_after,source_id,note) VALUES('expense','research',1,0,'ci-research-migration','Migration regression')");
+  await admin.query(await readFile(new URL('../sql/028_order_fronts.sql',import.meta.url),'utf8'));
+  await admin.query(await readFile(new URL('../sql/153_hydra_rna_collaboration.sql',import.meta.url),'utf8'));
+  const [[preservedGrant]]=await admin.execute("SELECT category,amount FROM order_treasury_ledger WHERE source_id='ci-research-migration'");
+  assert.equal(preservedGrant.category,'research');
+  assert.equal(Number(preservedGrant.amount),1);
+  await admin.execute("DELETE FROM order_treasury_ledger WHERE source_id='ci-research-migration'");
   const [faqSeed]=await admin.query('SELECT id,question FROM order_public_faq ORDER BY sort_order,id');
   assert.equal(faqSeed.length,7,'initial public FAQ is imported');
   const [[garleanChapter]]=await admin.query("SELECT summary FROM order_lore_entries WHERE id='yanxia-order'");
