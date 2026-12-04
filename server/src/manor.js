@@ -10,12 +10,12 @@ async function stock(db,id,delta,actor,note){
  await db.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,note) VALUES(?,?,?,?,?,?)',[id,delta,after,delta>0?'harvest':'project',actor,note]);return true;
 }
 export async function manorRoute(pool,req,path){
- const a=await resolveSession(pool,req);if(!a)return fail(401,'not_authenticated');
+ if(!pool)return fail(503,'database_unavailable');const a=await resolveSession(pool,req);if(!a)return fail(401,'not_authenticated');
  const manage=['domina','high_command'].includes(a.account_role);
  if(req.method==='GET'&&path==='/manor'){
   const [[manor]]=await pool.query('SELECT * FROM hydra_manor WHERE id=1');
   const [food]=await pool.query('SELECT f.*,m.name,m.category,COALESCE(s.quantity,0) AS quantity FROM hydra_manor_food f JOIN fc_materials m ON m.id=f.material_id LEFT JOIN fc_material_stock s ON s.material_id=f.material_id ORDER BY f.kind,m.name');
-  const [farms]=await pool.query('SELECT f.*,m.name AS crop_name FROM hydra_manor_farms f JOIN fc_materials m ON m.id=f.crop_id ORDER BY f.id');
+  const [farms]=await pool.query('SELECT f.*,m.name AS crop_name, f.ready_at<=UTC_TIMESTAMP() AS ready FROM hydra_manor_farms f JOIN fc_materials m ON m.id=f.crop_id ORDER BY f.id');
   const [menu]=await pool.query('SELECT p.*,m.name AS meal_name FROM hydra_manor_menu p JOIN fc_materials m ON m.id=p.material_id ORDER BY p.meal_day DESC,p.id DESC LIMIT 90');
   const [[population]]=await pool.query('SELECT COUNT(*) AS housed,COALESCE(SUM(fed_day=UTC_DATE()),0) AS fed,COALESCE(SUM(pupil),0) AS pupils FROM hydra_manor_residents WHERE housed=1');
   return ok({manage,manor,population,food,farms,menu,expansion_cost:manorExpansionCost(manor.housing_capacity)});
