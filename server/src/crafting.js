@@ -1,3 +1,4 @@
+import {professionState,craftProfession,awardProfession} from './professions.js';
 import {geneticsAction,getGardenGenetics,harvestYield,gardenStage} from './garden-genetics.js';
 import {workshopEligible,workshopCharacterAllowed} from './workshop-eligibility.js';
 import {randomInt,randomUUID} from 'node:crypto';
@@ -66,6 +67,38 @@ export async function craftingRoute(pool,req,path){
  const user=await resolveSession(pool,req);
  if(!user)return fail(401,'not_authenticated');
  const command=isCommand(user);
+ if(path==='/workshop/professions'&&req.method==='GET')return ok(await professionState(pool,user.id));
+ if(path==='/workshop/professions/learn'&&req.method==='POST'){
+  const b=await read(req);
+  if(!validUuid(b?.character_id)||!validId(b?.profession_id))return fail(400,'invalid_profession');
+  return withTransaction(pool,async conn=>{
+   if(!await checkCharacter(conn,user,b.character_id,{wilderness:true})||await characterLevel(conn,user,b.character_id)===null)return fail(403,'workshop_rank_required');
+   const [[profession]]=await conn.execute('SELECT id FROM fc_professions WHERE id=?',[b.profession_id]);
+   if(!profession)return fail(404,'profession_not_found');
+   await conn.execute('INSERT IGNORE INTO character_professions(character_id,profession_id,xp) VALUES(?,?,0)',[b.character_id,b.profession_id]);
+   return ok({status:'learned'});
+  });
+ }
+ if(path==='/workshop/professions/catalog'&&req.method==='POST'){
+  if(!command)return fail(403,'command_required');
+  const b=await read(req);
+  if(!validId(b?.id)||!label(b?.name,100)||typeof b.description!=='string'||b.description.length>450)return fail(400,'invalid_profession');
+  try{await pool.execute('INSERT INTO fc_professions(id,name,description) VALUES(?,?,?)',[b.id,b.name.trim(),b.description.trim()])}catch(e){if(e.code==='ER_DUP_ENTRY')return fail(409,'profession_exists');throw e}
+  return ok({status:'registered'});
+ }
+ if(path==='/workshop/professions/requirement'&&req.method==='POST'){
+  if(!command)return fail(403,'command_required');
+  const b=await read(req);
+  if(!['recipe','equipment'].includes(b?.kind)||!validId(b.blueprint_id)||!validId(b.profession_id)||!Number.isInteger(b.required_level)||b.required_level<1||b.required_level>20||!Number.isInteger(b.xp_reward)||b.xp_reward<1||b.xp_reward>100)return fail(400,'invalid_profession_requirement');
+  return withTransaction(pool,async conn=>{
+   const table=b.kind==='recipe'?'fc_recipes':'fc_equipment_templates';
+   const [[blueprint]]=await conn.execute('SELECT id FROM '+table+' WHERE id=?',[b.blueprint_id]);
+   const [[profession]]=await conn.execute('SELECT id FROM fc_professions WHERE id=?',[b.profession_id]);
+   if(!blueprint||!profession)return fail(404,'blueprint_or_profession_not_found');
+   await conn.execute('INSERT INTO fc_profession_blueprints(kind,blueprint_id,profession_id,required_level,xp_reward) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE profession_id=VALUES(profession_id),required_level=VALUES(required_level),xp_reward=VALUES(xp_reward)',[b.kind,b.blueprint_id,b.profession_id,b.required_level,b.xp_reward]);
+   return ok({status:'saved'});
+  });
+ }
  if(path==='/workshop/garden/genetics'&&req.method==='GET')return ok(await getGardenGenetics(pool));
  if(path.startsWith('/workshop/garden/genetics/')&&req.method==='POST'){const b=await read(req);return withTransaction(pool,conn=>geneticsAction(conn,user,path,b,{stockChange,advanceGardenGrowth}))}
  if(path==='/workshop/zones'&&req.method==='GET'){
@@ -361,7 +394,9 @@ export async function craftingRoute(pool,req,path){
    if(!recipes.length)return fail(404,'recipe_not_found');
    if(recipes[0].output_material==='blood-bag')return fail(403,'blood_production_required');
    const characterCraftLevel=await characterLevel(conn,user,body.character_id);
-   if(characterCraftLevel===null||characterCraftLevel<Number(recipes[0].minimum_level))return fail(403,'crafting_level_too_low');
+   if(characterCraftLevel===null)return fail(403,'character_owner_required');
+   const profession=await craftProfession(conn,'recipe',body.recipe_id,body.character_id,characterCraftLevel,recipes[0].minimum_level);
+   if(!profession.allowed)return fail(403,profession.rule?'profession_level_required':'crafting_level_too_low');
    const [inputs]=await conn.execute('SELECT material_id,quantity FROM fc_recipe_inputs WHERE recipe_id=? ORDER BY material_id',[body.recipe_id]);
    for(const i of inputs){
     await conn.execute('INSERT IGNORE INTO fc_material_stock(material_id,quantity) VALUES(?,0)',[i.material_id]);
@@ -378,7 +413,8 @@ export async function craftingRoute(pool,req,path){
     await conn.execute('UPDATE character_reserved_materials SET quantity=? WHERE character_id=? AND material_id=?',[newQuantity,body.character_id,recipes[0].output_material]);
     await conn.execute('INSERT INTO character_reserved_material_ledger(character_id,material_id,action,quantity,balance_after) VALUES(?,?,"craft",?,?)',[body.character_id,recipes[0].output_material,produced,newQuantity]);
    }else if(!await stockChange(conn,recipes[0].output_material,produced,'craft_output',user.id,body.character_id,body.recipe_id))return fail(409,'stock_limit');
-   return ok({status:'crafted',quantity:qty,produced,destination:body.destination||'shared'});
+   const progression=await awardProfession(conn,body.character_id,profession.rule,qty);
+   return ok({status:'crafted',quantity:qty,produced,destination:body.destination||'shared',profession:progression});
   });
  }
  const replantPath=/^\/workshop\/garden\/(\d+)\/replant$/.exec(path);

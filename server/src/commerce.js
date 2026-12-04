@@ -1,3 +1,4 @@
+import {craftProfession,awardProfession} from './professions.js';
 import {workshopCharacterAllowed} from './workshop-eligibility.js';
 import {resolveSession} from './auth.js';
 import {syncWorkshopBuyOrders} from './workshop-exchange.js';
@@ -105,12 +106,14 @@ export async function commerceRoute(pool,req,path){
    if(!await workshopCharacterAllowed(conn,actor,b.character_id))return fail(403,'workshop_rank_required');
    const [templates]=await conn.execute('SELECT id,minimum_level FROM fc_equipment_templates WHERE id=? AND enabled=1',[b.template_id]);
    if(!templates.length)return fail(404,'blueprint_not_found');
-   if(character.level<Number(templates[0].minimum_level))return fail(403,'crafting_level_too_low');
+   const profession=await craftProfession(conn,'equipment',b.template_id,character.id,character.level,templates[0].minimum_level);
+   if(!profession.allowed)return fail(403,profession.rule?'profession_level_required':'crafting_level_too_low');
    const [inputs]=await conn.execute('SELECT material_id,quantity FROM fc_equipment_ingredients WHERE template_id=? ORDER BY material_id',[b.template_id]);
    if(!inputs.length)return fail(409,'blueprint_missing_ingredients');
    for(const i of inputs)if(!await useStock(conn,i.material_id,Number(i.quantity),'craft_input',actor.id,character.id,'Equipment: '+b.template_id))return fail(409,'insufficient_materials');
    const [created]=await conn.execute('INSERT INTO character_equipment_items(character_id,template_id,crafted_by) VALUES(?,?,?)',[character.id,b.template_id,actor.id]);
-   return ok({status:'crafted',item_id:created.insertId});
+   const progression=await awardProfession(conn,character.id,profession.rule,1);
+   return ok({status:'crafted',item_id:created.insertId,profession:progression});
   });
  }
  const equip=/^\/commerce\/characters\/([0-9a-f-]{36})\/equipment\/(\d+)\/equip$/.exec(path);
