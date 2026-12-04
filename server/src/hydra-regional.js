@@ -13,7 +13,7 @@ async function stock(db,id,delta,actor,note){
 }
 export async function regionalRoute(pool,req,path,actor){
  if(req.method==='GET'&&path==='/world-admin/regional'){
-  const [conditions]=await pool.query('SELECT c.* FROM hydra_location_conditions c JOIN world_settlements s ON s.id=c.settlement_id');
+  const [conditions]=await pool.query('SELECT c.* FROM hydra_location_conditions c JOIN world_settlements s ON s.id=c.settlement_id '+(command(actor)?'':'WHERE s.directory_faction_id IS NULL OR EXISTS(SELECT 1 FROM order_factions f WHERE f.id=s.directory_faction_id AND f.public_visible=1)'));
   const [businesses]=await pool.query("SELECT b.*,s.name AS location_name,s.strategic_state FROM hydra_regional_businesses b JOIN world_settlements s ON s.id=b.settlement_id WHERE s.controlling_faction_id='eclipse-order' ORDER BY b.name");
   const [relations]=await pool.query('SELECT r.* FROM hydra_regional_relations r JOIN order_factions f ON f.id=r.faction_id '+(command(actor)?'':'WHERE f.public_visible=1'));
   const [materials]=command(actor)?await pool.query('SELECT m.id,m.name,m.category,COALESCE(s.quantity,0) AS quantity FROM fc_materials m LEFT JOIN fc_material_stock s ON s.material_id=m.id ORDER BY m.name'):[[]];
