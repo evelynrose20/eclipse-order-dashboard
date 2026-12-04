@@ -240,10 +240,32 @@ export async function frontsRoute(pool,req,path){
   return atomic(pool,async conn=>{
    const [[f]]=await conn.execute('SELECT ic_approved,site_approved,status FROM order_fronts WHERE id=? FOR UPDATE',[frontId]);
    if(!f)return fail(404,'front_not_found');
-   if(f.status==='closed')return fail(409,'front_closed');
+   if(f.status==='closed'&&!isCommand)return fail(403,'household_authority_required');
    if(b.status==='active'&&(!f.ic_approved||!f.site_approved))return fail(409,'both_approvals_required');
+   if(f.status==='closed'&&b.status==='suspended')return fail(409,'reopen_enterprise_first');
    await conn.execute('UPDATE order_fronts SET status=? WHERE id=?',[b.status,frontId]);
    return ok({status:b.status});
+  });
+ }
+ if(action==='remove'&&req.method==='POST'){
+  if(!isCommand)return fail(403,'household_authority_required');
+  const b=await read(req);if(b?.confirm!==true)return fail(400,'removal_confirmation_required');
+  return atomic(pool,async conn=>{
+   const [[f]]=await conn.execute('SELECT * FROM order_fronts WHERE id=? FOR UPDATE',[frontId]);
+   if(!f)return fail(404,'front_not_found');
+   if(f.status!=='closed')return fail(409,'close_enterprise_before_removal');
+   if(b.name!==f.name)return fail(400,'enterprise_name_confirmation_required');
+   if(Number(f.balance)!==0)return fail(409,'enterprise_has_funds');
+   const [[stock]]=await conn.execute('SELECT COUNT(*) AS n FROM order_front_stock WHERE front_id=? AND quantity>0',[frontId]);
+   if(Number(stock.n))return fail(409,'enterprise_has_stock');
+   const [[ledger]]=await conn.execute('SELECT COUNT(*) AS n FROM order_front_ledger WHERE front_id=?',[frontId]);
+   const [[deliveries]]=await conn.execute('SELECT COUNT(*) AS n FROM fc_trade_deliveries WHERE front_id=?',[frontId]);
+   if(Number(ledger.n)||Number(deliveries.n))return fail(409,'enterprise_has_financial_history');
+   await conn.execute("UPDATE hydra_household_records h JOIN hydra_enterprise_petitions p ON p.record_id=h.id SET h.state='withdrawn' WHERE p.front_id=? AND h.state='submitted'",[frontId]);
+   await conn.execute('UPDATE hydra_enterprise_properties SET front_id=NULL,available=1 WHERE front_id=?',[frontId]);
+   for(const table of ['order_front_daily_supplies','order_front_daily_expenses','order_front_supply_requirements','order_front_stock','order_front_offerings','order_front_staff','order_front_change_requests','hydra_enterprise_charter','hydra_enterprise_employment','hydra_enterprise_reputation','hydra_enterprise_petitions','hydra_enterprise_development'])await conn.execute('DELETE FROM '+table+' WHERE front_id=?',[frontId]);
+   await conn.execute('DELETE FROM order_fronts WHERE id=?',[frontId]);
+   return ok({removed:true});
   });
  }
  if(action==='license'&&req.method==='POST'){
