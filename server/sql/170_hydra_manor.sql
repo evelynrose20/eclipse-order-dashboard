@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS hydra_manor_menu (
  FOREIGN KEY(material_id) REFERENCES fc_materials(id)
 ) ENGINE=InnoDB;
 INSERT IGNORE INTO hydra_manor_residents(resident_id,housed,fed_day)
- SELECT r.id,IF(h.resident_id IS NULL,0,1),h.fed_day FROM hydra_household_residents r LEFT JOIN hydra_resident_homes h ON h.resident_id=r.id;
+ SELECT r.id,IF(h.resident_id IS NULL,0,1),h.fed_day FROM hydra_household_residents r LEFT JOIN hydra_resident_homes h ON h.resident_id=r.id WHERE NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version='170_hydra_manor');
 UPDATE hydra_manor SET housing_capacity=GREATEST(housing_capacity,(SELECT COUNT(*) FROM hydra_manor_residents WHERE housed=1)) WHERE id=1;
 INSERT IGNORE INTO fc_materials(id,name,category,description) VALUES
  ('manor-rice','Rice','botanical','Household grain'),('manor-daikon','Daikon','botanical','Garden root vegetable'),('manor-mushroom','Shiitake mushrooms','botanical','Mountain mushrooms'),('manor-fish','Salted fish','supply','Preserved fish'),('manor-miso','Miso paste','supply','Fermented seasoning'),('manor-onigiri','Salted fish rice balls','supply','Prepared meal servings'),('manor-soup','Mountain vegetable soup','supply','Prepared meal servings');
