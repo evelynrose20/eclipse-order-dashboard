@@ -1,3 +1,4 @@
+import {ticketRoute} from './recruitment-tickets.js';
 import {runOrderCityResidents} from './world-order-city.js';
 import {syncWorkshopBuyOrders} from './workshop-exchange.js';
 import http from 'node:http';
@@ -171,6 +172,7 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/monsters'||pathname.startsWith('/monsters/')||pathname.startsWith('/combatants/')||pathname==='/combatants')result=await encounterRoute(pool,req,pathname);
   else if(pathname.startsWith('/roll-requests/')||pathname.startsWith('/rolls/')||/\/encounters\/[a-f0-9-]{36}\/(rolls|roll-requests)$/.test(pathname))result=await diceRoute(pool,req,pathname);
   else if(pathname==='/encounters'||pathname.startsWith('/encounters/'))result=await encounterRoute(pool,req,pathname);
+  else if(pathname==='/admin/tickets'||pathname.startsWith('/admin/tickets/'))result=await ticketRoute(pool,req,pathname);
   else if(pathname==='/auth/register'||pathname.startsWith('/admin/'))result=await accountRoute(pool,req,pathname);
   else if(pathname.startsWith('/auth/discord/'))result=await discordRoute(pool,req,pathname,{query:(req.url||'').split('?').slice(1).join('?')});
   else if(pathname.startsWith('/auth/'))result=await authRoute(pool,req,pathname);
