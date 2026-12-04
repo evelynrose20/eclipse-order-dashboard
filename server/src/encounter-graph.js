@@ -1,0 +1,27 @@
+export const types=['narrative','dialogue','choice','end'];
+const text=(v,n)=>typeof v==='string'&&v.length<=n;
+const key=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(v);
+export function graphErrors(graph,{publish=false}={}){
+ if(!graph||!Array.isArray(graph.nodes)||graph.nodes.length<1||graph.nodes.length>100)return ['Use 1–100 story nodes.'];
+ const nodes=graph.nodes,ids=new Set(nodes.map(n=>n?.id));
+ if(ids.size!==nodes.length||!nodes.every(n=>n&&key(n.id)&&types.includes(n.type)&&text(n.title,120)&&text(n.text,6000)&&text(n.speaker||'',120)&&Array.isArray(n.choices)&&n.choices.length<=12&&n.choices.every(c=>c&&text(c.label,200)&&key(c.target))))return ['Invalid node or choice.'];
+ if(!ids.has(graph.start))return ['Select a starting node.'];
+ if(!publish)return [];
+ const errors=[];
+ for(const n of nodes){
+  if(!n.title.trim()||!n.text.trim())errors.push('Complete the title and text of '+n.id);
+  if(n.type==='end'&&n.choices.length)errors.push('Ending nodes cannot have outgoing choices.');
+  if(n.type!=='end'&&!n.choices.length)errors.push('Connect '+n.title+' to a next scene.');
+  if(n.choices.some(c=>!c.label.trim()||!ids.has(c.target)))errors.push('Repair a choice in '+n.title);
+ }
+ const visited=new Set(),walk=id=>{if(visited.has(id)||!ids.has(id))return;visited.add(id);nodes.find(n=>n.id===id).choices.forEach(c=>walk(c.target))};walk(graph.start);
+ if(visited.size!==nodes.length)errors.push('Some nodes cannot be reached from the start.');
+ const exits=new Set(nodes.filter(n=>n.type==='end').map(n=>n.id));
+ for(let i=0;i<nodes.length;i++)for(const n of nodes)if(n.choices.some(c=>exits.has(c.target)))exits.add(n.id);
+ if(nodes.some(n=>!exits.has(n.id)))errors.push('Every scene must have a path to an ending.');
+ return errors;
+}
+export function playerScene(graph,id){
+ const n=graph.nodes.find(n=>n.id===id);if(!n)return null;
+ return {title:n.title,text:n.text,speaker:n.speaker||'',type:n.type,choices:n.choices.map((c,index)=>({index,label:c.label}))};
+}
