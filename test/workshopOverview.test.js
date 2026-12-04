@@ -10,7 +10,8 @@ test('overview counts harvestable beds, available stock, and eligible recipes',(
 test('overview handles loading and no active character',()=>{assert.equal(workshopOverview({data:null}).readyRecipes,0);assert.equal(workshopOverview({data:null}).harvestReady,0)});
 test('workshop defaults to overview and keeps administration gated',async()=>{
  const source=await readFile(new URL('../src/Workshop.jsx',import.meta.url),'utf8');
- assert.ok(source.includes("useState('overview')"));
+ assert.ok(source.includes("initialTab='overview'"));
+ assert.ok(source.includes("useState(initialTab)"));
  assert.ok(source.includes("tab==='admin'&&command"));
  assert.ok(source.includes("const command=canManage&&!readOnly"));
  for(const endpoint of ['/workshop/gather','/workshop/craft','/workshop/encounters','/workshop/catalog/materials'])assert.ok(source.includes(endpoint));
