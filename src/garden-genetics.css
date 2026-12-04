@@ -1,0 +1,48 @@
+.garden-genetics.fc-hub{gap:14px;padding:16px;min-width:0}
+.garden-genetics h4{font:600 19px/1.2 var(--imperial-heading,Georgia,serif);color:var(--imperial-brass,#c6a16a);margin:0;overflow-wrap:anywhere}
+.gg-actions,.gg-section-head,.gg-cross-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gg-actions{justify-content:flex-end}
+.gg-section-head h4 small{display:inline-block;margin-left:8px;font:12px var(--imperial-ui,Arial,sans-serif);color:var(--imperial-muted,#b9a8ad)}
+.gg-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--imperial-line,#563137);padding-bottom:8px}
+.gg-tabs button{flex:1 1 110px;padding:9px 10px;min-height:36px;text-align:center;background:var(--imperial-steel,#211316);border:1px solid var(--imperial-line,#563137);color:var(--imperial-silver,#f0e5dc);border-radius:3px;font-size:12px}
+.gg-tabs button.active{border-color:var(--imperial-brass,#c6a16a);box-shadow:inset 0 -2px var(--imperial-brass,#c6a16a);background:#392024}
+.gg-tabs i,.gg-actions i{margin-right:5px;color:var(--imperial-brass,#c6a16a)}
+.gg-bed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+.gg-bed,.gg-detail,.gg-directory>aside{border:1px solid var(--imperial-line,#563137);border-radius:4px;background:var(--imperial-iron,#171214);min-width:0;overflow-wrap:anywhere}
+.gg-bed{display:flex;flex-direction:column}
+.gg-bed>header{display:flex;align-items:center;gap:10px;padding:12px;background:#211316;border-bottom:1px solid var(--imperial-line,#563137)}
+.gg-bed>header>i{font-size:23px;color:var(--imperial-brass,#c6a16a)}
+.gg-bed>header>div{flex:1;min-width:0}
+.gg-bed>header small{font-size:10px;letter-spacing:.07em;color:var(--imperial-muted,#b9a8ad)}
+.gg-status{font-size:11px;padding:4px 7px;border:1px solid var(--imperial-line,#563137);color:var(--imperial-muted,#b9a8ad);border-radius:2px}
+.gg-status.ready{color:#a9dfc3;border-color:#527565}
+.gg-bed-body,.gg-detail,.gg-directory>aside{display:grid;align-content:start;gap:12px;padding:12px}
+.gg-bed-body{flex:1}
+.gg-bed>footer{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--imperial-line,#563137)}
+.gg-bed>footer button{flex:1}
+.gg-meter{display:grid;gap:4px}
+.gg-meter .fc-progress{height:6px}
+.gg-meter .fc-progress-head{font-size:11px}
+.gg-meter .fc-progress-head strong{font-variant-numeric:tabular-nums}
+.gg-traits{display:grid;gap:8px}
+.gg-traits .fc-progress:not(.health) span{background:var(--imperial-brass,#c6a16a)}
+.gg-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.gg-facts>span{display:grid;gap:3px;padding:8px;background:#100e0f;border:1px solid var(--imperial-line,#563137);font-size:11px;color:var(--imperial-muted,#b9a8ad)}
+.gg-facts strong{font-size:13px;font-weight:600;color:var(--imperial-silver,#f0e5dc)}
+.gg-muted,.gg-cross-footer p{font-size:12px;line-height:1.5;color:var(--imperial-muted,#b9a8ad);margin:0}
+.gg-mutation{font-size:12px;color:var(--imperial-brass,#c6a16a);margin:0}
+.gg-directory .fc-admin-list{max-height:420px}
+.gg-directory input{width:100%;box-sizing:border-box}
+.gg-cross-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gg-cross-footer{border-top:1px solid var(--imperial-line,#563137);padding-top:12px}
+.gg-cross-footer p{flex:1;min-width:180px}
+.gg-lineage>div>i{color:var(--imperial-brass,#c6a16a)}
+.gg-lineage>div>span{flex:1}
+.gg-dialog{width:min(560px,calc(100vw - 28px));box-sizing:border-box}
+.gg-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gg-dialog .gg-confirm{display:flex;align-items:center;gap:8px;color:#e6b991}
+.gg-dialog .gg-confirm input{min-height:0;width:auto}
+.gg-dialog .gg-actions{border-top:1px solid var(--imperial-line,#563137);padding-top:12px}
+.garden-genetics button:focus-visible,.gg-dialog button:focus-visible{outline:2px solid var(--imperial-brass,#c6a16a);outline-offset:2px}
+@media(max-width:700px){.gg-cross-grid{grid-template-columns:1fr}.garden-genetics.fc-hub{padding:12px}.gg-tabs button{flex-basis:100px}.gg-directory{grid-template-columns:1fr}}
+@media(max-width:380px){.gg-form-grid,.gg-facts{grid-template-columns:1fr}}
