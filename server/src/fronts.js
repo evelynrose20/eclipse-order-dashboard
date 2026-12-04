@@ -1,5 +1,6 @@
 import {resolveSession} from './auth.js';
 import {cycleDate} from './treasury.js';
+import {developmentAction,developmentDetails,propertyCreate,createEnterprisePetition,commercialPermission,enterpriseReputation,ensureDevelopment,workforce} from './enterprise-development.js';
 
 const ok=body=>({status:200,body});
 const fail=(status,error)=>({status,body:{error}});
@@ -85,6 +86,7 @@ export async function runFrontDailyExpenses(pool,now=new Date()){
      [front.id,cycle,requirement.material_id,needed,consumed,missing]);
     unitsConsumed+=consumed;unitsMissing+=missing;
    }
+   if(shortfall||unitsMissing)await enterpriseReputation(conn,front.id,'reset:'+cycle,-5);
    return ok({status:'recorded',paid,shortfall,unitsConsumed,unitsMissing});
   });
   if(result.body?.status==='recorded'){
@@ -103,6 +105,7 @@ export async function applyFrontTrade(conn,{frontId,deliveryId,revenue,accountId
  const [[front]]=await conn.execute('SELECT status,order_share_percent,balance,name FROM order_fronts WHERE id=? FOR UPDATE',[frontId]);
  if(!front||front.status!=='active')return fail(409,'front_not_active');
  const retained=Math.floor(revenue*(100-Number(front.order_share_percent))/100);
+ await enterpriseReputation(conn,frontId,'delivery:'+deliveryId,15);
  if(!retained)return ok({retained:0});
  const [[treasury]]=await conn.execute('SELECT balance FROM order_treasury WHERE id=1 FOR UPDATE');
  const next=Number(treasury.balance)-retained,frontNext=Number(front.balance)+retained;
@@ -121,6 +124,7 @@ export async function authorizeFrontTrade(conn,frontId,actor,{materialId,quantit
   const [workers]=await conn.execute('SELECT 1 FROM order_fronts f JOIN order_front_staff fs ON fs.front_id=f.id JOIN characters c ON c.id=fs.character_id WHERE f.id=? AND f.status="active" AND c.player_account_id=? LIMIT 1',[frontId,actor.id]);
   if(!workers.length)return fail(403,'front_not_authorized');
  }
+ if(!await commercialPermission(conn,frontId,materialId?'goods:'+materialId:'equipment'))return fail(403,'commercial_charter_required');
  if(materialId){
   await conn.execute('INSERT IGNORE INTO order_front_stock(front_id,material_id,quantity) VALUES(?,?,0)',[frontId,materialId]);
   const [[stock]]=await conn.execute('SELECT quantity FROM order_front_stock WHERE front_id=? AND material_id=? FOR UPDATE',[frontId,materialId]);
@@ -163,13 +167,26 @@ export async function frontsRoute(pool,req,path){
    }
    const [created]=await conn.execute('INSERT INTO order_fronts(name,category,location,description,ownership,owner_character_id,created_by,license_terms) VALUES(?,?,?,?,?,?,?,?)',
     [b.name.trim(),b.category,b.location.trim(),b.description.trim(),b.ownership,ownerId,actor.id,b.license_terms||'']);
+   await conn.execute('INSERT INTO hydra_enterprise_development(front_id,restricted_charter) VALUES(?,1)',[created.insertId]);
+   await createEnterprisePetition(conn,actor,created.insertId,'establish',b.name.trim(),{},b.description.trim()||'Request to establish a household enterprise.');
    return ok({status:'submitted',id:created.insertId});
   });
  }
+ if(path==='/fronts/properties'&&req.method==='GET'){const [properties]=await pool.execute('SELECT * FROM hydra_enterprise_properties WHERE available=1 ORDER BY location,name');return ok({properties})}
+ if(path==='/fronts/properties'&&req.method==='POST'){if(!isCommand)return fail(403,'household_authority_required');const b=await read(req);return atomic(pool,conn=>propertyCreate(conn,b))}
  const route=/^\/fronts\/(\d+)(?:\/(.+))?$/.exec(path);
  if(!route)return fail(404,'not_found');
  const frontId=Number(route[1]),action=route[2]||'';
  if(!id(frontId))return fail(400,'invalid_front');
+ if(req.method==='POST'&&['development/petition','development/execute','development/employment_review'].includes(action)){
+  const b=await read(req);return atomic(pool,async conn=>{const front=await managedFront(conn,frontId,actor,{lock:true});if(!front||front.status==='closed')return fail(403,'front_not_authorized');return developmentAction(conn,actor,front,action.split('/')[1],b,isCommand)})
+ }
+ if(req.method==='POST'&&action==='employment'){
+  const b=await read(req);return atomic(pool,async conn=>{const [[front]]=await conn.execute("SELECT status FROM order_fronts WHERE id=? FOR UPDATE",[frontId]);if(!front||front.status!=='active'||!await characterOwner(conn,b?.character_id,actor.id))return fail(403,'eligible_character_required');
+   const [[existing]]=await conn.execute('SELECT state FROM hydra_enterprise_employment WHERE front_id=? AND character_id=? FOR UPDATE',[frontId,b.character_id]);
+   if(existing?.state==='accepted')return fail(409,'already_employed');
+   await conn.execute("INSERT INTO hydra_enterprise_employment(front_id,character_id,account_id,state) VALUES(?,?,?,'pending') ON DUPLICATE KEY UPDATE account_id=VALUES(account_id),state='pending'",[frontId,b.character_id,actor.id]);return ok({saved:true})})
+ }
  if(req.method==='GET'&&action==='stocks'){
   const [[front]]=await pool.execute('SELECT status FROM order_fronts WHERE id=?',[frontId]);
   if(!front||front.status!=='active')return fail(404,'front_not_active');
@@ -197,7 +214,7 @@ export async function frontsRoute(pool,req,path){
   ]);
   const [activity]=manage?await pool.execute("SELECT DATE_FORMAT(created_at,'%Y-%m-%d') AS day,kind,SUM(amount) AS total,SUM(CASE WHEN kind='trade_income' THEN gross_amount-amount ELSE 0 END) AS house_share FROM order_front_ledger WHERE front_id=? AND created_at>=UTC_DATE()-INTERVAL 29 DAY GROUP BY DATE_FORMAT(created_at,'%Y-%m-%d'),kind ORDER BY day",[frontId]):[[]];
   const [[clock]]=await pool.query("SELECT DATE_FORMAT(UTC_DATE(),'%Y-%m-%d') AS today");
-  return ok({activity,today:clock.today,front:{...front,balance:manage?Number(front.balance):null,order_share_percent:manage?Number(front.order_share_percent):null,license_terms:manage?front.license_terms:null,can_manage:manage,ic_approved:!!front.ic_approved,site_approved:!!front.site_approved},offers:offers.filter(o=>manage||o.is_active),staff,stocks,ledger,daily_expenses:dailyExpenses,supply_requirements:supplyRequirements,daily_supplies:dailySupplies,change_requests:changes});
+  return ok({activity,today:clock.today,development:await developmentDetails(pool,frontId,manage),front:{...front,balance:manage?Number(front.balance):null,order_share_percent:manage?Number(front.order_share_percent):null,license_terms:manage?front.license_terms:null,can_manage:manage,ic_approved:!!front.ic_approved,site_approved:!!front.site_approved},offers:offers.filter(o=>manage||o.is_active),staff,stocks,ledger,daily_expenses:dailyExpenses,supply_requirements:supplyRequirements,daily_supplies:dailySupplies,change_requests:changes});
  }
  if(action==='approve'&&req.method==='POST'){
   const b=await read(req);
@@ -208,6 +225,8 @@ export async function frontsRoute(pool,req,path){
    const [rows]=await conn.execute('SELECT id,status,ic_approved,site_approved FROM order_fronts WHERE id=? FOR UPDATE',[frontId]);
    if(!rows.length)return fail(404,'front_not_found');
    if(rows[0].status==='closed')return fail(409,'front_closed');
+   const [[dev]]=await conn.execute('SELECT restricted_charter FROM hydra_enterprise_development WHERE front_id=?',[frontId]);
+   if(b.stage==='ic'&&b.approved&&dev?.restricted_charter)return fail(403,'court_establishment_petition_required');
    const ic=b.stage==='ic'?Number(b.approved):Number(rows[0].ic_approved);
    const site=b.stage==='website'?Number(b.approved):Number(rows[0].site_approved);
    const status=ic&&site&&rows[0].status!=='suspended'?'active':'pending';
@@ -229,6 +248,8 @@ export async function frontsRoute(pool,req,path){
  }
  if(action==='license'&&req.method==='POST'){
   if(!isCommand)return fail(403,'command_required');
+  const [[dev]]=await pool.execute('SELECT restricted_charter FROM hydra_enterprise_development WHERE front_id=?',[frontId]);
+  if(dev?.restricted_charter)return fail(403,'court_charter_petition_required');
   const b=await read(req);
   if(!categories.includes(b?.category)||!str(b.location,150)||!optional(b.license_terms,900)||!Number.isInteger(b.order_share_percent)||b.order_share_percent<0||b.order_share_percent>100)return fail(400,'invalid_license');
   await pool.execute('UPDATE order_fronts SET category=?,location=?,license_terms=?,order_share_percent=? WHERE id=?',
@@ -236,6 +257,7 @@ export async function frontsRoute(pool,req,path){
   return ok({status:'saved'});
  }
  if(action==='changes'&&req.method==='POST'){
+  const [[dev]]=await pool.execute('SELECT restricted_charter FROM hydra_enterprise_development WHERE front_id=?',[frontId]);if(dev?.restricted_charter)return fail(403,'court_petition_required');
   const b=await read(req);
   if(!['location','category','expansion','restricted_service'].includes(b?.request_type)||
    !str(b.requested_value,400)||!optional(b.justification,900)||
@@ -306,6 +328,7 @@ export async function frontsRoute(pool,req,path){
   return atomic(pool,async conn=>{
    const front=await managedFront(conn,frontId,actor,{lock:true});
    if(!front||front.status!=='active')return fail(403,'front_not_authorized');
+   if(!await commercialPermission(conn,frontId,b.offer_type+':'+(b.offer_type==='goods'?b.material_id:b.name.trim()),b.offer_type==='goods'))return fail(403,'commercial_charter_or_shelf_capacity_required');
    if(b.offer_type==='goods'){
     const [materials]=await conn.execute('SELECT id FROM fc_materials WHERE id=?',[b.material_id]);
     if(!materials.length)return fail(404,'material_not_found');
