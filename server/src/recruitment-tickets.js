@@ -102,6 +102,19 @@ async function move(r,ch,parent){
  // Explicit overwrites prevent category synchronization from replacing private access.
  await r.patch(Routes.channel(ch),{body:{parent_id:parent,permission_overwrites:current.permission_overwrites}});
 }
+// Use a stable Eastern calendar date, matching household scheduling.
+export function trialChannelName(t,end){
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(new Date(Number(end)));
+ const part=k=>parts.find(p=>p.type===k).value;
+ return t.kind+'-'+String(t.id).padStart(4,'0')+'-ends-'+part('month')+'-'+part('day')+'-'+part('year');
+}
+async function syncTrialName(r,t){
+ if(!recruitment(t.kind)||!t.trial_end)return;
+ const name=trialChannelName(t,t.trial_end);
+ const channel=await r.get(Routes.channel(t.channel_id));
+ if(channel.guild_id!==guild())throw Error('Invalid ticket channel.');
+ if(channel.name!==name)await r.patch(Routes.channel(t.channel_id),{body:{name}});
+}
 async function transcript(r,ch){
  let out=[],before;
  for(;;){const query=new URLSearchParams({limit:'100'});if(before)query.set('before',before);const page=await r.get(Routes.channelMessages(ch),{query});out.push(...page.map(m=>({id:m.id,author:m.author?.username,author_id:m.author?.id,time:m.timestamp,content:m.content,attachments:m.attachments?.map(a=>({name:a.filename,url:a.url})),embeds:m.embeds})));if(page.length<100)break;before=page.at(-1).id;}
@@ -111,7 +124,7 @@ export async function ticketAction(pool,n,actor,action,body={}){
  return locked(pool,n,async db=>{
  const t=await get(db,n),c=await config(db),r=rest();
  if(!t||!t.channel_id||['closed','creating','creation_failed'].includes(t.status))throw Error('Ticket unavailable.');
- if(action==='repair'){await repairBotAccess(r,t.channel_id);await log(db,n,actor,'repair_permissions');await refresh(r,t);return;}
+ if(action==='repair'){await repairBotAccess(r,t.channel_id);await syncTrialName(r,t);await log(db,n,actor,'repair_permissions');await refresh(r,t);return;}
  if(!recruitment(t.kind)&&!['resolve','close'].includes(action))throw Error('This action is only available for recruitment tickets.');
  if(t.kind==='suki'&&action!=='close')throw Error('Private conversation tickets have no review workflow.');
  const now=Date.now(),days=Number(body.days??c.days);
@@ -145,7 +158,8 @@ export async function ticketAction(pool,n,actor,action,body={}){
  await log(db,n,actor,action,String(body.reason||''));
  await r.delete(Routes.channel(t.channel_id));return;
  }else throw Error('Unknown action.');
- await log(db,n,actor,action,JSON.stringify(body));await refresh(r,await get(db,n));
+ await log(db,n,actor,action,JSON.stringify(body));const updated=await get(db,n);await refresh(r,updated);
+ if(['start','extend'].includes(action)){try{await syncTrialName(r,updated)}catch(e){await log(db,n,actor,'channel_rename_failed',String(e.code||e.name));console.warn('Trial channel rename failed',n,e.code||e.name);}}
  });
 }
 export async function ticketTick(pool){
