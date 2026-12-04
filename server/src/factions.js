@@ -1,3 +1,4 @@
+import {factionRecordsRoute} from './faction-records.js';
 import {resolveSession} from './auth.js';
 
 const relationships=new Set(['friendly','rival','watchful_rival','hostile','neutral']);
@@ -35,6 +36,12 @@ export async function factionRoute(pool,req,path){
  const user=await resolveSession(pool,req);
  if(!user)return fail(401,'not_authenticated');
  const command=['domina','high_command'].includes(user.account_role);
+ const extension=await factionRecordsRoute(pool,req,path,user,command,read);if(extension)return extension;
+ if(path==='/factions/archives'&&req.method==='GET'){
+  if(!command)return fail(403,'forbidden');
+  const [rows]=await pool.query('SELECT id,name,leader,relationship,description,notes,image_reference_url,public_visible,sort_order,faction_scope,trade_enabled,map_color,archived_at FROM order_factions WHERE archived_at IS NOT NULL ORDER BY name');
+  return result(200,{factions:rows});
+ }
  if(path==='/factions/accounts'&&req.method==='GET'){
   if(!command)return fail(403,'forbidden');
   const [rows]=await pool.query('SELECT a.id,a.display_name,l.discord_username FROM accounts a LEFT JOIN account_discord_links l ON l.account_id=a.id WHERE a.is_active=1 AND a.approval_status="approved" ORDER BY a.display_name LIMIT 1000');
