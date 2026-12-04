@@ -1,4 +1,4 @@
-import {actionTypes,validAction} from './encounter-actions.js';
+import {actionTypes,validAction,validOutcome} from './encounter-actions.js';
 export const types=['narrative','dialogue','choice','roll','random','condition','consent','end',...actionTypes];
 const text=(v,n)=>typeof v==='string'&&v.length<=n;
 const key=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(v);
@@ -9,6 +9,8 @@ export function graphErrors(graph,{publish=false}={}){
  if(!ids.has(graph.start))return ['Select a starting node.'];
  if(nodes.some(n=>n.type==='roll'&&(!Number.isInteger(n.dc)||n.dc<1||n.dc>20)||n.type==='condition'&&(!['flag','not_flag'].includes(n.operator)||!key(n.flag))||n.type==='random'&&n.choices.some(c=>!Number.isInteger(c.weight)||c.weight<1||c.weight>1000)))return ['Invalid scene settings.'];
  if(nodes.some(n=>!validAction(n)||n.position&&(!Number.isFinite(n.position.x)||!Number.isFinite(n.position.y)||n.position.x<0||n.position.y<0||n.position.x>30000||n.position.y>30000)))return ['Invalid action settings.'];
+ if(nodes.some(n=>n.choices.some(c=>c.actions!==undefined&&(!Array.isArray(c.actions)||c.actions.length>12||!c.actions.every(validOutcome)))))return ['Invalid outcome actions.'];
+ if(nodes.some(n=>n.type==='consent'&&n.choices[1]?.actions?.length))return ['Declining a consent checkpoint cannot apply outcome actions.'];
  if(!publish)return [];
  const errors=[];
  for(const n of nodes){
