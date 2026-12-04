@@ -5,14 +5,18 @@ aliases:
 tags: [eclipse-order, documentation]
 ---
 
-# Imperium Noctis — Documentation Vault
+# Hydra — Documentation Vault
 
 > [!important] Source of truth
 > This `docs/` directory is the **single project documentation folder** for the Imperium Noctis site, Windows API and living-world work. Open `docs/` as an [Obsidian](https://obsidian.md/) vault or synchronize it with a local Git clone. The root `README.md` (GitHub repository entrypoint) and root `AGENTS.md` (code contributor instructions) stay at repository root intentionally.
 
-## System handbook — how everything works
+## Current Hydra handbook
 
-**Start here for day-to-day dashboard gameplay:** [[System Guides/00-SYSTEM-HANDBOOK|System Handbook]]. It includes step-by-step settlement rebuilding, world ownership, civilian needs, industry, construction, power, logistics, diplomacy/NPCs, characters/events, accounts, the chamber, venue operations and Windows API troubleshooting. For a ruined or abandoned settlement, go directly to [[System Guides/01-SETTLEMENT-REBUILDING|How to rebuild a settlement]]. The [[System Guides/13-SYSTEM-DEPENDENCIES-AND-GAPS|system dependency map]] separates implemented behavior from unfinished integration.
+Start with the [Hydra Player and Staff Handbook](HYDRA-HANDBOOK.md), also available in the dashboard. The [implementation gap audit](HYDRA-HANDBOOK-GAPS.md) tracks engineering findings.
+
+## Historical system handbook — earlier Imperium Noctis systems
+
+**Historical reference only; not the current dashboard:** [[System Guides/00-SYSTEM-HANDBOOK|System Handbook]]. It includes step-by-step settlement rebuilding, world ownership, civilian needs, industry, construction, power, logistics, diplomacy/NPCs, characters/events, accounts, the chamber, venue operations and Windows API troubleshooting. For a ruined or abandoned settlement, go directly to [[System Guides/01-SETTLEMENT-REBUILDING|How to rebuild a settlement]]. The [[System Guides/13-SYSTEM-DEPENDENCIES-AND-GAPS|system dependency map]] separates implemented behavior from unfinished integration.
 
 ## Continue the Living World project
 

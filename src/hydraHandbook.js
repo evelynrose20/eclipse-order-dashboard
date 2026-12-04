@@ -1,0 +1,339 @@
+// Canonical handbook content; keep aligned with active portal routes.
+export const handbookChapters=[
+  {
+    "id": "start",
+    "title": "Getting started",
+    "page": "overview",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "Entering the household",
+        "body": "Sign in with Discord, complete any required membership approval, and open Overview. Use the sidebar search to locate a page. If access is denied, ask staff to check your account rather than creating another identity."
+      },
+      {
+        "heading": "Your first session",
+        "body": "Open My RP preferences and record your boundaries; then open Character roster and Character dossiers to create or select your linked character. Read House Chronicles for current lore and Events & signups for upcoming activities."
+      },
+      {
+        "heading": "Access and rank",
+        "body": "Household clearance 001–010 describes in-character standing. Website permissions and account approval are separate. A role, appointment or binding is not permission to disregard a player's boundaries. Staff preview is a navigation aid, not a separate member login."
+      }
+    ]
+  },
+  {
+    "id": "characters",
+    "title": "Characters & progression",
+    "page": "sheet",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "Create and maintain a dossier",
+        "body": "Open Character roster or Character dossiers, choose a character or create a new sheet, enter the name, job, attributes and other relevant details, then save. Select the correct linked character before using any action that changes its state. Staff handle assignments where permitted."
+      },
+      {
+        "heading": "Jobs, equipment and advancement",
+        "body": "Use the dossier's progression, spellbook and equipment sections. The established job catalog is read-only; homebrew class editing has been retired. Eligible event XP is awarded by authorized staff after completion, once per character per event. Equipment crafted for a character belongs to that character."
+      },
+      {
+        "heading": "Archive instead of delete",
+        "body": "Use the archive control on eligible dossiers to remove them from active lists without destroying history. Switch to archived records to restore a character."
+      }
+    ]
+  },
+  {
+    "id": "consent",
+    "title": "Preferences, directory & requests",
+    "page": "profile",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "Your boundaries",
+        "body": "Open My RP preferences to review content choices and sharing options. Your private preferences are not a general staff directory. Member RP profiles is for voluntarily shared introductions and preferences."
+      },
+      {
+        "heading": "Character transitions",
+        "body": "Open Binding requests, select the relevant character and request the transition. The linked player must explicitly approve out of character before an authorized change is applied. Decline or withdraw a request if you do not want it to proceed. In-character standing never replaces consent."
+      },
+      {
+        "heading": "During an event",
+        "body": "You may decline participation or ask the GM to stop or pause the scene. A character's in-character status does not remove your ability to withdraw."
+      }
+    ]
+  },
+  {
+    "id": "events",
+    "title": "Events & signups",
+    "page": "events",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "Find an event",
+        "body": "Open Events & signups, select a published posting and read its schedule, location, description, chapters and content themes. Choose an eligible linked character when signing up. Review the application status before attending."
+      },
+      {
+        "heading": "Participation",
+        "body": "Approval of a signup and being added to the combatant roster are separate steps. The GM prepares the encounter and starts it when ready. If your token is absent, ask the GM to check the roster."
+      },
+      {
+        "heading": "Rewards",
+        "body": "Event XP is granted after completion through the GM's reward workflow. Check your dossier afterward; duplicate XP awards for the same character and event are not intended."
+      }
+    ]
+  },
+  {
+    "id": "battle",
+    "title": "Battle Map — player guide",
+    "page": "encounters",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "Enter a battlefield",
+        "body": "Open Encounters & dice. Members see the Battle Map for published encounters in progress or paused. If several are running, select the active encounter. If none appears, the GM may not have published or started it."
+      },
+      {
+        "heading": "Navigate",
+        "body": "Use Pan to drag the view, plus/minus to zoom, Reset to return to the initial view, Grid to toggle the grid, and Fullscreen to expand the map. The Ruler measures a dragged line in the GM's configured units. Clear removes the measurement."
+      },
+      {
+        "heading": "Move your character",
+        "body": "When the GM allows player movement, select Move and drag your own eligible token or select it and tap a location. Movement is available only during active combat, requires ownership and eligibility, and cannot place a token in concealed fog. If denied, check your preferences, pause status and GM permission."
+      },
+      {
+        "heading": "Read the battlefield",
+        "body": "Waymarks A–D and 1–4 identify locations. Telegraphs are visual indications of an area, not automatic damage. Fog and hidden tokens restrict what is shown. Enemy exact HP is not displayed in the player map. The GM resolves attacks and effects."
+      },
+      {
+        "heading": "Live updates",
+        "body": "Server-sent notifications trigger a fresh battlefield read when encounter changes are saved. Your view reconnects if the live connection drops, with periodic refresh as a fallback. Zoom and pan are your local view, not shared camera controls."
+      }
+    ]
+  },
+  {
+    "id": "factions",
+    "title": "Factions of the realm",
+    "page": "factions",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "Read a dossier",
+        "body": "Choose an external faction; filter or search the directory. Review leadership, relationships, reputation, visible diplomatic records, trade contracts and history. Hydra itself is not an external diplomatic target."
+      },
+      {
+        "heading": "Standing and agreements",
+        "body": "Relationship categories and numerical reputation are separate records. Agreements and representatives describe diplomatic arrangements. Do not assume an agreement automatically changes prices, permits a delivery or starts a war."
+      },
+      {
+        "heading": "Trade links",
+        "body": "Completed eligible deliveries may improve faction standing. Use Trade Routes for actual deliveries, not a faction history entry."
+      }
+    ]
+  },
+  {
+    "id": "workshop",
+    "title": "Workshop, garden & expeditions",
+    "page": "workshop",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "Garden",
+        "body": "Select your character and visit The Garden. Water or tend an eligible bed once per UTC day; care advances growth. Crops also advance on six-hour cycles according to the garden system. Mature harvests enter shared household stores."
+      },
+      {
+        "heading": "Expeditions",
+        "body": "Choose an enabled expedition location, character and approach. Follow the displayed encounter or collection workflow and read the outcome. Assigned encounters are a separate story experience under Expeditions."
+      },
+      {
+        "heading": "Crafting",
+        "body": "Open The Workshop and choose Recipes, Professions, Stations & learning, Assembly queue or Reserved supplies. Select a character, inspect required materials, level and station prerequisites, and choose the intended destination before confirming. Consumables return to stores; equipment can be character-owned. Reserved goods are distinct from available stock."
+      },
+      {
+        "heading": "Commissions and stock",
+        "body": "Use Commissions for requested work, and Household Stores to inspect quantities and contributions. Do not assume a commission or planned shipment has already supplied its materials."
+      },
+      {
+        "heading": "Kitchen & Provisions",
+        "body": "Prepare and serve provisions through the kitchen. Meals serve the household population; check the resident register for the result."
+      }
+    ]
+  },
+  {
+    "id": "commerce",
+    "title": "Trade, enterprises & treasury",
+    "page": "trade",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "Merchant Exchange",
+        "body": "Trade Routes opens the exchange. Select a good, inspect available buy orders and review a delivery quantity. Check stock, contract terms and destination before confirming. The history records completed deliveries."
+      },
+      {
+        "heading": "House Enterprises",
+        "body": "Select an enterprise to inspect its operating condition, license, storefront, goods and services, stock and employment. Apply for employment or use management actions only when authorized. Allocated supplies and reserved deliveries are separate workflows."
+      },
+      {
+        "heading": "House Treasury",
+        "body": "Review the available treasury records and linked-character information shown to you. Payment and approval actions depend on permission and policy; an entry in a narrative record is not proof of a funds transfer."
+      }
+    ]
+  },
+  {
+    "id": "house",
+    "title": "Population, manor & care",
+    "page": "household-residents",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "Resident register",
+        "body": "Open Household Population to inspect housing, food, school and duty status. Recruitment occurs through Workshop expeditions where available. Manor & grounds shows estate provisions and related management."
+      },
+      {
+        "heading": "Family & Care",
+        "body": "Select an accessible child or family record, inspect daily needs and care logs, and record eligible care or supplies. Assignments and registration are permission-dependent. Check the resulting record rather than assuming the action succeeded."
+      },
+      {
+        "heading": "Blood Production",
+        "body": "Use the resident register and provisions links to review supply readiness. Follow only the contribution options offered to your account; voluntary player requests may be declined or withdrawn."
+      }
+    ]
+  },
+  {
+    "id": "research",
+    "title": "Research & household facilities",
+    "page": "rna-research",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "Research & Alchemy",
+        "body": "Open an accessible research project, review its phases, objectives and journal. Where permitted, add notes, request resources or submit work for review. A resource petition is a request, not a stock withdrawal."
+      },
+      {
+        "heading": "Bloodline Research",
+        "body": "Use the participant view for your own eligible records and follow the available approval or investigation steps. Research and family outcomes are distinct from account permissions; do not infer consent from in-character relationships."
+      },
+      {
+        "heading": "Extraction Chamber",
+        "body": "This page appears only when the server grants access. Follow the authorized operator's instructions and use the available controls; do not bypass eligibility or contribution choices."
+      }
+    ]
+  },
+  {
+    "id": "records",
+    "title": "Chronicles & Household Affairs",
+    "page": "lore",
+    "audience": "member",
+    "sections": [
+      {
+        "heading": "House Chronicles",
+        "body": "Read the household's history, figures and places. Staff with the appropriate permission manage the archive; historical lore is distinct from live inventory, membership and permissions."
+      },
+      {
+        "heading": "Household Affairs",
+        "body": "Where available, review the Inner Court, Branches, Petitions, Appointments, Decrees and House Charter. Follow the available petition workflow. Advisory ballots are not necessarily final decisions; the recorded decision is authoritative."
+      }
+    ]
+  },
+  {
+    "id": "gm",
+    "title": "GM guide — planning & combat",
+    "page": "encounters",
+    "audience": "staff",
+    "sections": [
+      {
+        "heading": "Prepare the scene",
+        "body": "Open Encounters & dice in staff view. Create an encounter with schedule, location, capacity, description and themes. Use Event Editor, signups and the combatant workspace to prepare the party and enemies. Publish only when ready."
+      },
+      {
+        "heading": "Run the encounter",
+        "body": "Roll initiative, start combat, inspect the current turn and use Next turn or the dice workspace as appropriate. HP and conditions are server-owned. Pause or finish the encounter using its state controls; do not use an archive as a substitute for finishing."
+      },
+      {
+        "heading": "Close and reward",
+        "body": "Finish the encounter, review participating characters, award eligible XP once per character, and archive completed records if appropriate. Restore an archived scene when needed. Permanent deletion requires an archived scene and explicit confirmation."
+      },
+      {
+        "heading": "Separate staff roles",
+        "body": "Command roles may manage scenes; a handler's GM authority is limited to scenes they created. Use a genuine member account to test privacy; staff Preview player view retains staff authentication."
+      }
+    ]
+  },
+  {
+    "id": "gmmap",
+    "title": "GM guide — battlefield tools",
+    "page": "encounters",
+    "audience": "staff",
+    "sections": [
+      {
+        "heading": "Prepare map settings",
+        "body": "Open the Map tab and Settings. Choose dungeon, woodland or parchment terrain; set columns (8–30), rows (6–20), measurement unit and units per square. Enable Snap to grid if desired. Apply a trusted HTTPS image URL or upload PNG, JPEG or WebP up to 2 MB. Backgrounds stretch to fit the grid; match aspect ratios for accurate calibration."
+      },
+      {
+        "heading": "Place and inspect tokens",
+        "body": "Choose a combatant from Off-map combatants and tap a location, or drag an existing token. Right-click or double-click a token for its context inspector: damage/heal, portrait HTTPS URL, size, facing, hidden status and return to reserves. Conditions are displayed here; edit them in the combatant workspace. Move undo/redo is local history, not a persistent audit trail."
+      },
+      {
+        "heading": "Telegraphs and layers",
+        "body": "Choose circle, cone, line, rectangle, donut, draw or fog and drag from the origin to the desired endpoint. Draw is a straight annotation, not freehand. GM only hides ordinary overlays from member responses. Fog conceals token records based on their center but does not redact the original background image. Remove last overlay removes the most recently saved shape. Resolve damage manually."
+      },
+      {
+        "heading": "Waymarks",
+        "body": "Open Settings, choose A–D or 1–4 and place on the board. Drag an existing marker to move it. Use the settings controls to remove a marker or confirm clearing them all."
+      },
+      {
+        "heading": "Saved battlefields",
+        "body": "In Settings, enter a layout name and Save battlefield to snapshot the active map, positions, waymarks and tactical settings. Save reusable template stores a layout without combatant positions. New battlefield, Load and Use template automatically snapshot the current map before switching. These are snapshots, not independently updating live rooms. HP, initiative and roster are shared encounter state."
+      },
+      {
+        "heading": "Player control and synchronization",
+        "body": "In Settings enable Allow eligible players to move their own tokens only when appropriate. Server ownership, active state, preferences and pause checks still apply. Live refresh notifications do not carry private records; each client requests its authorized view. Test with two separate accounts before a live event."
+      }
+    ]
+  },
+  {
+    "id": "staff",
+    "title": "Staff administration & diplomacy",
+    "page": "members",
+    "audience": "staff",
+    "sections": [
+      {
+        "heading": "Accounts and Discord",
+        "body": "Sovereign-level website administrators use Household accounts for approvals, activation and separate website roles. Use Ticket Management for applications, trials and transcripts, and Discord Management for authorized moderation and records. Verify the intended account before removal or moderation."
+      },
+      {
+        "heading": "Court and regulations",
+        "body": "Use Household Affairs for sovereign seats, branches, petitions, appointments, decrees and charter revisions. Household regulations manages the available rule/settings records. Keep website permissions distinct from in-character clearance."
+      },
+      {
+        "heading": "Faction management",
+        "body": "Command staff can add and edit external factions, record reputation and history, manage agreements and intelligence, archive and restore. Set control type to NPC only for factions the household may simulate. Generate NPC Proposal creates a proposal for review; approval records a development, not an automatic war or treaty enforcement."
+      },
+      {
+        "heading": "Lore",
+        "body": "Use House Chronicles to maintain current lore. Do not reintroduce retired Garlean-era branding as the current household identity."
+      }
+    ]
+  },
+  {
+    "id": "staffsupply",
+    "title": "Staff — supply & operations",
+    "page": "freight",
+    "audience": "staff",
+    "sections": [
+      {
+        "heading": "Supply & Procurement",
+        "body": "Command staff arrange a shipment, dispatch it, and receive it after expected arrival. Held shipments may resume or cancel. Review Storage, Suppliers and Records. Receipt is an RP arrival entry only; it does not automatically add inventory, debit treasury or complete a trade."
+      },
+      {
+        "heading": "Workshop administration",
+        "body": "Use Administration for catalog materials, recipes, equipment blueprints, garden beds, expedition locations and scenarios. Use Encounter Studio for authored private stories: draft, connect scenes, preview, publish and assign an invitation. Published stories are immutable; duplicate to revise."
+      },
+      {
+        "heading": "Estate and enterprise management",
+        "body": "Use resident assignments for housing, schooling and appropriate duties; use kitchen provisions to feed residents. Inspect enterprise commercial license and website approval separately, manage stock, supply requirements and operating costs, and review employment applications."
+      },
+      {
+        "heading": "Operations checklist",
+        "body": "Confirm server and frontend versions match, back up before migrations, run the documented setup, and verify actions using separate staff/member sessions. Never use historical PostgreSQL scripts on Windows MySQL."
+      }
+    ]
+  }
+];
