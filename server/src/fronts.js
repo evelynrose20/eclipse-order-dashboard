@@ -224,12 +224,12 @@ export async function frontsRoute(pool,req,path){
   return atomic(pool,async conn=>{
    const [rows]=await conn.execute('SELECT id,status,ic_approved,site_approved FROM order_fronts WHERE id=? FOR UPDATE',[frontId]);
    if(!rows.length)return fail(404,'front_not_found');
-   if(rows[0].status==='closed')return fail(409,'front_closed');
+   if(rows[0].status==='closed'&&!isCommand)return fail(403,'household_authority_required');
    const [[dev]]=await conn.execute('SELECT restricted_charter FROM hydra_enterprise_development WHERE front_id=?',[frontId]);
    if(b.stage==='ic'&&b.approved&&dev?.restricted_charter)return fail(403,'court_establishment_petition_required');
    const ic=b.stage==='ic'?Number(b.approved):Number(rows[0].ic_approved);
    const site=b.stage==='website'?Number(b.approved):Number(rows[0].site_approved);
-   const status=ic&&site&&rows[0].status!=='suspended'?'active':'pending';
+   const status=['closed','suspended'].includes(rows[0].status)?rows[0].status:ic&&site?'active':'pending';
    await conn.execute('UPDATE order_fronts SET ic_approved=?,site_approved=?,status=? WHERE id=?',[ic,site,status,frontId]);
    return ok({status,ic_approved:!!ic,site_approved:!!site});
   });
