@@ -22,7 +22,7 @@ async function read(req){
 }
 const validText=(value,max,empty=false)=>typeof value==='string'&&value.trim().length<=(max)&& (empty||value.trim().length>0);
 const editFields=(body)=>{
- if(!body||!validText(body.name,100)||!validText(body.leader,100)||
+ if(!body||(body.control_type!==undefined&&!['npc','player'].includes(body.control_type))||!validText(body.name,100)||!validText(body.leader,100)||
  !relationships.has(body.relationship)||!factionScopes.has(body.faction_scope)||!validText(body.description,4500)||
  !validText(body.notes,6000,true)||typeof body.public_visible!=='boolean'||
  typeof body.trade_enabled!=='boolean'||typeof body.map_color!=='string'||!/^#[0-9a-fA-F]{6}$/.test(body.map_color)||
@@ -36,10 +36,11 @@ export async function factionRoute(pool,req,path){
  const user=await resolveSession(pool,req);
  if(!user)return fail(401,'not_authenticated');
  const command=['domina','high_command'].includes(user.account_role);
+ if(/^\/factions\/eclipse-order(?:\/|$)/.test(path))return fail(403,'order_faction_protected');
  const extension=await factionRecordsRoute(pool,req,path,user,command,read);if(extension)return extension;
  if(path==='/factions/archives'&&req.method==='GET'){
   if(!command)return fail(403,'forbidden');
-  const [rows]=await pool.query('SELECT id,name,leader,relationship,description,notes,image_reference_url,public_visible,sort_order,faction_scope,trade_enabled,map_color,archived_at FROM order_factions WHERE archived_at IS NOT NULL ORDER BY name');
+  const [rows]=await pool.query('SELECT id,name,leader,relationship,description,notes,image_reference_url,public_visible,sort_order,faction_scope,trade_enabled,map_color,control_type,archived_at FROM order_factions WHERE archived_at IS NOT NULL AND id<>\'eclipse-order\' ORDER BY name');
   return result(200,{factions:rows});
  }
  if(path==='/factions/accounts'&&req.method==='GET'){
@@ -49,9 +50,9 @@ export async function factionRoute(pool,req,path){
  }
  if(path==='/factions'&&req.method==='GET'){
   const [rows]=await pool.query(
-   'SELECT f.id,f.name,f.leader,f.relationship,f.description,f.notes,f.image_reference_url,f.public_visible,f.sort_order,f.faction_scope,f.trade_enabled,f.map_color,f.updated_at,COALESCE(r.order_view,0) AS order_view,COALESCE(r.faction_view,0) AS faction_view,COALESCE(p.reputation,0) AS personal_reputation FROM order_factions f LEFT JOIN order_faction_reputation r ON r.faction_id=f.id LEFT JOIN player_faction_reputation p ON p.faction_id=f.id AND p.account_id=? '+
-   (command?'WHERE f.archived_at IS NULL ':'WHERE f.public_visible=1 AND f.archived_at IS NULL ')+'ORDER BY f.faction_scope,f.sort_order,f.name',[user.id]);
-  return result(200,{factions:rows.map(row=>({...row,notes:command?row.notes:'',public_visible:!!row.public_visible,trade_enabled:!!row.trade_enabled}))});
+   'SELECT f.id,f.name,f.leader,f.relationship,f.description,f.notes,f.image_reference_url,f.public_visible,f.sort_order,f.faction_scope,f.trade_enabled,f.map_color,f.control_type,f.updated_at,COALESCE(r.order_view,0) AS order_view,COALESCE(r.faction_view,0) AS faction_view,COALESCE(p.reputation,0) AS personal_reputation FROM order_factions f LEFT JOIN order_faction_reputation r ON r.faction_id=f.id LEFT JOIN player_faction_reputation p ON p.faction_id=f.id AND p.account_id=? '+
+   (command?'WHERE f.archived_at IS NULL AND f.id<>\'eclipse-order\' AND f.control_type<>\'household\' ':'WHERE f.public_visible=1 AND f.archived_at IS NULL AND f.id<>\'eclipse-order\' AND f.control_type<>\'household\' ')+'ORDER BY f.faction_scope,f.sort_order,f.name',[user.id]);
+  return result(200,{factions:rows.filter(row=>row.id!=='eclipse-order'&&row.control_type!=='household').map(row=>({...row,notes:command?row.notes:'',public_visible:!!row.public_visible,trade_enabled:!!row.trade_enabled}))});
  }
  const match=/^\/factions\/([a-z0-9-]+)(?:\/(events|reputation|history))?$/.exec(path);
  if(!match)return fail(404,'not_found');
@@ -132,14 +133,14 @@ export async function factionRoute(pool,req,path){
  if(path==='/factions/'+id&&req.method==='PUT'){
   const body=await read(req),data=editFields(body);
   if(!data)return fail(400,'invalid_faction');
-  const [updated]=await pool.execute('UPDATE order_factions SET name=?,leader=?,relationship=?,description=?,notes=?,image_reference_url=?,public_visible=?,sort_order=?,faction_scope=?,trade_enabled=?,map_color=? WHERE id=? AND archived_at IS NULL',[...data,id]);
+  const [updated]=await pool.execute('UPDATE order_factions SET name=?,leader=?,relationship=?,description=?,notes=?,image_reference_url=?,public_visible=?,sort_order=?,faction_scope=?,trade_enabled=?,map_color=?,control_type=COALESCE(?,control_type) WHERE id=? AND archived_at IS NULL',[...data,body.control_type??null,id]);
   if(updated.affectedRows&&!body.trade_enabled)await pool.execute("UPDATE fc_trade_contracts SET status='paused' WHERE faction_id=? AND status='open'",[id]);
   return updated.affectedRows?result(200,{status:'saved'}):fail(404,'faction_not_found');
  }
  if(path==='/factions/'+id&&req.method==='POST'){
   const body=await read(req),data=editFields(body);
   if(!data)return fail(400,'invalid_faction');
-  try{await pool.execute('INSERT INTO order_factions(id,name,leader,relationship,description,notes,image_reference_url,public_visible,sort_order,faction_scope,trade_enabled,map_color) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',[id,...data])}
+  try{await pool.execute('INSERT INTO order_factions(id,name,leader,relationship,description,notes,image_reference_url,public_visible,sort_order,faction_scope,trade_enabled,map_color,control_type) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',[id,...data,body.control_type??'player'])}
   catch(error){if(error.code==='ER_DUP_ENTRY')return fail(409,'faction_exists');throw error}
   await pool.execute('INSERT IGNORE INTO order_faction_reputation(faction_id,order_view,faction_view) VALUES(?,0,0)',[id]);
   return result(201,{id});

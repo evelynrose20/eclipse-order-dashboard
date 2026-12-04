@@ -9,7 +9,7 @@ const RELATIONS={
 };
 const SCORE_LABEL=value=>value<=-75?'Nemesis':value<=-40?'Hostile':value<=-10?'Unfriendly':value<10?'Neutral':value<40?'Cordial':value<75?'Friendly':'Exalted';
 const repBar=(label,score)=> <div className="faction-rep-entry" key={label}><div className="faction-rep-head"><strong>{label}</strong><span>{SCORE_LABEL(score)} · {score>0?'+':''}{score}/100</span></div><div className="faction-rep-track" role="meter" aria-label={label} aria-valuemin={-100} aria-valuemax={100} aria-valuenow={Number(score)||0}><span className="faction-rep-zero"/><span className={'faction-rep-fill '+(score<0?'negative':'positive')} style={{left:(score<0?50+score/2:50)+'%',width:Math.abs(score)/2+'%'}}/></div></div>;
-const empty={faction_scope:'world',name:'',leader:'',relationship:'neutral',description:'',notes:'',image_reference_url:'',public_visible:true,trade_enabled:true,map_color:'#688398',sort_order:100};
+const empty={control_type:'player',faction_scope:'world',name:'',leader:'',relationship:'neutral',description:'',notes:'',image_reference_url:'',public_visible:true,trade_enabled:true,map_color:'#688398',sort_order:100};
 const slug=name=>name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9 -]/g,'').trim().replace(/\s+/g,'-').slice(0,45);
 export default function Factions({request,canEdit=false,previewOnly=false}){
  const [factions,setFactions]=useState([]);
@@ -37,9 +37,10 @@ export default function Factions({request,canEdit=false,previewOnly=false}){
  const editable=canEdit&&!previewOnly;
  async function reload(){
   const {factions:rows}=await request('/factions');
-  setFactions(previewOnly?(rows||[]).filter(f=>f.public_visible):(rows||[]));
-  if(editable){const a=await request('/factions/archives');setArchives(a.factions||[])}
-  setCurrent(old=>(rows||[]).some(x=>x.id===old)?old:rows?.[0]?.id||'');
+  const external=(rows||[]).filter(f=>f.id!=='eclipse-order'&&f.control_type!=='household'&&(!previewOnly||f.public_visible));
+  setFactions(external);
+  if(editable){const a=await request('/factions/archives');setArchives((a.factions||[]).filter(f=>f.id!=='eclipse-order'&&f.control_type!=='household'))}
+  setCurrent(old=>external.some(x=>x.id===old)?old:external[0]?.id||'');
  }
  useEffect(()=>{request('/commerce').then(data=>setTradeContracts(data.contracts||[])).catch(()=>{});reload().catch(e=>setError(e.message));if(editable){request('/factions/accounts').then(data=>setAccounts(data.accounts||[])).catch(()=>{});request('/encounters').then(setEncounters).catch(()=>{})}},[]);
  useEffect(()=>{
@@ -101,11 +102,10 @@ export default function Factions({request,canEdit=false,previewOnly=false}){
  return <section className="faction-workspace">
   <div className="faction-header">
    <div><span className="faction-eyebrow">DIPLOMACY & INTRIGUE</span><h2>Factions of the realm</h2><p>Household diplomacy and independent reputations across the realm.</p></div>
-   {editable&&<button type="button" className="btn primary" onClick={()=>{setNewFaction(true);setEditing({...empty});setError('')}}>+ Add faction</button>}
+   {editable&&<div className="faction-header-actions">{editable&&<button type="button" className="btn secondary" onClick={()=>setArchiveView(v=>!v)}>{archiveView?'Active factions':'Archived factions'}</button>}<button type="button" className="btn primary" onClick={()=>{setNewFaction(true);setEditing({...empty});setError('')}}>+ Add faction</button></div>}
   </div>
   {error&&<p className="alert" role="alert">{error}</p>}{notice&&<p className="faction-notice" role="status">{notice}</p>}
-  <div className="faction-summary">{[['Known factions',factions.length],['Friendly',factions.filter(f=>f.relationship==='friendly').length],['Neutral',factions.filter(f=>f.relationship==='neutral').length],['Hostile',factions.filter(f=>f.relationship==='hostile').length]].map(([label,count])=><div key={label}><strong>{count}</strong><small>{label}</small></div>)}</div>
-  {editable&&<button type="button" className="btn secondary" onClick={()=>setArchiveView(v=>!v)}>{archiveView?'Active factions':'Archived factions'}</button>}
+  <div className="faction-summary">{[['Known factions',factions.length],['Friendly',factions.filter(f=>f.relationship==='friendly').length],['Neutral',factions.filter(f=>f.relationship==='neutral').length],['Hostile',factions.filter(f=>f.relationship==='hostile').length],['Rivals',factions.filter(f=>f.relationship==='rival').length],['Watchful rivals',factions.filter(f=>f.relationship==='watchful_rival').length]].map(([label,count])=><div key={label}><strong>{count}</strong><small>{label}</small></div>)}</div>
   {editable&&archiveView?<section className="faction-records"><h3>Archived factions</h3>{!archives.length&&<p>No archived factions.</p>}{archives.map(f=><article className="faction-record-row" key={f.id}><strong>{f.name}</strong><button type="button" disabled={busy} onClick={()=>restore(f.id)}>Restore</button></article>)}</section>:<>
   <div className="faction-controls"><select aria-label="Faction category" value={scope} onChange={e=>setScope(e.target.value)}><option value="all">All categories</option><option value="order_story">Hydra connections</option><option value="world">Independent factions</option><option value="settlement">Settlements</option></select>
    <input aria-label="Search factions" placeholder="Search factions or leaders…" value={query} onChange={e=>setQuery(e.target.value)}/>
@@ -134,7 +134,7 @@ export default function Factions({request,canEdit=false,previewOnly=false}){
       <span className="faction-eyebrow">{chosen.faction_scope==='settlement'?'SETTLEMENT':chosen.faction_scope==='world'?'OTHER FACTION':'HYDRA-CONNECTED FACTION'} · {String(chosen.sort_order).padStart(2,'0')}</span>
       <span className={'faction-relation '+relation(chosen.relationship)[1]}>{relation(chosen.relationship)[0]}</span>
      </div>
-     <h3><span className="faction-map-swatch" style={{background:chosen.map_color||factionColor(chosen.id)}} aria-hidden="true"/>{chosen.name}</h3><p className="faction-leader"><span>Led by</span> {chosen.leader}</p>
+     <h3><span className="faction-map-swatch" style={{background:chosen.map_color||factionColor(chosen.id)}} aria-hidden="true"/>{chosen.name}</h3><p className="faction-leader"><span>Led by</span> {chosen.leader} · {chosen.control_type==='npc'?'NPC-controlled':'Player-controlled'}</p>
      <div className="faction-tabs" aria-label="Faction dossier sections">{['Overview','Diplomacy','Trade','Members','History',...(editable?['Intelligence','Activity']:[])].map(t=><button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
      {tab==='Overview'&&<><div className="faction-rule"/>
      <p className="faction-description">{chosen.description}</p><p className="faction-trade-status"><i className={'fa-solid fa-'+(chosen.trade_enabled?'handshake':'ban')} aria-hidden="true"/> {chosen.trade_enabled?'Trade agreements permitted':'Trade with Hydra closed'}</p>
@@ -159,6 +159,7 @@ export default function Factions({request,canEdit=false,previewOnly=false}){
    <div className="faction-fields">
     <label>Name<input value={editing.name} maxLength={100} onChange={e=>setEditing({...editing,name:e.target.value})}/></label>
     <label>Leader<input value={editing.leader} maxLength={100} onChange={e=>setEditing({...editing,leader:e.target.value})}/></label>
+    <label>Faction control<select value={editing.control_type||'player'} onChange={e=>setEditing({...editing,control_type:e.target.value})}><option value="player">Player-controlled</option><option value="npc">NPC-controlled</option></select></label>
     <label>Faction category<select value={editing.faction_scope||'order_story'} onChange={e=>setEditing({...editing,faction_scope:e.target.value})}><option value="order_story">Connected to Hydra</option><option value="world">Other faction</option><option value="settlement">Settlement</option></select></label>
     <label>Relationship<select value={editing.relationship} onChange={e=>setEditing({...editing,relationship:e.target.value,trade_enabled:e.target.value==='hostile'?false:editing.trade_enabled})}>{Object.entries(RELATIONS).map(([id,[name]])=><option key={id} value={id}>{name}</option>)}</select></label>
     <label>Territory map color<div className="faction-color-field"><input type="color" value={editing.map_color||'#688398'} aria-label="Pick faction color" onChange={e=>setEditing({...editing,map_color:e.target.value})}/><input aria-label="Faction color hex" maxLength={7} value={editing.map_color||''} onChange={e=>setEditing({...editing,map_color:e.target.value})}/></div></label>
