@@ -79,3 +79,5 @@ export const setAdultRPAccess=()=>{throw new Error('This older approval action i
 export const listEventXpAwards=id=>get('/events/'+id+'/xp');
 export const awardEventXp=(eventId,characterId,amount)=>post('/events/'+eventId+'/xp/'+characterId,{amount});
 export const previewEventXp=(eventId,characterId,amount)=>post('/events/'+eventId+'/xp-preview/'+characterId,{amount});
+
+export const saveTacticalState=(id,state)=>post('/encounters/'+id+'/tactical',state);

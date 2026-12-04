@@ -1,3 +1,4 @@
+import {validateTacticalState,tacticalView} from './tactical-state.js';
 import {randomUUID,randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {readEventStory,sanitizeEventStory} from './event-story.js';
@@ -35,7 +36,7 @@ async function shape(pool,u,e){
  const [pending]=gm(u,e)?await pool.execute('SELECT COUNT(*) AS n FROM order_event_signups WHERE encounter_id=? AND status="requested"',[e.id]):[[{n:0}]];
  return {id:e.id,name:e.name,notes:gm(u,e)?e.notes:'',themes:unpack(e.themes),created_by:e.created_by,
   status:e.status,archived_at:e.archived_at||null,turn_index:e.turn_index,round_number:e.round_number,
-  map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:e.map_image_url,waymarks:unpack(e.waymarks)||{},
+  tactical_state:tacticalView(e.tactical_state,gm(u,e)),map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:e.map_image_url,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
   signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:combatants.map(c=>({...c,conditions:unpack(c.conditions),notes:gm(u,e)?c.notes:null}))};
@@ -60,7 +61,7 @@ export async function encounterRoute(pool,req,path){
    [id,name,text(b.notes,5000),JSON.stringify(b.themes.filter(x=>typeof x==='string').slice(0,30)),u.id,text(b.notes,2400)]);
   return ok(id,201);
  }
- const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|plan|state|check|pause|initiative|archive|restore))?$/.exec(path);
+ const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore))?$/.exec(path);
  if(route){
   const [,id,action]=route,e=await getEvent(pool,id);
   if(!e||!await hasAccess(pool,u,e))return err(404,'encounter_not_found');
@@ -148,6 +149,12 @@ export async function encounterRoute(pool,req,path){
    const columns=int(b?.columns,8,30),rows=int(b?.rows,6,20);
    if(columns===null||rows===null||!['dungeon','forest','parchment'].includes(b?.style))return err(400,'invalid_map');
    await pool.execute('UPDATE order_encounters SET map_columns=?,map_rows=?,map_style=? WHERE id=?',[columns,rows,b.style,id]);
+   return ok({status:'saved'});
+  }
+  if(action==='tactical'){
+   const state=validateTacticalState(b);
+   if(!state)return err(400,'invalid_tactical_state');
+   await pool.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),id]);
    return ok({status:'saved'});
   }
   if(action==='waymarks'){
