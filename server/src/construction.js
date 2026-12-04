@@ -46,7 +46,7 @@ export async function constructionRoute(pool,req,path){
  if(!user)return fail(401,'not_authenticated');
  const canCreate=owns(user);
   if(path==='/construction/materials'&&req.method==='GET'){
-   const [materials]=await pool.execute('SELECT id,name,category FROM world_industry_items ORDER BY name');
+   const [materials]=await pool.execute('SELECT id,name,category FROM fc_materials ORDER BY name');
    const [facilities]=canCreate?await pool.execute('SELECT f.id,f.name,s.item_id,s.quantity FROM world_industry_facilities f JOIN world_industry_stock s ON s.facility_id=f.id WHERE s.quantity>0 ORDER BY f.name'): [[]];
    return ok({materials,facilities});
   }
@@ -75,7 +75,7 @@ export async function constructionRoute(pool,req,path){
     if(!events.length||(!command(user)&&events[0].created_by!==user.id))return fail(403,'event_director_required');
    }
    const unique=[...new Set(b.stages.flatMap(s=>s.requirements.map(r=>r.material_id)))];
-   const [valid]=await conn.query('SELECT id FROM world_industry_items WHERE id IN ('+unique.map(()=>'?').join(',')+')',unique);
+   const [valid]=await conn.query('SELECT id FROM fc_materials WHERE id IN ('+unique.map(()=>'?').join(',')+')',unique);
    if(valid.length!==unique.length)return fail(400,'unknown_material');
    const [made]=await conn.execute('INSERT INTO order_construction_projects(name,description,location,event_id,created_by) VALUES(?,?,?,?,?)',
     [b.name.trim(),b.description.trim(),b.location.trim(),b.event_id||null,user.id]);
@@ -84,7 +84,7 @@ export async function constructionRoute(pool,req,path){
     const stage=b.stages[i];
     const [entry]=await conn.execute('INSERT INTO order_construction_stages(project_id,position,name,description,status) VALUES(?,?,?,?,"locked")',
      [made.insertId,i+1,stage.name.trim(),stage.description.trim()]);
-    for(const r of stage.requirements)await conn.execute('INSERT INTO order_construction_requirements(stage_id,industry_item_id,required_quantity) VALUES(?,?,?)',
+    for(const r of stage.requirements)await conn.execute('INSERT INTO order_construction_requirements(stage_id,material_id,required_quantity) VALUES(?,?,?)',
      [entry.insertId,r.material_id,r.quantity]);
    }
    return ok({id:made.insertId,status:'draft'});
@@ -116,7 +116,7 @@ export async function constructionRoute(pool,req,path){
     if(!events.length||(!command(user)&&events[0].created_by!==user.id))return fail(403,'event_director_required');
    }
    const unique=[...new Set(b.stages.flatMap(stage=>stage.requirements.map(req=>req.material_id)))];
-   const [known]=await conn.query('SELECT id FROM world_industry_items WHERE id IN ('+unique.map(()=>'?').join(',')+')',unique);
+   const [known]=await conn.query('SELECT id FROM fc_materials WHERE id IN ('+unique.map(()=>'?').join(',')+')',unique);
    if(known.length!==unique.length)return fail(400,'unknown_material');
    await conn.execute('DELETE FROM order_construction_requirements WHERE stage_id IN (SELECT id FROM order_construction_stages WHERE project_id=?)',[projectId]);
    await conn.execute('DELETE FROM order_construction_stages WHERE project_id=?',[projectId]);
@@ -127,7 +127,7 @@ export async function constructionRoute(pool,req,path){
     const stage=b.stages[i];
     const [row]=await conn.execute('INSERT INTO order_construction_stages(project_id,position,name,description,status) VALUES(?,?,?,?,"locked")',
      [projectId,i+1,stage.name.trim(),stage.description.trim()]);
-    for(const requirement of stage.requirements)await conn.execute('INSERT INTO order_construction_requirements(stage_id,industry_item_id,required_quantity) VALUES(?,?,?)',
+    for(const requirement of stage.requirements)await conn.execute('INSERT INTO order_construction_requirements(stage_id,material_id,required_quantity) VALUES(?,?,?)',
      [row.insertId,requirement.material_id,requirement.quantity]);
    }
    return ok({status:'saved',id:projectId});
