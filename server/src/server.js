@@ -38,6 +38,7 @@ import {runIndustryAutomation} from './world-industry-engine.js';
 import {runLogisticsAutomation,runNpcTradeAutomation} from './world-logistics.js';
 import {internalRailRoute} from './internal-rail.js';
 import {craftingRoute} from './crafting.js';
+import {encounterStudioRoute} from './encounter-studio.js';
 import {workshopCommissionsRoute} from './workshop-commissions.js';
 import {constructionRoute} from './construction.js';
 import {senateRoute} from './senate.js';
@@ -151,6 +152,7 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/governance/senate/politics'||pathname.startsWith('/governance/senate/parties')||pathname.startsWith('/governance/senate/elections')||pathname.startsWith('/governance/senate/coalitions'))result=await senatePoliticsRoute(pool,req,pathname);
   else if(pathname==='/governance/senate'||pathname.startsWith('/governance/senate/'))result=await senateRoute(pool,req,pathname);
   else if(pathname==='/construction'||pathname.startsWith('/construction/'))result=await constructionRoute(pool,req,pathname);
+  else if(pathname==='/workshop/studio'||pathname.startsWith('/workshop/studio/'))result=await encounterStudioRoute(pool,req,pathname);
   else if(pathname==='/workshop/commissions'||pathname.startsWith('/workshop/commissions/'))result=await workshopCommissionsRoute(pool,req,pathname);
   else if(pathname==='/workshop'||pathname.startsWith('/workshop/'))result=await craftingRoute(pool,req,pathname);
   else if(pathname==='/world-admin'||pathname.startsWith('/world-admin/'))result=await worldAdministrationRoute(pool,req,pathname);
