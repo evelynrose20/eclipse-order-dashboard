@@ -13,7 +13,22 @@ export function renderWelcome(c,t,start,end){
 }
 const defaults={questions,welcomeTemplates,days:14,tickets:'',trial:'',welcome:'',staff:'',trialRole:'',memberRole:'',panel:'',panelMessage:'',welcomeText:'Welcome to HYDRA, {member}! Your trial ends {end}.'};
 const parse=v=>typeof v==='string'?JSON.parse(v):v;
-const config=async db=>({...defaults,...parse((await db.query('SELECT config FROM hydra_ticket_settings WHERE id=1'))[0][0]?.config||{})});
+const joiningPanel={id:'joining',title:'✦ JOINING HYDRA',description:"Looking to become part of HYDRA? Whether you wish to serve the household as a thrall or join our ranks as a member, select the appropriate ticket below to begin your journey.\n\n**⛓️ New Thrall**\nFor those wishing to become bound to the household, serve its bloodline, and progress through the five thrall ranks under the authority of the sovereigns.\n\n**🩸 New Member**\nFor those wishing to become a member of HYDRA, contribute to the household, further its ambitions, and help expand its power and influence.\n\nOnce your ticket has been opened, a member of our leadership will assist you with the recruitment process and discuss your introduction to HYDRA.\n\n*Every journey into the household begins with a choice.*",color:'#792632',buttons:[{kind:'thrall',label:'New Thrall',emoji:'⛓️',style:1},{kind:'member',label:'New Member',emoji:'🩸',style:1}]};
+const config=async db=>{
+ const c={...defaults,...parse((await db.query('SELECT config FROM hydra_ticket_settings WHERE id=1'))[0][0]?.config||{})};
+ if(!Array.isArray(c.panels))c.panels=[{...joiningPanel,channel:c.panel,message:c.panelMessage,publishedChannel:c.panelMessage?c.panel:''}];
+ return c;
+};
+function validatePanel(p){
+ if(!p||!/^[-a-z0-9]{1,48}$/.test(p.id)||typeof p.title!=='string'||!p.title.trim()||p.title.length>256||typeof p.description!=='string'||p.description.length>4000||!/^#[0-9a-f]{6}$/i.test(p.color)||!Array.isArray(p.buttons)||p.buttons.length<1||p.buttons.length>5)throw Error('Invalid panel: check title, description, colour and buttons.');
+ if(p.channel&&!id(p.channel))throw Error('Invalid panel channel.');
+ if(new Set(p.buttons.map(b=>b.kind)).size!==p.buttons.length)throw Error('Use each application type only once per panel.');
+ for(const b of p.buttons)if(!['thrall','member'].includes(b.kind)||typeof b.label!=='string'||!b.label.trim()||b.label.length>80||![1,2,3,4].includes(Number(b.style))||typeof b.emoji!=='string'||b.emoji.length>32)throw Error('Invalid panel button.');
+}
+function panelPayload(p){
+ validatePanel(p);
+ return {content:'',embeds:[{title:p.title,description:p.description||undefined,color:parseInt(p.color.slice(1),16),footer:{text:'Application answers and ticket conversations may be logged.'}}],components:[new ActionRowBuilder().addComponents(...p.buttons.map(b=>{const control=button('apply:'+b.kind,b.label,Number(b.style));if(b.emoji.trim())control.setEmoji(b.emoji.trim());return control;})).toJSON()],allowed_mentions:noMentions};
+}
 const rest=()=>new REST({version:'10'}).setToken(process.env.DISCORD_BOT_TOKEN||'');
 const guild=()=>process.env.DISCORD_GUILD_ID;
 const id=v=>/^\d{15,25}$/.test(String(v||''));
@@ -146,17 +161,39 @@ export async function ticketRoute(pool,req,path){
  if(req.method!=='POST')return fail(404,'Not found');
  let raw='';for await(const part of req){raw+=part;if(raw.length>64000)return fail(413,'Request too large');}const body=JSON.parse(raw||'{}');
  if(path==='/admin/tickets/settings'){
- const old=await config(pool);const c={...old};for(const k of Object.keys(defaults))if(k!=='panelMessage'&&Object.hasOwn(body,k))c[k]=body[k];if(c.panel!==old.panel)c.panelMessage='';for(const k of ['tickets','trial','welcome','staff','trialRole','memberRole','panel'])if(c[k]&&!id(c[k]))throw Error('Invalid Discord ID: '+k);
+ await locked(pool,'panel',async db=>{
+ const old=await config(db);const c={...old};for(const k of Object.keys(defaults))if(!['panel','panelMessage'].includes(k)&&Object.hasOwn(body,k))c[k]=body[k];if(c.panel!==old.panel)c.panelMessage='';for(const k of ['tickets','trial','welcome','staff','trialRole','memberRole','panel'])if(c[k]&&!id(c[k]))throw Error('Invalid Discord ID: '+k);
  for(const k of ['thrall','member'])if(typeof c.welcomeTemplates?.[k]!=='string'||!c.welcomeTemplates[k].trim()||c.welcomeTemplates[k].length>1800)throw Error('Welcome templates must contain 1–1800 characters.');
  if(!Number.isInteger(Number(c.days))||c.days<1||c.days>365)throw Error('Invalid trial duration');
  for(const k of ['thrall','member'])if(!Array.isArray(c.questions[k])||c.questions[k].length<1||c.questions[k].length>25||c.questions[k].some(q=>typeof q!=='string'||!q.trim()||q.length>100))throw Error('Invalid questions');
- await pool.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
+ await db.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
+ });
+ }else if(path==='/admin/tickets/panels/save'){
+ await locked(pool,'panel',async db=>{
+  const c=await config(db),p=body.panel;validatePanel(p);
+  const old=c.panels.find(x=>x.id===p.id);
+  if(!old&&c.panels.length>=30)throw Error('Maximum 30 panels.');
+  const saved={id:p.id,title:p.title,description:p.description,color:p.color,channel:p.channel||'',buttons:p.buttons.map(b=>({kind:b.kind,label:b.label,emoji:b.emoji,style:Number(b.style)})),message:old?.message||'',publishedChannel:old?.publishedChannel||''};
+  c.panels=old?c.panels.map(x=>x.id===p.id?saved:x):[...c.panels,saved];
+  await db.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
+ });
  }else if(path==='/admin/tickets/publish'){
- await locked(pool,'panel',async db=>{const c=await config(db),r=rest();const missing=[['panel','application panel channel'],['staff','recruitment staff role'],['tickets','Tickets category'],['trial','Trial category']].filter(([key])=>!id(c[key])).map(([,label])=>label);if(missing.length)throw Error('Configure: '+missing.join(', '));
- const ch=await r.get(Routes.channel(c.panel));if(ch.guild_id!==guild()||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(ch.type))throw Error('Choose a text channel in the configured Discord server.');
- const payload={content:'**Joining HYDRA**\nChoose your application. Your answers and ticket conversation may be logged.',components:[new ActionRowBuilder().addComponents(button('apply:thrall','New Thrall',ButtonStyle.Primary),button('apply:member','New Member',ButtonStyle.Primary)).toJSON()],allowed_mentions:noMentions};
- if(c.panelMessage){try{await r.patch(Routes.channelMessage(c.panel,c.panelMessage),{body:payload});return;}catch(e){if(Number(e.code)!==10008)throw e;}}
- const m=await msg(r,c.panel,payload);c.panelMessage=m.id;await db.execute('UPDATE hydra_ticket_settings SET config=? WHERE id=1',[JSON.stringify(c)]);
+ await locked(pool,'panel',async db=>{
+  const c=await config(db),r=rest(),p=c.panels.find(x=>x.id===(body.panelId||'joining'));
+  if(!p)throw Error('Save the panel first.');
+  const missing=[['staff','recruitment staff role'],['tickets','Tickets category'],['trial','Trial category']].filter(([key])=>!id(c[key])).map(([,label])=>label);
+  if(!id(p.channel))missing.unshift('application panel channel');
+  if(missing.length)throw Error('Configure: '+missing.join(', '));
+  const ch=await r.get(Routes.channel(p.channel));if(ch.guild_id!==guild()||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(ch.type))throw Error('Choose a text channel in the configured Discord server.');
+  const payload=panelPayload(p);
+  let published=false;
+  if(p.message&&p.publishedChannel===p.channel){try{await r.patch(Routes.channelMessage(p.channel,p.message),{body:payload});published=true;}catch(e){if(Number(e.code)!==10008)throw e;}}
+  if(!published){
+   if(p.message&&p.publishedChannel&&p.publishedChannel!==p.channel){try{await r.patch(Routes.channelMessage(p.publishedChannel,p.message),{body:{components:[],allowed_mentions:noMentions}});}catch(e){if(![10003,10008].includes(Number(e.code)))throw e;}}
+   const m=await msg(r,p.channel,payload);p.message=m.id;p.publishedChannel=p.channel;
+  }
+  if(p.id==='joining'){c.panel=p.channel;c.panelMessage=p.message;}
+  await db.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
  });
  }else if(match)await ticketAction(pool,match[1],actor.id,body.action,body);
  else return fail(404,'Not found');
