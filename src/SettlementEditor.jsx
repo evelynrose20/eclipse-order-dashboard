@@ -35,7 +35,7 @@ const pretty=value=>String(value||'').replaceAll('_',' ').replace(/\b\w/g,s=>s.t
 const pct=value=>Math.max(0,Math.min(100,Number(value)||0));
 const fmt=value=>Number(value||0).toLocaleString();
 const validCoord=value=>value!==''&&Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=100;
-export default function SettlementEditor({editing,setEditing,onSave,onClose,busy=false,error='',regions=[],zones=[],factions=[],states=[],simulatedIds,previewOutlook,activeZoneId}){
+export default function SettlementEditor({editing,setEditing,onSave,onClose,busy=false,error='',regions=[],zones=[],factions=[],states=[],simulatedIds,previewOutlook,activeZoneId,regionalMode=false}){
  const [tab,setTab]=useState('overview');
  useEffect(()=>setTab('overview'),[editing.id]);
  useEffect(()=>{
@@ -75,7 +75,7 @@ export default function SettlementEditor({editing,setEditing,onSave,onClose,busy
    <div className="se-workspace">
     <nav className="se-navigation" aria-label="Settlement editing sections">
      <div className="se-nav-title">MANAGEMENT</div>
-     {Object.entries(titles).map(([id,[label,description,icon]])=><button key={id} type="button" className={tab===id?'active':''} aria-current={tab===id?'step':undefined} onClick={()=>setTab(id)}><i className={'fa-solid '+icon} aria-hidden="true"/><span><strong>{label}</strong><small>{description}</small></span></button>)}
+     {Object.entries(titles).filter(([id])=>!regionalMode||id!=='civic').map(([id,[label,description,icon]])=><button key={id} type="button" className={tab===id?'active':''} aria-current={tab===id?'step':undefined} onClick={()=>setTab(id)}><i className={'fa-solid '+icon} aria-hidden="true"/><span><strong>{label}</strong><small>{description}</small></span></button>)}
      <div className="se-nav-summary"><span>LOCATION STATUS</span><strong>{pretty(editing.strategic_state)}</strong><small>Controller: {owner}</small><small>Government: {government}</small><small>Residents: {fmt(editing.population)}</small></div>
     </nav>
     <main className="se-main">
@@ -96,7 +96,7 @@ export default function SettlementEditor({editing,setEditing,onSave,onClose,busy
       <div className="se-faction-cards">
        {[['governing_faction_id','Government','Civil authority responsible for the settlement','fa-landmark'],['controlling_faction_id','Current controller','Faction currently occupying or operating the location','fa-shield-halved'],['supporting_faction_id','Supporting faction','Faction providing political support','fa-handshake'],['directory_faction_id','Faction directory','Related faction record for this location','fa-address-book']].map(([key,label,description,icon])=><label key={key} className="se-faction-card"><i className={'fa-solid '+icon} aria-hidden="true"/><span><strong>{label}</strong><small>{description}</small><select value={editing[key]||''} onChange={e=>set(key,e.target.value||null)}><option value="">Not assigned / Unclaimed</option>{factions.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></span></label>)}
       </div>
-      <div className="se-help"><i className="fa-solid fa-triangle-exclamation" aria-hidden="true"/>Changing settlement control directly is an administrative override. Normal NPC conquests and recovery claims should use Diplomatic Council approvals.</div>
+      <div className="se-help"><i className="fa-solid fa-triangle-exclamation" aria-hidden="true"/>Changing settlement control directly is an administrative override. Ownership changes should reflect agreed roleplay outcomes.</div>
      </div>}
      {tab==='map'&&<div className="se-panel">
       <div className="se-section-heading"><i className="fa-solid fa-map-location-dot" aria-hidden="true"/><div><h4>Location placement</h4><p>Choose the coordinates and marker shown on the local territory map.</p></div></div>
