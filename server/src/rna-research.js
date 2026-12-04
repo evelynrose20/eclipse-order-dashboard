@@ -18,13 +18,19 @@ export async function rnaRoute(pool,req,path){
  const a=await resolveSession(pool,req);if(!a)return fail(401,'not_authenticated');
  const [[rank]]=await pool.execute("SELECT rank_code FROM account_order_ranks WHERE account_id=? AND track='household'",[a.id]);
  const rna=!!rank||a.account_role==='domina';
+ const master=rank?.rank_code==='master_of_chains'||a.account_role==='domina';
  if(req.method==='GET'&&path==='/rna'){
-  const [projects]=await pool.execute("SELECT p.*,a.display_name AS owner_name FROM hydra_rna_projects p JOIN accounts a ON a.id=p.owner_id WHERE p.owner_id=? OR p.visibility='household' OR (p.visibility='rna' AND ?=1) ORDER BY p.id DESC",[a.id,rna?1:0]);
+  const [projects]=await pool.execute("SELECT p.*,a.display_name AS owner_name FROM hydra_rna_projects p JOIN accounts a ON a.id=p.owner_id WHERE p.owner_id=? OR p.visibility='household' OR (p.visibility='rna' AND ?=1) OR (?=1 AND EXISTS(SELECT 1 FROM hydra_rna_team t WHERE t.project_id=p.id AND t.account_id=?)) OR (?=1 AND EXISTS(SELECT 1 FROM hydra_rna_reviews v WHERE v.project_id=p.id AND v.state='pending')) ORDER BY p.id DESC",[a.id,rna?1:0,rna?1:0,a.id,master?1:0]);
   const ids=projects.map(p=>p.id),marks=ids.map(()=>'?').join(',');
   const [notes]=await pool.execute("SELECT n.*,a.display_name AS author_name FROM hydra_rna_notes n JOIN accounts a ON a.id=n.author_id WHERE (n.project_id IS NULL AND n.author_id=?)"+(ids.length?" OR n.project_id IN ("+marks+")":"")+" ORDER BY n.id DESC",[a.id,...ids]);
   const [findings]=ids.length?await pool.execute('SELECT * FROM hydra_rna_findings WHERE project_id IN ('+marks+') ORDER BY id DESC',ids):[[]];
-  const [petitions]=await pool.execute("SELECT p.*,h.title,h.detail,h.state,h.decision_note FROM hydra_rna_petitions p JOIN hydra_household_records h ON h.id=p.record_id WHERE h.author_id=? ORDER BY p.record_id DESC",[a.id]);
-  return ok({rna,projects:projects.map(p=>({...p,plan:parse(p.plan),own:p.owner_id===a.id,elapsed:elapsed(p)})),notes,findings,petitions});
+  const [petitions]=await pool.execute("SELECT p.*,h.title,h.detail,h.state,h.decision_note,g.amount AS granted_gil FROM hydra_rna_petitions p JOIN hydra_household_records h ON h.id=p.record_id LEFT JOIN hydra_rna_grants g ON g.record_id=p.record_id WHERE h.author_id=? ORDER BY p.record_id DESC",[a.id]);
+  const [team]=ids.length?await pool.execute('SELECT t.*,a.display_name FROM hydra_rna_team t JOIN accounts a ON a.id=t.account_id WHERE project_id IN ('+marks+')',ids):[[]];
+  const [reviews]=ids.length?await pool.execute('SELECT * FROM hydra_rna_reviews WHERE project_id IN ('+marks+')',ids):[[]];
+  const [candidates]=rna?await pool.execute("SELECT DISTINCT a.id,a.display_name FROM accounts a JOIN account_order_ranks r ON r.account_id=a.id WHERE r.track='household' AND a.is_active=1 AND a.approval_status='approved' ORDER BY a.display_name"):[[]];
+  const noteIds=notes.map(n=>n.id);
+  const [revisions]=noteIds.length?await pool.execute('SELECT r.*,a.display_name AS editor_name FROM hydra_rna_note_revisions r JOIN accounts a ON a.id=r.editor_id WHERE note_id IN ('+noteIds.map(()=>'?').join(',')+') ORDER BY r.id DESC',noteIds):[[]];
+  return ok({rna,master,user_id:a.id,team,candidates,reviews,revisions,projects:projects.map(p=>({...p,plan:parse(p.plan),own:p.owner_id===a.id,collaborator:rna&&team.some(t=>String(t.project_id)===String(p.id)&&t.account_id===a.id),elapsed:elapsed(p)})),notes,findings,petitions});
  }
  if(req.method!=='POST'||path!=='/rna')return fail(404,'not_found');
  const b=await read(req);if(!b)return fail(400,'invalid_request');
@@ -32,18 +38,52 @@ export async function rnaRoute(pool,req,path){
   const plan=normalizePlan(b.plan);
   if(!rna)return fail(403,'research_branch_required');
   if(!valid(b.title,160)||!valid(b.description,12000)||!plan||!['private','rna','household'].includes(b.visibility))return fail(400,'invalid_project');
-  const [r]=await pool.execute('INSERT INTO hydra_rna_projects(owner_id,title,description,visibility,plan) VALUES(?,?,?,?,?)',[a.id,b.title.trim(),b.description.trim(),b.visibility,JSON.stringify(plan)]);return ok({id:r.insertId});
+  const [r]=await pool.execute('INSERT INTO hydra_rna_projects(owner_id,title,description,visibility,plan,research_type) VALUES(?,?,?,?,?,?)',[a.id,b.title.trim(),b.description.trim(),b.visibility,JSON.stringify(plan),valid(b.research_type,80)?b.research_type.trim():'General']);return ok({id:r.insertId});
  }
  if(b.action==='note'&&!b.project_id){
   if(!rna)return fail(403,'research_branch_required');
   if(!valid(b.title,160)||!valid(b.detail,12000))return fail(400,'invalid_note');
   await pool.execute('INSERT INTO hydra_rna_notes(author_id,title,detail) VALUES(?,?,?)',[a.id,b.title.trim(),b.detail.trim()]);return ok({saved:true});
  }
+ if(b.action==='edit_note'){
+  if(!rna||!valid(b.title,160)||!valid(b.detail,12000)||!Number.isSafeInteger(Number(b.note_id)))return fail(400,'invalid_note');
+  return tx(pool,async c=>{
+   const [[n]]=await c.execute('SELECT * FROM hydra_rna_notes WHERE id=? FOR UPDATE',[b.note_id]);
+   if(!n||n.author_id!==a.id)return fail(404,'not_found');
+   await c.execute('INSERT INTO hydra_rna_note_revisions(note_id,title,detail,editor_id) VALUES(?,?,?,?)',[n.id,n.title,n.detail,a.id]);
+   await c.execute('UPDATE hydra_rna_notes SET title=?,detail=? WHERE id=?',[b.title.trim(),b.detail.trim(),n.id]);return ok({saved:true});
+  });
+ }
  if(!Number.isSafeInteger(Number(b.project_id))||Number(b.project_id)<1)return fail(400,'invalid_project');
  return tx(pool,async c=>{
   const [[p]]=await c.execute('SELECT * FROM hydra_rna_projects WHERE id=? FOR UPDATE',[b.project_id]);
-  if(!p||!canReadProject(p,a,rna))return fail(404,'not_found');
-  if(p.owner_id!==a.id||!rna)return fail(403,'project_owner_required');
+  if(!p)return fail(404,'not_found');
+  const [[review]]=await c.execute('SELECT * FROM hydra_rna_reviews WHERE project_id=? FOR UPDATE',[p.id]);
+  const [[member]]=await c.execute('SELECT account_id FROM hydra_rna_team WHERE project_id=? AND account_id=?',[p.id,a.id]);
+  const owner=p.owner_id===a.id,collaborator=!!member&&rna;
+  if(b.action==='review'){
+   if(!master||owner||review?.state!=='pending'||!['approved','returned'].includes(b.decision)||!valid(b.detail,4000))return fail(403,'review_not_allowed');
+   await c.execute('UPDATE hydra_rna_reviews SET state=?,reviewer_id=?,detail=?,decided_at=UTC_TIMESTAMP() WHERE project_id=?',[b.decision,a.id,b.detail.trim(),p.id]);
+   if(b.decision==='approved')await c.execute("UPDATE hydra_rna_projects SET state='completed' WHERE id=?",[p.id]);
+   return ok({saved:true});
+  }
+  if(!canReadProject(p,a,rna)&&!collaborator)return fail(404,'not_found');
+  if(!rna||(!owner&&!(collaborator&&['note','objective'].includes(b.action))))return fail(403,'project_owner_required');
+  if(b.action==='team_add'||b.action==='team_remove'){
+   if(!owner||typeof b.account_id!=='string'||b.account_id===a.id)return fail(400,'invalid_team_member');
+   if(b.action==='team_add'){
+    const [[eligible]]=await c.execute("SELECT a.id FROM accounts a JOIN account_order_ranks r ON r.account_id=a.id WHERE a.id=? AND a.is_active=1 AND a.approval_status='approved' AND r.track='household'",[b.account_id]);
+    if(!eligible)return fail(400,'invalid_team_member');
+    await c.execute('INSERT IGNORE INTO hydra_rna_team(project_id,account_id) VALUES(?,?)',[p.id,b.account_id]);
+   }else await c.execute('DELETE FROM hydra_rna_team WHERE project_id=? AND account_id=?',[p.id,b.account_id]);
+   return ok({saved:true});
+  }
+  if(b.action==='submit_review'){
+   if(!owner||review?.state!=='returned')return fail(409,'review_not_returned');
+   await c.execute("UPDATE hydra_rna_reviews SET state='pending',reviewer_id=NULL,detail=NULL,decided_at=NULL WHERE project_id=?",[p.id]);return ok({saved:true});
+  }
+  if(review?.state==='pending'&&b.action!=='note')return fail(409,'awaiting_research_review');
+  if(review?.state==='returned'&&b.action!=='note')return fail(409,'resubmit_research_for_review');
   const plan=parse(p.plan),phase=plan[Number(p.phase_index)],seconds=elapsed(p);
   if(b.action==='note'){
    if(!valid(b.title,160)||!valid(b.detail,12000))return fail(400,'invalid_note');
@@ -67,7 +107,8 @@ export async function rnaRoute(pool,req,path){
    const [f]=await c.execute('SELECT objective_index,success FROM hydra_rna_findings WHERE project_id=? AND phase_index=?',[p.id,p.phase_index]);
    if(!phaseReady(phase,seconds,f))return fail(409,'phase_requirements_incomplete');
    const done=Number(p.phase_index)+1===plan.length;
-   await c.execute("UPDATE hydra_rna_projects SET state=?,phase_index=?,elapsed_seconds=0,active_since="+(done?'NULL':'UTC_TIMESTAMP()')+" WHERE id=?",[done?'completed':'active',done?p.phase_index:Number(p.phase_index)+1,p.id]);
+   await c.execute("UPDATE hydra_rna_projects SET state=?,phase_index=?,elapsed_seconds=0,active_since="+(done?'NULL':'UTC_TIMESTAMP()')+" WHERE id=?",[done?'paused':'active',done?p.phase_index:Number(p.phase_index)+1,p.id]);
+   if(done)await c.execute("INSERT INTO hydra_rna_reviews(project_id,state) VALUES(?,'pending')",[p.id]);
   }else if(b.action==='archive'&&['completed','failed','draft','paused'].includes(p.state)){
    await c.execute("UPDATE hydra_rna_projects SET state='archived',active_since=NULL WHERE id=?",[p.id]);
   }else if(b.action==='fail'&&['active','paused'].includes(p.state)){
