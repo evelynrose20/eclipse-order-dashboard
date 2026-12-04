@@ -6,3 +6,14 @@
 .eo-search-popover-portaled{background:#1c2c38!important;border:1px solid #bb9968!important;color:#f4e7d7!important;box-shadow:0 18px 45px #000b!important}
 .eo-search-popover-portaled .eo-search-option.focused,.eo-search-popover-portaled .eo-search-option:hover{background:#3b4e5a}
 .eo-search-popover-portaled .eo-search-option[aria-selected=true]{color:#f3ddb7}
+
+/* Nested selectors use the browser top layer, not the parent form's layout. */
+.eo-search-top-dialog{box-sizing:border-box;width:min(520px,calc(100vw - 28px));max-height:85dvh;overflow:auto;padding:16px;border:1px solid #80515a;border-radius:3px;background:#171214;color:#f0e5dc;font:13px var(--imperial-ui,sans-serif)}
+.eo-search-top-dialog::backdrop{background:#08080899}
+.eo-search-top-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.eo-search-top-dialog h3{font:600 23px var(--imperial-heading,serif);margin:0}
+.eo-search-top-dialog>header button{color:#dfc4a5;background:#28191e;border:1px solid #80515a;padding:6px 12px;cursor:pointer}
+.eo-search-top-dialog .eo-search-modal-content{position:static;min-width:0;width:100%;box-sizing:border-box;padding:0;border:0;box-shadow:none;background:transparent}
+.eo-search-top-dialog .eo-search-results{max-height:min(350px,45dvh);overflow-y:auto}
+.eo-search-top-dialog .eo-search-group{background:#28191e;color:#dfc4a5}
+.eo-search-top-dialog .eo-search-option{min-height:40px;color:#f0e5dc}
