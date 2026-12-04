@@ -223,8 +223,10 @@ const settlementTick=async()=>{
   const residential=await runOrderCityResidents(pool,new Date());
   if(residential.arrivals)console.log('[Order cities] New residents:',residential.arrivals);
   const industry=await runIndustryAutomation(pool,new Date());
-  const freight=await runLogisticsAutomation(pool);
-  const npcRelief=await runNpcTradeAutomation(pool);
+  // Historical freight remains available for review; autonomous dispatch is opt-in.
+  const legacyFreightEnabled=process.env.LEGACY_WORLD_FREIGHT_ENABLED==='true';
+  const freight=legacyFreightEnabled?await runLogisticsAutomation(pool):{};
+  const npcRelief=legacyFreightEnabled?await runNpcTradeAutomation(pool):{};
   if(npcRelief.dispatched||npcRelief.delivered||npcRelief.held)console.log('[NPC relief] Dispatched:',npcRelief.dispatched,'delivered:',npcRelief.delivered,'held:',npcRelief.held);
   if(freight.arrived||freight.disrupted||freight.dispatched)console.log('[World freight] Dispatched:',freight.dispatched,'arrived:',freight.arrived,'awaiting review:',freight.disrupted);
   if(industry.production||industry.construction)console.log('[P3 Industry] Production cycles:',industry.production,'construction:',industry.construction);
