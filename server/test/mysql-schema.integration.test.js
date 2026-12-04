@@ -17,7 +17,7 @@ import {logisticsRoute,runLogisticsAutomation} from '../src/world-logistics.js';
 import {runIndustryAutomation} from '../src/world-industry-engine.js';
 import {runSettlementSimulation,settlementSimulationRoute} from '../src/world-settlement-simulation.js';
 import {internalRailRoute} from '../src/internal-rail.js';
-import {craftingRoute} from '../src/crafting.js';
+import {craftingRoute,advanceGardenGrowth} from '../src/crafting.js';
 import {commerceRoute} from '../src/commerce.js';
 import {frontsRoute,runFrontDailyExpenses} from '../src/fronts.js';
 import {constructionRoute} from '../src/construction.js';
@@ -156,6 +156,28 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   assert.equal(growthClock.length,1,'growth clock exists after setup and repeat');
   const [fcPlots]=await admin.query('SELECT id,crop_material FROM fc_garden_plots');
   assert.equal(fcPlots.length,2);
+  // Reproduce older MariaDB installations with differing table defaults.
+  await admin.query("ALTER TABLE fc_garden_bed_genetics MODIFY environment ENUM('temperate','cool','warm') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'temperate'");
+  await admin.query("INSERT INTO fc_garden_cultivars(material_id,name,environment,growth_rate) VALUES('duskbloom','Collation regression','cool',8)");
+  const [[cultivar]]=await admin.query("SELECT id FROM fc_garden_cultivars WHERE name='Collation regression'");
+  await admin.execute("INSERT INTO fc_garden_bed_genetics(plot_id,cultivar_id,environment) VALUES(1,?,'cool')",[cultivar.id]);
+  await admin.query("UPDATE fc_garden_plots SET growth=0,last_growth_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 6 HOUR) WHERE id=1");
+  await advanceGardenGrowth(admin,1);
+  const [[grown]]=await admin.query("SELECT growth FROM fc_garden_plots WHERE id=1");
+  assert.equal(Number(grown.growth),8);
+  const repair=await readFile(new URL('../sql/162_hydra_garden_environment_collation.sql',import.meta.url),'utf8');
+  await admin.query(repair);
+  await admin.query(repair);
+  const [envColumns]=await admin.query("SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('fc_garden_cultivars','fc_garden_bed_genetics') AND COLUMN_NAME='environment'");
+  assert.equal(envColumns.length,2);
+  assert.ok(envColumns.every(c=>c.COLLATION_NAME==='utf8mb4_unicode_ci'));
+  const [[retained]]=await admin.query("SELECT cultivar_id,environment FROM fc_garden_bed_genetics WHERE plot_id=1");
+  assert.equal(String(retained.cultivar_id),String(cultivar.id));
+  assert.equal(retained.environment,'cool');
+  await admin.query("DELETE FROM fc_garden_bed_genetics WHERE plot_id=1");
+  await admin.execute("DELETE FROM fc_garden_cultivars WHERE id=?",[cultivar.id]);
+  await admin.query("UPDATE fc_garden_plots SET growth=0,last_growth_at=UTC_TIMESTAMP() WHERE id=1");
+
   await admin.query(await readFile(new URL('../sql/020_fc_crafting_garden.sql',import.meta.url),'utf8'));
   const [[expeditionTable]]=await admin.query("SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fc_gathering_runs'");
   assert.equal(Number(expeditionTable.n),1);
