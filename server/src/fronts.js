@@ -1,6 +1,6 @@
 import {resolveSession} from './auth.js';
 import {cycleDate} from './treasury.js';
-import {developmentAction,developmentDetails,propertyCreate,createEnterprisePetition,commercialPermission,enterpriseReputation,ensureDevelopment,workforce} from './enterprise-development.js';
+import {developmentAction,developmentDetails,propertyCreate,createEnterprisePetition,commercialPermission,enterpriseReputation,ensureDevelopment,workforce,enterpriseStaffCount} from './enterprise-development.js';
 
 const ok=body=>({status:200,body});
 const fail=(status,error)=>({status,body:{error}});
@@ -193,8 +193,23 @@ export async function frontsRoute(pool,req,path){
  if(!route)return fail(404,'not_found');
  const frontId=Number(route[1]),action=route[2]||'';
  if(!id(frontId))return fail(400,'invalid_front');
- if(req.method==='POST'&&['development/petition','development/execute','development/employment_review'].includes(action)){
-  const b=await read(req);return atomic(pool,async conn=>{const front=await managedFront(conn,frontId,actor,{lock:true});if(!front||front.status==='closed')return fail(403,'front_not_authorized');return developmentAction(conn,actor,front,action.split('/')[1],b,isCommand)})
+ if(req.method==='POST'&&['development/petition','development/execute','development/employment_review','development/npc_assign','development/npc_release','development/request_review'].includes(action)){
+  const b=await read(req);return atomic(pool,async conn=>{const front=await managedFront(conn,frontId,actor,{lock:true});if(!front||(front.status==='closed'&&action!=='development/npc_release'))return fail(403,'front_not_authorized');return developmentAction(conn,actor,front,action.split('/')[1],b,isCommand)})
+ }
+ if(req.method==='GET'&&action==='npc_candidates'){
+  if(!isCommand)return fail(403,'household_authority_required');
+  const [workers]=await pool.execute("SELECT r.id,r.name,r.occupation,s.name AS settlement FROM hydra_household_residents r JOIN hydra_resident_homes h ON h.resident_id=r.id JOIN world_settlements s ON s.id=h.settlement_id LEFT JOIN hydra_enterprise_workers w ON w.resident_id=r.id WHERE r.assignment='unassigned' AND w.resident_id IS NULL ORDER BY r.name");return ok({workers});
+ }
+ if(req.method==='POST'&&action==='requests'){
+  const b=await read(req);if(!id(b?.offering_id)||!str(b.note,900)||!uuid(b.character_id))return fail(400,'invalid_customer_request');
+  return atomic(pool,async conn=>{
+   const [[front]]=await conn.execute('SELECT * FROM order_fronts WHERE id=? FOR UPDATE',[frontId]);if(!front||front.status!=='active'||!await characterOwner(conn,b.character_id,actor.id))return fail(403,'eligible_character_required');
+   if(await managedFront(conn,frontId,actor))return fail(403,'self_request_prohibited');
+   const [[offer]]=await conn.execute('SELECT * FROM order_front_offerings WHERE id=? AND front_id=? AND is_active=1',[b.offering_id,frontId]);if(!offer)return fail(404,'offering_unavailable');
+   if(!await commercialPermission(conn,frontId,offer.offer_type+':'+(offer.material_id||offer.name)))return fail(403,'commercial_charter_required');
+   const [[existing]]=await conn.execute("SELECT id FROM hydra_enterprise_requests WHERE front_id=? AND offering_id=? AND account_id=? AND state IN ('pending','accepted')",[frontId,offer.id,actor.id]);if(existing)return fail(409,'request_already_open');
+   await conn.execute('INSERT INTO hydra_enterprise_requests(front_id,offering_id,character_id,account_id,note) VALUES(?,?,?,?,?)',[frontId,offer.id,b.character_id,actor.id,b.note.trim()]);return ok({saved:true});
+  })
  }
  if(req.method==='POST'&&action==='employment'){
   const b=await read(req);return atomic(pool,async conn=>{const [[front]]=await conn.execute("SELECT status FROM order_fronts WHERE id=? FOR UPDATE",[frontId]);if(!front||front.status!=='active'||!await characterOwner(conn,b?.character_id,actor.id))return fail(403,'eligible_character_required');
@@ -229,7 +244,8 @@ export async function frontsRoute(pool,req,path){
   ]);
   const [activity]=manage?await pool.execute("SELECT DATE_FORMAT(created_at,'%Y-%m-%d') AS day,kind,SUM(amount) AS total,SUM(CASE WHEN kind='trade_income' THEN gross_amount-amount ELSE 0 END) AS house_share FROM order_front_ledger WHERE front_id=? AND created_at>=UTC_DATE()-INTERVAL 29 DAY GROUP BY DATE_FORMAT(created_at,'%Y-%m-%d'),kind ORDER BY day",[frontId]):[[]];
   const [[clock]]=await pool.query("SELECT DATE_FORMAT(UTC_DATE(),'%Y-%m-%d') AS today");
-  return ok({activity,today:clock.today,development:await developmentDetails(pool,frontId,manage),front:{...front,balance:manage?Number(front.balance):null,order_share_percent:manage?Number(front.order_share_percent):null,license_terms:manage?front.license_terms:null,can_manage:manage,ic_approved:!!front.ic_approved,site_approved:!!front.site_approved},offers:offers.filter(o=>manage||o.is_active),staff,stocks,ledger,daily_expenses:dailyExpenses,supply_requirements:supplyRequirements,daily_supplies:dailySupplies,change_requests:changes});
+  const [customerRequests]=await pool.execute('SELECT r.id,r.offering_id,r.state,r.note,r.created_at,o.name AS offering_name,c.character_name FROM hydra_enterprise_requests r JOIN order_front_offerings o ON o.id=r.offering_id JOIN characters c ON c.id=r.character_id WHERE r.front_id=?'+(manage?'':' AND r.account_id=?')+' ORDER BY r.id DESC LIMIT 100',manage?[frontId]:[frontId,actor.id]);
+  return ok({customer_requests:customerRequests,activity,today:clock.today,development:await developmentDetails(pool,frontId,manage),front:{...front,balance:manage?Number(front.balance):null,order_share_percent:manage?Number(front.order_share_percent):null,license_terms:manage?front.license_terms:null,can_manage:manage,ic_approved:!!front.ic_approved,site_approved:!!front.site_approved},offers:offers.filter(o=>manage||o.is_active),staff,stocks,ledger,daily_expenses:dailyExpenses,supply_requirements:supplyRequirements,daily_supplies:dailySupplies,change_requests:changes});
  }
  if(action==='approve'&&req.method==='POST'){
   const b=await read(req);
@@ -277,7 +293,7 @@ export async function frontsRoute(pool,req,path){
    if(Number(ledger.n)||Number(deliveries.n))return fail(409,'enterprise_has_financial_history');
    await conn.execute("UPDATE hydra_household_records h JOIN hydra_enterprise_petitions p ON p.record_id=h.id SET h.state='withdrawn' WHERE p.front_id=? AND h.state='submitted'",[frontId]);
    await conn.execute('UPDATE hydra_enterprise_properties SET front_id=NULL,available=1 WHERE front_id=?',[frontId]);
-   for(const table of ['order_front_daily_supplies','order_front_daily_expenses','order_front_supply_requirements','order_front_stock','order_front_offerings','order_front_staff','order_front_change_requests','hydra_enterprise_charter','hydra_enterprise_employment','hydra_enterprise_reputation','hydra_enterprise_petitions','hydra_enterprise_development'])await conn.execute('DELETE FROM '+table+' WHERE front_id=?',[frontId]);
+   for(const table of ['hydra_enterprise_requests','hydra_enterprise_workers','order_front_daily_supplies','order_front_daily_expenses','order_front_supply_requirements','order_front_stock','order_front_offerings','order_front_staff','order_front_change_requests','hydra_enterprise_charter','hydra_enterprise_employment','hydra_enterprise_reputation','hydra_enterprise_petitions','hydra_enterprise_development'])await conn.execute('DELETE FROM '+table+' WHERE front_id=?',[frontId]);
    await conn.execute('DELETE FROM order_fronts WHERE id=?',[frontId]);
    return ok({removed:true});
   });
@@ -342,6 +358,8 @@ export async function frontsRoute(pool,req,path){
    if(!front||front.status!=='active')return fail(403,'front_not_authorized');
    const [characters]=await conn.execute('SELECT c.id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE c.id=? AND a.is_active=1 AND a.approval_status="approved"',[b.character_id]);
    if(!characters.length)return fail(404,'character_not_eligible');
+   const [[existingStaff]]=await conn.execute('SELECT character_id FROM order_front_staff WHERE front_id=? AND character_id=?',[frontId,b.character_id]);
+   if(!existingStaff){const d=await ensureDevelopment(conn,frontId);if(await enterpriseStaffCount(conn,frontId)>=workforce(d.level))return fail(409,'workforce_capacity_reached');}
    await conn.execute('INSERT INTO order_front_staff(front_id,character_id,staff_role,assigned_by) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE staff_role=VALUES(staff_role),assigned_by=VALUES(assigned_by)',
     [frontId,b.character_id,b.staff_role,actor.id]);
    return ok({status:'assigned'});
