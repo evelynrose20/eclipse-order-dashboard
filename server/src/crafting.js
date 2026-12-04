@@ -1,3 +1,4 @@
+import {workshopEligible,workshopCharacterAllowed} from './workshop-eligibility.js';
 import {randomInt,randomUUID} from 'node:crypto';
 import {resolveSession} from './auth.js';
 
@@ -38,20 +39,9 @@ const withTransaction=async(pool,fn)=>{
  catch(e){await conn.rollback();throw e}
  finally{conn.release()}
 };
-export function wildernessEligible(character){
- if(!character)return false;
- if(!Number(character.collar_bound))return true;
- const ranks=['eclipse_attendant','silken_thrall','violet_keeper','serpents_chosen','eclipsed_consort'];
- return ranks.includes(character.servitude_rank);
-}
+export function wildernessEligible(character){return workshopEligible(character)}
 async function checkCharacter(conn,user,characterId,{wilderness=false}={}){
- if(!validUuid(characterId))return false;
- const [rows]=await conn.execute(
-  "SELECT c.id,c.player_account_id,c.collar_bound,cor.rank_code AS servitude_rank FROM characters c LEFT JOIN character_order_ranks cor ON cor.character_id=c.id AND cor.rank_code IN (SELECT code FROM order_rank_catalog WHERE track='servitude') WHERE c.id=? LIMIT 1",
-  [characterId]);
- const c=rows[0];
- if(!c||c.player_account_id!==user.id)return false;
- return !wilderness||wildernessEligible(c);
+ return workshopCharacterAllowed(conn,user,characterId,{care:!wilderness});
 }
 async function characterLevel(conn,user,characterId){
  const [rows]=await conn.execute(
@@ -219,7 +209,8 @@ export async function craftingRoute(pool,req,path){
    pool.query('SELECT plot_id,COUNT(*) AS helpers FROM fc_garden_care WHERE care_date=UTC_DATE() GROUP BY plot_id'),
    pool.query('SELECT id,name,description,sort_order FROM fc_recipe_categories ORDER BY sort_order,name')
   ]);
-  return ok({materials,categories,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
+  const [eligibleCharacters]=await pool.execute("SELECT c.id,c.collar_bound,cor.rank_code AS servitude_rank FROM characters c LEFT JOIN character_order_ranks cor ON cor.character_id=c.id AND cor.rank_code IN (SELECT code FROM order_rank_catalog WHERE track='servitude') WHERE c.player_account_id=?",[user.id]);
+  return ok({workshop_eligible_character_ids:eligibleCharacters.filter(workshopEligible).map(c=>c.id),materials,categories,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
  }
  if(path==='/workshop/recruit'&&req.method==='POST'){
   const body=await read(req);
@@ -361,7 +352,7 @@ export async function craftingRoute(pool,req,path){
   const body=await read(req),qty=amount(body?.quantity);
   if(!validId(body?.recipe_id)||!qty||!validUuid(body?.character_id)||!['shared','reserved'].includes(body.destination||'shared'))return fail(400,'invalid_craft');
   return withTransaction(pool,async conn=>{
-   if(!await checkCharacter(conn,user,body.character_id))return fail(403,'character_not_owned');
+   if(!await checkCharacter(conn,user,body.character_id,{wilderness:true}))return fail(403,'workshop_rank_required');
    const [recipes]=await conn.execute('SELECT output_material,output_quantity,minimum_level FROM fc_recipes WHERE id=?',[body.recipe_id]);
    if(!recipes.length)return fail(404,'recipe_not_found');
    if(recipes[0].output_material==='blood-bag')return fail(403,'blood_production_required');
@@ -408,7 +399,7 @@ export async function craftingRoute(pool,req,path){
   if(!Number.isInteger(plotId)||plotId<1||plotId>255)return fail(400,'invalid_garden_action');
   return withTransaction(pool,async conn=>{
    if(!validUuid(body?.character_id))return fail(400,'character_required');
-   if(!await checkCharacter(conn,user,body.character_id))return fail(403,'character_not_owned');
+   if(!await checkCharacter(conn,user,body.character_id,{wilderness:action!=='care'}))return fail(403,'workshop_rank_required');
    await advanceGardenGrowth(conn,plotId);
    const [plots]=await conn.execute('SELECT id,crop_material,growth,health FROM fc_garden_plots WHERE id=? FOR UPDATE',[plotId]);
    if(!plots.length)return fail(404,'plot_not_found');
