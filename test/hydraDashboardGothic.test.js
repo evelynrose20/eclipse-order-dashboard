@@ -22,7 +22,8 @@ test('gothic dashboard does not recolor terrain, faction/unit condition or world
  assert.match(theme,/No global overrides for terrain, units, statuses/);
  assert.doesNotMatch(theme,/\.map-token\.ally\s*\{|\.map-token\.enemy\s*\{/);
  assert.match(read('src/WorldAdministration.jsx'),/weather_mode:'garlean_seasonal'/);
- assert.match(read('src/LocalWorkspace.jsx'),/request\('\/admin\/order-ranks'\)/);
+ assert.match(workspace,/request\('\/admin\/accounts'\)/);
+ assert.doesNotMatch(workspace,/request\('\/admin\/order-ranks'\)/);
 });
 test('active member entrypoints no longer advertise the old imperial organization',()=>{
  assert.match(login,/THE HOUSE OPENS ITS DOORS/);
