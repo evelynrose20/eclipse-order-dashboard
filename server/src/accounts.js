@@ -37,10 +37,12 @@ export async function accountRoute(pool,req,path){
   );
   const [standingRows]=await pool.query('SELECT account_id,clearance,rna_rank,thorn_rank FROM hydra_account_standing');
   const standingById=new Map(standingRows.map(r=>[r.account_id,r]));
+  const [seats]=await pool.query('SELECT DISTINCT c.player_account_id AS account_id FROM hydra_sovereign_seats s JOIN characters c ON c.id=s.character_id');
+  const sovereignAccounts=new Set(seats.map(s=>s.account_id));
   const [rankRows]=await pool.query('SELECT account_id,track,rank_code FROM account_order_ranks');
   const assigned=new Map();
   for(const item of rankRows){if(!assigned.has(item.account_id))assigned.set(item.account_id,{});assigned.get(item.account_id)[item.track]=item.rank_code}
-  return {status:200,body:rows.map(row=>({...row,order_ranks:assigned.get(row.user_id)||{},hydra_standing:standingById.get(row.user_id)||{clearance:1,rna_rank:0,thorn_rank:0}}))};
+  return {status:200,body:rows.map(row=>({...row,order_ranks:assigned.get(row.user_id)||{},hydra_standing:{...(standingById.get(row.user_id)||{clearance:1,rna_rank:0,thorn_rank:0}),...(sovereignAccounts.has(row.user_id)?{clearance:10}:{})}}))};
  }
  if(path==='/admin/order-ranks'&&req.method==='GET'){
   const [ranks]=await pool.query('SELECT code,track,title,sort_order FROM order_rank_catalog ORDER BY FIELD(track,"leadership","membership","snakes","fangs","golden_claws","household","servitude"),sort_order');
