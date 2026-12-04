@@ -37,7 +37,7 @@ test('Workshop, Fronts and construction keep material-only options callbacks',()
  for(const name of ['Workshop.jsx','Fronts.jsx','ConstructionProjects.jsx']){
   const source=read('src/'+name);
   if(name!=='Fronts.jsx')assert.doesNotMatch(source,/<SearchPicker\b/,name);
-  else for(const match of source.matchAll(/<SearchPicker\b[^\n]*?\/>/g))assert.match(match[0],/character|personnel/i,'SearchPicker is only for personnel, not materials');
+  else for(const match of source.matchAll(/<SearchPicker\b[^\n]*?\/>/g))assert.match(match[0],/ariaLabel="(?:Search player characters|Search available residents|Choose your character)"/,'SearchPicker is only for characters and residents, not materials');
   assert.match(source,/options=\{/);
  }
 });
