@@ -686,6 +686,12 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   }
   const exhausted=await craftingRoute(admin,request('POST',{zone_id:'ironridge-quarry',material_id:'iron-ore',character_id:char.body.id}),'/workshop/gather');
   assert.equal(exhausted.status,409,'daily expedition cap must be enforced');
+  const professionRule=await craftingRoute(admin,request('POST',{kind:'recipe',blueprint_id:'smelt-iron',profession_id:'blacksmith',required_level:1,xp_reward:50}),'/workshop/professions/requirement');
+  assert.equal(professionRule.status,200);
+  const unlearnedCraft=await craftingRoute(admin,request('POST',{recipe_id:'smelt-iron',quantity:1,character_id:char.body.id}),'/workshop/craft');
+  assert.equal(unlearnedCraft.status,403);
+  const learned=await craftingRoute(admin,request('POST',{character_id:char.body.id,profession_id:'blacksmith'}),'/workshop/professions/learn');
+  assert.equal(learned.status,200);
   const crafted=await craftingRoute(admin,request('POST',{recipe_id:'smelt-iron',quantity:1,character_id:char.body.id}),'/workshop/craft');
   assert.equal(crafted.status,200,JSON.stringify(crafted.body));
   const [[ironStock]]=await admin.execute("SELECT quantity FROM fc_material_stock WHERE material_id='iron-ingot'");
@@ -694,6 +700,12 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   assert.equal(oreStock.quantity,gatheredTotal-3);
   const noStock=await craftingRoute(admin,request('POST',{recipe_id:'smelt-iron',quantity:100,character_id:char.body.id}),'/workshop/craft');
   assert.equal(noStock.status,409,'insufficient stock must roll back atomically');
+  const professionRecords=await craftingRoute(admin,request('GET'),'/workshop/professions');
+  const smith=professionRecords.body.progress.find(p=>p.character_id===char.body.id&&p.profession_id==='blacksmith');
+  assert.equal(smith.level,2);
+  assert.equal(Number(smith.total_xp),50,'failed crafts must not award XP');
+  await admin.query("DELETE FROM fc_profession_blueprints WHERE kind='recipe' AND blueprint_id='smelt-iron'");
+
   const noCharacterCare=await craftingRoute(admin,request('POST',{action:'water'}),'/workshop/garden/1/care');
   assert.equal(noCharacterCare.status,400,'garden requires a character sheet');
   const care=await craftingRoute(admin,request('POST',{character_id:char.body.id,action:'water'}),'/workshop/garden/1/care');
