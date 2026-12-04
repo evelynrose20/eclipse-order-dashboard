@@ -1,7 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {setEncounterMap,moveEncounterToken,setEncounterMapImage,saveEncounterWaymarks} from './apiBridge.js';
+import {setEncounterMap,moveEncounterToken,setEncounterMapImage,saveEncounterWaymarks,saveTacticalState} from './apiBridge.js';
 import './battlemap.css';
+import {useHouseholdConfirm} from './HouseholdConfirm.jsx';
+import TacticalOverlay from './TacticalOverlay.jsx';
 
+const SHAPES=['circle','cone','line','rectangle','donut','draw','fog'];
 const MARK_IDS=['A','B','C','D','1','2','3','4'];
 const clamp=v=>Math.max(0,Math.min(1,v));
 const point=(event,board)=>{
@@ -19,7 +22,7 @@ const locationStyle=p=>({left:(p.x*100)+'%',top:(p.y*100)+'%'});
 function Token({combatant,canDirect,selected,position,playerView=false}){
  const hp=Math.max(0,Math.min(100,combatant.hp/Math.max(1,combatant.max_hp)*100));
  return <button type="button" data-token={combatant.id} disabled={!canDirect}
-  className={'map-token map-floating '+(combatant.kind==='npc'?'enemy':combatant.kind==='ally'?'npc-ally ally':'ally')+(selected?' selected':'')}
+  className={'map-token map-floating '+(combatant.kind==='npc'?'enemy':combatant.kind==='ally'?'npc-ally ally':'ally')+(selected?' selected':'')+(!playerView&&Number(combatant.hp)===0?' defeated':'')}
   style={locationStyle(position)}
   title={playerView?combatant.name:combatant.name+' · '+combatant.hp+'/'+combatant.max_hp+' HP · AC '+combatant.ac}
   aria-label={playerView?combatant.name:combatant.name+' '+combatant.hp+' of '+combatant.max_hp+' HP'}>
@@ -29,6 +32,15 @@ function Token({combatant,canDirect,selected,position,playerView=false}){
 }
 export default function BattleMap({encounter,canDirect,onRefresh,onError,playerView=false}){
  const [selected,setSelected]=useState(null);
+ const [confirmAction,confirmation]=useHouseholdConfirm();
+ const [expanded,setExpanded]=useState(false);
+ const [privateLayer,setPrivateLayer]=useState(false);
+ const [sketch,setSketch]=useState(null);
+ const [undo,setUndo]=useState([]);
+ const [redo,setRedo]=useState([]);
+ const [dimensions,setDimensions]=useState(null);
+ const panel=useRef(null),settings=useRef(null),overlayDrag=useRef(null);
+ const tactical=encounter.tactical_state||{snap:false,unit:'yalms',scale:1,overlays:[]};
  const [placingMark,setPlacingMark]=useState(null);
  const [saving,setSaving]=useState(false);
  const [preview,setPreview]=useState(null);
@@ -36,6 +48,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const [zoom,setZoom]=useState(1);
  const [pan,setPan]=useState({x:0,y:0});
  const [tool,setTool]=useState(canDirect?'move':'pan');
+ const overlayTool=SHAPES.includes(tool);
  const [gridVisible,setGridVisible]=useState(true);
  const [settingsOpen,setSettingsOpen]=useState(false);
  const [measurement,setMeasurement]=useState(null);
@@ -46,6 +59,15 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const combatants=encounter.combatants||[];
  const marks=encounter.waymarks||{};
  useEffect(()=>{setSelected(null);setPlacingMark(null);setPreview(null);setImageUrl(encounter.map_image_url||'');setZoom(1);setPan({x:0,y:0});setTool(canDirect?'move':'pan');setMeasurement(null)},[encounter.id]);
+ useEffect(()=>{const el=settings.current;if(settingsOpen&&el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[settingsOpen]);
+ useEffect(()=>{function changed(){setExpanded(document.fullscreenElement===panel.current)}document.addEventListener('fullscreenchange',changed);return()=>document.removeEventListener('fullscreenchange',changed)},[]);
+ async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await panel.current.requestFullscreen()}catch(e){onError(e.message)}}
+ function snapPoint(p){return tactical.snap&&p?{x:(Math.min(cols-1,Math.floor(p.x*cols))+.5)/cols,y:(Math.min(rows-1,Math.floor(p.y*rows))+.5)/rows}:p}
+ async function persistTactical(next){if(!canDirect||saving)return;setSaving(true);try{await saveTacticalState(encounter.id,next);await onRefresh()}catch(e){onError(e.message)}finally{setSaving(false);setSketch(null)}}
+ function overlayStart(e){if(!canDirect||saving||e.button!==0)return;const p=point(e,board.current);overlayDrag.current=e.pointerId;board.current.setPointerCapture(e.pointerId);setSketch({kind:tool,x:p.x,y:p.y,ex:p.x,ey:p.y,hidden:tool!=='fog'&&privateLayer})}
+ function overlayMove(e){if(overlayDrag.current!==e.pointerId)return;const p=point(e,board.current);setSketch(old=>old?{...old,ex:p.x,ey:p.y}:null)}
+ function overlayEnd(e){if(overlayDrag.current!==e.pointerId)return;overlayDrag.current=null;if(!sketch)return;const p=point(e,board.current);void persistTactical({...tactical,overlays:[...tactical.overlays,{...sketch,ex:p.x,ey:p.y}]})}
+ async function replay(from,to,setFrom,setTo){if(!from.length||saving)return;const item=from.at(-1);setSaving(true);try{await moveEncounterToken(item.id,item.point?.x??null,item.point?.y??null);setFrom(from.slice(0,-1));setTo([...to,{id:item.id,point:tokenPoint(combatants.find(c=>c.id===item.id)||{},cols,rows)}]);await onRefresh()}catch(e){onError(e.message)}finally{setSaving(false)}}
  const setMapZoom=next=>setZoom(Math.max(.75,Math.min(2.5,Math.round(next*100)/100)));
  function beginPan(e){if(tool!=='pan'||e.button!==0)return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);panDrag.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:pan}}
  function movingPan(e){if(!panDrag.current||panDrag.current.id!==e.pointerId)return;const d=panDrag.current;setPan({x:d.start.x+e.clientX-d.x,y:d.start.y+e.clientY-d.y})}
@@ -60,7 +82,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  async function placeToken(id,p){
   if(!canDirect||saving)return;
   setSaving(true);
-  try{await moveEncounterToken(id,p?.x??null,p?.y??null);setSelected(null);await onRefresh()}
+  try{const before=tokenPoint(combatants.find(c=>c.id===id)||{},cols,rows);p=snapPoint(p);await moveEncounterToken(id,p?.x??null,p?.y??null);setUndo(old=>[...old,{id,point:before}].slice(-50));setRedo([]);setSelected(null);await onRefresh()}
   catch(e){onError(e.message)}finally{setSaving(false);setPreview(null)}
  }
  async function saveMarks(next){
@@ -69,9 +91,9 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   try{await saveEncounterWaymarks(encounter.id,next);setPlacingMark(null);await onRefresh()}
   catch(e){onError(e.message)}finally{setSaving(false);setPreview(null)}
  }
- async function updateMap(nextStyle){
+ async function updateMap(nextStyle,nextCols=cols,nextRows=rows){
   setSaving(true);
-  try{await setEncounterMap(encounter.id,cols,rows,nextStyle);await onRefresh()}
+  try{await setEncounterMap(encounter.id,nextCols,nextRows,nextStyle);await onRefresh()}
   catch(e){onError(e.message)}finally{setSaving(false)}
  }
  async function updateImage(e){
@@ -124,7 +146,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   if(placingMark)void saveMarks({...marks,[placingMark]:p});
   else if(chosen)void placeToken(chosen.id,p);
  }
- return <section className={"panel battlemap-panel"+(playerView?" battlemap-player":" battlemap-director")}>
+ return <section ref={panel} className={"panel battlemap-panel"+(playerView?" battlemap-player":" battlemap-director")}>
   <div className="map-command-bar">
    <div className="map-tools-primary">
     {canDirect&&<button type="button" className={'map-tool '+(tool==='move'?'active':'')} aria-pressed={tool==='move'} onClick={()=>{setTool('move');setPlacingMark(null)}} title="Move tokens">✥ <span>Move</span></button>}
@@ -137,22 +159,32 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
     <button type="button" aria-label="Zoom out" disabled={zoom<=.75} onClick={()=>setMapZoom(zoom-.25)}>−</button>
     <output aria-label="Zoom level">{Math.round(zoom*100)}%</output>
     <button type="button" aria-label="Zoom in" disabled={zoom>=2.5} onClick={()=>setMapZoom(zoom+.25)}>+</button>
-    <button type="button" aria-label="Reset map view" onClick={()=>{setZoom(1);setPan({x:0,y:0})}}>Reset</button>
+    <button type="button" aria-label="Reset map view" onClick={()=>{setZoom(1);setPan({x:0,y:0})}}>Reset</button><button type="button" onClick={fullscreen} aria-label="Toggle fullscreen"><i className="fa-solid fa-expand"/> {expanded?"Exit":"Fullscreen"}</button>
    </div>
   </div>
-  {canDirect&&settingsOpen&&<div className="map-settings-panel">
+  {canDirect&&<div className="map-tactical-toolbar">
+   {SHAPES.map(kind=><button type="button" key={kind} className={'map-tool '+(tool===kind?'active':'')} aria-pressed={tool===kind} onClick={()=>{setTool(kind);setSelected(null);setPlacingMark(null)}}>{kind}</button>)}
+   <label><input type="checkbox" checked={privateLayer} onChange={e=>setPrivateLayer(e.target.checked)}/> GM only</label>
+   <button type="button" disabled={saving||!tactical.overlays.length} onClick={()=>persistTactical({...tactical,overlays:tactical.overlays.slice(0,-1)})}>Remove last overlay</button>
+   <button type="button" disabled={saving||!undo.length} onClick={()=>replay(undo,redo,setUndo,setRedo)}>Undo move</button><button type="button" disabled={saving||!redo.length} onClick={()=>replay(redo,undo,setRedo,setUndo)}>Redo move</button>
+  </div>}
+  {canDirect&&settingsOpen&&<dialog ref={settings} className="map-settings-panel map-settings-dialog" onCancel={e=>{e.preventDefault();setSettingsOpen(false)}} aria-label="Map settings">
+    <button type="button" className="mini-btn" onClick={()=>setSettingsOpen(false)}>Close</button>
+    <form className="map-calibration" onSubmit={e=>{e.preventDefault();updateMap(style,Number(dimensions?.cols??cols),Number(dimensions?.rows??rows))}}><label>Columns<input type="number" min="8" max="30" value={dimensions?.cols??cols} onChange={e=>setDimensions({...dimensions,cols:e.target.value})}/></label><label>Rows<input type="number" min="6" max="20" value={dimensions?.rows??rows} onChange={e=>setDimensions({...dimensions,rows:e.target.value})}/></label><button type="submit" disabled={saving}>Apply grid</button></form>
+    <div className="map-calibration"><label><input type="checkbox" checked={tactical.snap} disabled={saving} onChange={e=>persistTactical({...tactical,snap:e.target.checked})}/> Snap to grid</label><label>Units<select value={tactical.unit} disabled={saving} onChange={e=>persistTactical({...tactical,unit:e.target.value})}><option>yalms</option><option>feet</option><option>squares</option></select></label><label>Units per square<input type="number" min=".1" max="100" step=".1" defaultValue={tactical.scale} onBlur={e=>{const scale=Number(e.target.value);if(scale>=.1&&scale<=100&&scale!==tactical.scale)persistTactical({...tactical,scale})}}/></label></div>
     <div className="map-settings-header"><strong>Map settings</strong><label className="field map-style-picker"><span>TERRAIN</span><select disabled={saving} value={style} onChange={e=>updateMap(e.target.value)}><option value="dungeon">Dungeon stone</option><option value="forest">Woodland</option><option value="parchment">Parchment</option></select></label></div>
     <form className="map-image-form" onSubmit={updateImage}><label className="field"><span>BATTLE MAP IMAGE URL</span><input type="url" value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="https://example.com/map.webp"/></label><button className="mini-btn" type="submit" disabled={saving}>Apply image</button></form>
     <div className="waymark-tools"><div><strong>Waymarks</strong><p className="muted">Choose a marker then place it on the map.</p></div><div className="waymark-picker">{MARK_IDS.map(id=><button type="button" key={id} disabled={saving} className={'waymark-choice mark-'+id+(placingMark===id?' active':'')} aria-pressed={placingMark===id} onClick={()=>{setTool('move');setSelected(null);setPlacingMark(placingMark===id?null:id)}}>{id}</button>)}</div>
-     <div className="waymark-actions"><button className="mini-btn" disabled={!placingMark||!marks[placingMark]||saving} onClick={()=>{const next={...marks};delete next[placingMark];saveMarks(next)}}>Remove waymark</button><button className="mini-btn" disabled={!Object.keys(marks).length||saving} onClick={()=>{if(window.confirm('Clear all waymarks?'))saveMarks({})}}>Clear all</button></div>
+     <div className="waymark-actions"><button className="mini-btn" disabled={!placingMark||!marks[placingMark]||saving} onClick={()=>{const next={...marks};delete next[placingMark];saveMarks(next)}}>Remove waymark</button><button className="mini-btn" disabled={!Object.keys(marks).length||saving} onClick={()=>{confirmAction('Clear all waymarks?').then(ok=>{if(ok)saveMarks({})})}}>Clear all</button></div>
     </div>
-  </div>}
+  </dialog>}
   <div className={'map-viewport '+(tool==='pan'?'panning':'')} onPointerDown={beginPan} onPointerMove={movingPan} onPointerUp={endPan} onPointerCancel={endPan} onWheel={wheelZoom} role="group" aria-label="Battlefield viewport">
   <div ref={board} className={'tactical-board terrain-'+style} role="group" aria-label="Free movement battle map"
-   tabIndex={canDirect?0:undefined} onPointerDown={e=>{if(tool==='measure')startMeasurement(e);else pointerDown(e)}} onPointerMove={e=>{if(tool==='measure')moveMeasurement(e);else pointerMove(e)}} onPointerUp={e=>{if(tool==='measure')endMeasurement(e);else pointerUp(e)}} onPointerCancel={e=>{drag.current=null;measureDrag.current=null;setPreview(null)}} onKeyDown={keyDown}
-   style={{aspectRatio:cols+'/'+rows,transform:'translate('+pan.x+'px,'+pan.y+'px) scale('+zoom+')','--map-cols':cols,'--map-rows':rows,...(encounter.map_image_url?{backgroundImage:'url('+JSON.stringify(encounter.map_image_url)+')',backgroundSize:'cover',backgroundPosition:'center'}:{})}}>
+   tabIndex={canDirect?0:undefined} onPointerDown={e=>{if(overlayTool)overlayStart(e);else if(tool==='measure')startMeasurement(e);else pointerDown(e)}} onPointerMove={e=>{if(overlayTool)overlayMove(e);else if(tool==='measure')moveMeasurement(e);else pointerMove(e)}} onPointerUp={e=>{if(overlayTool)overlayEnd(e);else if(tool==='measure')endMeasurement(e);else pointerUp(e)}} onPointerCancel={e=>{drag.current=null;measureDrag.current=null;overlayDrag.current=null;setSketch(null);setPreview(null)}} onKeyDown={keyDown}
+   style={{aspectRatio:cols+'/'+rows,transform:'translate('+pan.x+'px,'+pan.y+'px) scale('+zoom+')','--map-cols':cols,'--map-rows':rows,...(encounter.map_image_url?{backgroundImage:'url('+JSON.stringify(encounter.map_image_url)+')',backgroundSize:'100% 100%',backgroundPosition:'center'}:{})}}>
    {gridVisible&&<div className="map-grid-overlay" aria-hidden="true" style={{backgroundSize:(100/cols)+'% '+(100/rows)+'%'}}/>}
    {measurement&&<svg className="map-measurement" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1={measurement.start.x*100} y1={measurement.start.y*100} x2={measurement.end.x*100} y2={measurement.end.y*100} stroke="#f4dc99" strokeWidth=".5" strokeDasharray="1.5 1"/><circle cx={measurement.start.x*100} cy={measurement.start.y*100} r=".85" fill="#f4dc99"/><circle cx={measurement.end.x*100} cy={measurement.end.y*100} r=".85" fill="#f4dc99"/></svg>}
+   <TacticalOverlay overlays={[...tactical.overlays,...(sketch?[sketch]:[])]} cols={cols} rows={rows} director={canDirect}/>
    {MARK_IDS.filter(id=>marks[id]).map(id=><button key={id} type="button" data-waymark={id} className={'waymark-onboard mark-'+id+(placingMark===id?' active':'')}
       disabled={!canDirect} style={locationStyle(preview?.mark===id?preview:marks[id])} title={'Waymark '+id}>{id}</button>)}
    {onBoard.map(c=><Token key={c.id} combatant={c} playerView={playerView} canDirect={canDirect} selected={selected===c.id}
@@ -167,9 +199,10 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
    </div>
    {selected&&canDirect&&<button className="mini-btn" disabled={saving} onClick={()=>placeToken(selected,null)}>Remove selected token from map</button>}
   </div>}
-  {measurement&&<div className="map-measure-label" role="status">Distance: {measureDistance} grid squares <button type="button" className="mini-btn" onClick={()=>setMeasurement(null)}>Clear</button></div>}
+  {measurement&&<div className="map-measure-label" role="status">Distance: {Math.round(measureDistance*tactical.scale*10)/10} {tactical.unit} <button type="button" className="mini-btn" onClick={()=>setMeasurement(null)}>Clear</button></div>}
   {playerView&&<div className="map-player-key"><span><i className="map-legend-ally"/> Players</span><span><i className="map-legend-npc-ally"/> NPC allies</span><span><i className="map-legend-enemy"/> Enemies</span></div>}
 
+  {confirmation}
   {saving&&<p className="muted" role="status">Saving map changes…</p>}
  </section>;
 }
