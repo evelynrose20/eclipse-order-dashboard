@@ -114,7 +114,7 @@ export async function developmentAction(db,actor,front,action,b,isCommand){
 }
 export async function propertyCreate(db,b){
  if(!valid(b?.name,120)||!valid(b.location,150)||!['rent','purchase','build'].includes(b.tenure)||!integer(b.price,0,100000000)||!integer(b.daily_rent,0,100000)||!integer(b.initial_level,1,5)||!integer(b.max_level,b.initial_level,5)||!integer(b.world_quantity,0,100000)||!integer(b.workshop_quantity,0,100000)||typeof b.furnishings_allowed!=='boolean')return fail(400,'invalid_property');
- if((b.tenure==='build'||b.max_level>b.initial_level)&&!b.world_quantity)return fail(400,'world_construction_recipe_required');
+ if((b.tenure==='build'||b.max_level>b.initial_level)&&!b.world_quantity&&!b.workshop_quantity)return fail(400,'construction_material_required');
  if(b.world_quantity){const [[w]]=await db.execute('SELECT 1 AS found FROM world_logistics_warehouse_stock WHERE warehouse_id=? AND item_id=?',[b.warehouse_id,b.world_item_id]);if(!w)return fail(400,'invalid_world_supply_source')}
  if(b.workshop_quantity){const [[m]]=await db.execute('SELECT id FROM fc_materials WHERE id=?',[b.workshop_item_id]);if(!m)return fail(400,'invalid_workshop_supply')}
  const [r]=await db.execute('INSERT INTO hydra_enterprise_properties(name,location,tenure,price,daily_rent,initial_level,max_level,furnishings_allowed,warehouse_id,world_item_id,world_quantity,workshop_item_id,workshop_quantity) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',[b.name.trim(),b.location.trim(),b.tenure,b.price,b.daily_rent,b.initial_level,b.max_level,b.furnishings_allowed?1:0,b.warehouse_id||null,b.world_item_id||null,b.world_quantity,b.workshop_item_id||null,b.workshop_quantity]);return ok({id:r.insertId});
