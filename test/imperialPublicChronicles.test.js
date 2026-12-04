@@ -12,8 +12,13 @@ test('complete published timeline is embedded in the homepage, not linked away a
  assert.match(chronicles,/id="chronicles"/);
  assert.match(chronicles,/fetch\(API\+'\/lore\/public'/);
  assert.match(chronicles,/entries\.filter\(e=>e\.kind==='history'\)/);
- assert.match(chronicles,/FOUNDING_RECORDS/);
- assert.match(chronicles,/id:'hydra-house'/);
+ assert.doesNotMatch(chronicles,/FOUNDING_RECORDS|id:'hydra-house'/);
+ assert.match(chronicles,/useState\(\[\]\)/);
+ assert.match(chronicles,/const visible=rows;/);
+ assert.match(chronicles,/e\.published&&!LEGACY_PUBLIC_IDS\.has\(e\.id\)/);
+ assert.match(chronicles,/new Set\(records\.map\(e=>e\.era\)\)/);
+ assert.match(chronicles,/setEntries\(\[\]\);setSelected\(null\);setState\('unavailable'\)/);
+ assert.match(chronicles,/The record awaits its first published chapter/);
 });
 test('homepage keeps chronological section numbering around the inserted lore section',()=>{
  for(const [number,label] of [['01','HYDRA'],['02','A HOUSE KEPT IN SHADOW'],['04','THE HOUSE BRANCHES'],['05','HOW WE ROLEPLAY'],['06','THE PRICE OF THE OATH'],['07','BEYOND THE MASK'],['08','FIND HYDRA'],['09',"AN INVITATION TO THE HOUSE"],['11','QUESTIONS BEFORE THE OATH']])
@@ -35,4 +40,16 @@ test('New Cassia remains the RP home and the existing estate stays a distinct vi
  assert.match(homepage,/\['WORLD','Dynamis'\]/);
  assert.match(homepage,/\['DATA CENTER','Seraph'\]/);
  assert.match(homepage,/\['PLOT','41'\]/);
+});
+
+test('archive content comes from published records and embedded member navigation is independent of edit access',()=>{
+ assert.doesNotMatch(archive,/publicHouseRecords|id:'hydra-house'/);
+ assert.match(archive,/entry\.published&&!retiredPublicIds\.has\(entry\.id\)/);
+ assert.match(portal,/<LoreArchive request=\{request\} admin=\{admin\} embedded\/>/);
+ assert.match(archive,/embedded\?'lore-internal':'lore-public'/);
+ assert.match(archive,/\{!embedded&&<nav className="lore-exit"/);
+ assert.match(archive,/\{!embedded&&<footer/);
+ assert.match(archive,/const editing=admin&&data\?\.can_edit/);
+ assert.match(archive,/The archives are awaiting their first record/);
+ assert.match(archive,/The archives could not be opened/);
 });

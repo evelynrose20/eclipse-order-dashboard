@@ -20,9 +20,10 @@ test('public identity is a vampire family and organization, not a criminal syndi
 });
 
 test('current public chronicles retain established history sections without obsolete origins',()=>{
- assert.match(chronicles,/The Remaining Bloodline/);
- assert.match(chronicles,/The Hidden House/);
- assert.match(chronicles,/The Oath and Its Price/);
+ assert.doesNotMatch(chronicles,/The Remaining Bloodline|The Hidden House|The Oath and Its Price/);
+ assert.match(chronicles,/fetch\(API\+'\/lore\/public'/);
+ assert.match(chronicles,/e\.published&&!LEGACY_PUBLIC_IDS\.has\(e\.id\)/);
+ assert.match(chronicles,/The record awaits its first published chapter/);
  assert.doesNotMatch(homepage+chronicles.replaceAll('origins-thirteenth','').replaceAll('yanxia-order',''),/Elira|Thirteenth|Yanxia/i);
 });
 
