@@ -71,3 +71,5 @@
 .eo-fronts-supply-board,.eo-fronts-supply-list>div{background:#171214;border-color:#563137}.eo-fronts-ledger strong.expense{color:#d98787}.eo-fronts :is(button,input,select,textarea):focus-visible{outline-color:#c6a16a}
 @media(max-width:930px){.eo-fronts-layout{grid-template-columns:1fr}.eo-fronts-directory{max-height:320px;overflow:auto}}
 @media(max-width:540px){.eo-fronts-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.eo-fronts-stats>div{padding:8px}.eo-fronts-stats span{font-size:9px}.eo-fronts-readiness{grid-template-columns:1fr}.eo-fronts-readiness>div:nth-child(odd){border-right:0}}
+
+.eo-fronts-shelves{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}.eo-fronts-shelves>div{min-height:75px;padding:10px;display:grid;gap:6px;align-content:start;border:1px dashed #563137;background:#100e0f;color:#b9a8ad;font-size:11px}.eo-fronts-shelves>div.built{border:1px solid #a88a59;background:#28191e;color:#dfc4a5}.eo-fronts-shelves i{color:#c6a16a}.eo-fronts-shelves small{overflow-wrap:anywhere}.eo-fronts-section textarea{width:100%;min-height:80px;background:#100e0f;border:1px solid #563137;color:#f0e5dc;padding:8px}
