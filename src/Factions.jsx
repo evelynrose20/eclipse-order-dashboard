@@ -100,8 +100,8 @@ export default function Factions({request,canEdit=false,previewOnly=false}){
  }
  const relation=r=>RELATIONS[r]||RELATIONS.neutral;
  return <section className="faction-workspace">
-  <div className="faction-header">
-   <div><span className="faction-eyebrow">DIPLOMACY & INTRIGUE</span><h2>Factions of the realm</h2><p>Household diplomacy and independent reputations across the realm.</p></div>
+  <div className="page-intro faction-page-intro">
+   <div><div className="eyebrow">DIPLOMACY & INTRIGUE</div><h1>Factions of the realm</h1><p>Household diplomacy and independent reputations across the realm.</p></div>
    {editable&&<div className="faction-header-actions">{editable&&<button type="button" className="btn secondary" onClick={()=>setArchiveView(v=>!v)}>{archiveView?'Active factions':'Archived factions'}</button>}<button type="button" className="btn primary" onClick={()=>{setNewFaction(true);setEditing({...empty});setError('')}}>+ Add faction</button></div>}
   </div>
   {error&&<p className="alert" role="alert">{error}</p>}{notice&&<p className="faction-notice" role="status">{notice}</p>}

@@ -54,3 +54,6 @@ dialog.faction-modal{color:#f0e7e1;margin:auto}dialog.faction-modal::backdrop{ba
 @media(max-width:900px){.faction-layout{grid-template-columns:1fr}.faction-list{max-height:300px}}@media(max-width:600px){.faction-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.faction-record-row{flex-direction:column}}
 
 .faction-header-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.faction-summary{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:1100px){.faction-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.faction-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.faction-header-actions{justify-content:flex-start}}
+
+/* Factions owns its single shared dashboard heading and staff actions. */
+.eo-local.app-shell .faction-page-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0}.faction-page-intro>div{position:relative;z-index:1}.faction-page-intro .faction-header-actions{flex-shrink:0}.faction-page-intro .faction-header-actions .btn{width:auto;white-space:nowrap}@media(max-width:750px){.eo-local.app-shell .faction-page-intro{align-items:flex-start;flex-direction:column}.faction-page-intro .faction-header-actions{flex-shrink:1;justify-content:flex-start}}

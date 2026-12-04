@@ -65,3 +65,15 @@ test('identity correction preserves keys and archives invalid self-proposals',()
  assert.match(ui,/faction-header-actions/);assert.match(ui,/Watchful rivals/);assert.match(ui,/Faction control/);
  assert.match(read('../../src/FactionRecords.jsx'),/faction.control_type==='npc'/);
 });
+
+test('faction workspace owns one shared page heading without losing staff actions',()=>{
+ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+ const workspace=read('../../src/LocalWorkspace.jsx'),ui=read('../../src/Factions.jsx');
+ assert.match(workspace,/tab!=='encounters'&&tab!=='factions'&&<div className="page-intro"/);
+ assert.match(ui,/<div className="page-intro faction-page-intro">/);
+ assert.equal((ui.match(/<h1>Factions of the realm<\/h1>/g)||[]).length,1);
+ assert.doesNotMatch(ui,/<h2>Factions of the realm<\/h2>/);
+ assert.match(ui,/editable&&<div className="faction-header-actions">/);
+ assert.match(ui,/onClick=\{\(\)=>setArchiveView\(v=>!v\)\}/);
+ assert.match(ui,/setNewFaction\(true\);setEditing\(\{\.\.\.empty\}\)/);
+});
