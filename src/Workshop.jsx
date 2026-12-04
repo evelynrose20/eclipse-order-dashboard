@@ -1,3 +1,4 @@
+import GardenGenetics from './GardenGenetics.jsx';
 import EncounterStudio from './EncounterStudio.jsx';
 import MaterialPicker from './MaterialPicker.jsx';
 import SearchPicker from './SearchPicker';
@@ -141,7 +142,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
  const summary=workshopOverview({data,recipes,characterLevel,hasCharacter:!!characterId,gatherLeft,zones});
  const adminMatch=value=>String(value||'').toLowerCase().includes(adminSearch.trim().toLowerCase());
  const switchTab=id=>{setTab(id);setReveal(null);setError('')};
- const nav=[['overview','Overview','house'],['garden','The Garden','seedling'],['gather','Expeditions','mountain'],['craft','The Workshop','hammer'],['commissions','Commissions','scroll'],['private-encounters','Private encounters','book-open'],['stores','Household Stores','boxes-stacked'],...(command?[['studio','Encounter Studio','diagram-project'],['admin','Administration','gear']]:[])];
+ const nav=[['overview','Overview','house'],['garden','The Garden','seedling'],['genetics','Cultivation','leaf'],['gather','Expeditions','mountain'],['craft','The Workshop','hammer'],['commissions','Commissions','scroll'],['private-encounters','Private encounters','book-open'],['stores','Household Stores','boxes-stacked'],...(command?[['studio','Encounter Studio','diagram-project'],['admin','Administration','gear']]:[])];
  return <section className="fc-workshop fc-play">
   <header className="fc-play-banner">
    <div><span className="fc-play-eyebrow">HYDRA · ESTATE GROUNDS</span><h2>The Household Workshop</h2><p>Raise the garden together. Venture into the wilds. Bring every resource home to the same storeroom.</p></div>
@@ -180,8 +181,9 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
    {tab==='private-encounters'&&<EncounterStudio request={request} characters={characters} readOnly={readOnly}/>}
    {tab==='commissions'&&<WorkshopCommissions request={request} materials={materials} characterId={characterId} eligible={eligible} command={command} readOnly={readOnly} onRefresh={refresh}/>}
    {!eligible&&characterId&&!readOnly&&['craft','gather','garden'].includes(tab)&&<p className="fc-scene-hint">Thrall Rank III or higher is required for expeditions, crafting and harvesting. All ranks may tend the garden.</p>}
+   {tab==='genetics'&&<GardenGenetics request={request} materials={materials} plots={data.plots} characterId={characterId} command={command} eligible={eligible} readOnly={readOnly} onRefresh={refresh}/>}
    {tab==='garden'&&<div className="fc-scene">
-    <div className="fc-scene-title"><div><span>THE GLASSHOUSE</span><h3>Every hand helps it flourish</h3><p>Select one of your characters to water or tend each bed once per UTC day. Care increases growth immediately, and all members contribute to the same beds. Crops also grow 5% every six hours, even when nobody is online. Mature harvests go to FC stores.</p></div><div className="fc-garden-badge">✿ <strong>Garden {data.garden.level}</strong></div></div>
+    <div className="fc-scene-title"><div><span>THE GLASSHOUSE</span><h3>Every hand helps it flourish</h3><button type="button" onClick={()=>switchTab('genetics')}>Cultivars & seed bank</button><p>Select one of your characters to water or tend each bed once per UTC day. Care increases growth immediately, and all members contribute to the same beds. Crops grow every six hours, even when nobody is online. Registered cultivars grow according to their traits and environment. Mature harvests go to FC stores.</p></div><div className="fc-garden-badge">✿ <strong>Garden {data.garden.level}</strong></div></div>
     <div className="fc-garden-world">{data.plots.map(plot=><article className="fc-garden-bed" key={plot.id}>
       <div className="fc-bed-sky"><div className="fc-bed-glow"/><div className={'fc-bed-plant '+(plot.crop_material==='hellshade-bloom'?'hellshade ':'')+'stage-'+(plot.growth>=100?'grown':plot.growth>=50?'growing':'seedling')} aria-hidden="true">{plot.growth>=100?'✿':plot.growth>=50?'❀':'♧'}</div><div className="fc-bed-earth"/></div>
       <div className="fc-bed-content"><span>GARDEN BED {plot.id}</span><h4>{name(plot.crop_material)}</h4>
