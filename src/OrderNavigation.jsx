@@ -2,13 +2,13 @@ import React,{useEffect,useMemo,useState} from 'react';
 import './order-navigation.css';
 import OrderEmblem from './OrderEmblem.jsx';
 
-const FA_NAV={overview:'house',roster:'users','household-residents':'people-group',sheet:'scroll',scenes:'dice-d20',encounters:'shield-halved',events:'calendar-days',construction:'hammer',factions:'flag',world:'earth-europe',workshop:'screwdriver-wrench',trade:'truck-fast',freight:'truck-ramp-box',fronts:'store',treasury:'coins',chamber:'flask-vial','lineage-research':'dna','blood-production':'droplet',profile:'user-gear',directory:'address-book',transitions:'right-left',members:'user-group',governance:'landmark',lore:'book-open',settings:'gears'};
+const FA_NAV={overview:'house',roster:'users','household-residents':'people-group',sheet:'scroll',scenes:'dice-d20',encounters:'shield-halved',events:'calendar-days',construction:'hammer',factions:'flag',world:'earth-europe',workshop:'screwdriver-wrench',trade:'truck-fast',freight:'truck-ramp-box',fronts:'store',treasury:'coins',chamber:'flask-vial','rna-research':'flask','lineage-research':'dna','blood-production':'droplet',profile:'user-gear',directory:'address-book',transitions:'right-left',members:'user-group',governance:'landmark',lore:'book-open',settings:'gears'};
 const navIcon=id=>'fa-solid fa-'+(FA_NAV[id]||'circle');
 const SECTION_MAP={
  overview:'home',
  roster:'characters','household-residents':'characters',sheet:'characters',
  scenes:'activities',encounters:'activities',events:'activities',construction:'world',factions:'world',world:'world',workshop:'economy',trade:'economy',freight:'economy',fronts:'economy',treasury:'economy',
- chamber:'thralls','lineage-research':'thralls','blood-production':'thralls',
+ chamber:'thralls','rna-research':'thralls','lineage-research':'thralls','blood-production':'thralls',
  profile:'community',directory:'community',transitions:'community',
  members:'administration',governance:'administration',lore:'administration',
  settings:'administration'
@@ -28,6 +28,7 @@ const DESCRIPTIONS={
  overview:'Your starting point',roster:"Browse Hydra's roster",sheet:'Details and progression',
  scenes:'Battle maps and dice',encounters:'Combat and battle maps',events:'Schedule and attend',construction:'Collaborative long-form construction and restoration',factions:'Allies, rivals and diplomacy',workshop:'Shared stores, crafting and garden',trade:'Faction and settlement delivery contracts',freight:'Mapped cargo movements, trade agreements and supply lines',fronts:'Licensed enterprises, commerce and household supply',treasury:'House treasury records',
  chamber:'Aetheric extraction chamber and alchemical annex',
+ 'rna-research':'Independent projects, research journals and resource petitions',
  'lineage-research':'Vampire heredity and family lineages',
  'blood-production':'Donor contributions and household blood supplies',
  profile:'Preferences and boundaries',directory:'Member introductions',

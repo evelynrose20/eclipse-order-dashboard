@@ -19,6 +19,7 @@ import Treasury from './Treasury.jsx';
 import Fronts from './Fronts.jsx';
 import ThrallChamber from './ThrallChamber.jsx';
 import GenesisWorkspace from './GenesisWorkspace.jsx';
+import RNAWorkspace from './RNAWorkspace.jsx';
 import FamilyCare from './FamilyCare.jsx';
 import ConstructionProjects from './ConstructionProjects.jsx';
 import DiscordAccountConnection from './DiscordAccountConnection.jsx';
@@ -113,6 +114,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   ...(!playerPreview&&canManage(profile.role)?[['freight','Logistics & Freight','▣']]:[]),
   ['fronts','House Enterprises','♛'],
   ...(chamberAccess?[['chamber','Extraction Chamber','◇']]:[]),
+  ['rna-research','Research & Alchemy','◇'],
   ['lineage-research','Bloodline Research','◇'],
   ['blood-production','Blood Production','◇'],
   ['family','Family & Care','♡'],
@@ -201,6 +203,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='governance'&&!playerPreview&&<HouseholdAffairs request={request}/>}
     {tab==='treasury'&&<Treasury request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='chamber'&&chamberAccess&&<ThrallChamber request={request}/>}
+    {tab==='rna-research'&&<RNAWorkspace request={request} readOnly={playerPreview}/>}
     {tab==='lineage-research'&&<GenesisWorkspace request={request} participantOnly={playerPreview||!staff} readOnly={playerPreview}/>}
     {tab==='family'&&<FamilyCare request={request} readOnly={playerPreview}/>}
     {tab==='fronts'&&<Fronts request={request} characters={visibleCharacters} userId={profile.id} canManage={canManage(profile.role)||['gilded_talon','high_claw'].includes(profile.order_ranks?.golden_claws)} canApproveSite={canManage(profile.role)} readOnly={playerPreview}/>}
