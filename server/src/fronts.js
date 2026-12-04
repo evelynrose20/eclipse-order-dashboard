@@ -178,8 +178,14 @@ export async function frontsRoute(pool,req,path){
  if(!route)return fail(404,'not_found');
  const frontId=Number(route[1]),action=route[2]||'';
  if(!id(frontId))return fail(400,'invalid_front');
- if(req.method==='POST'&&['development/petition','development/execute'].includes(action)){
+ if(req.method==='POST'&&['development/petition','development/execute','development/employment_review'].includes(action)){
   const b=await read(req);return atomic(pool,async conn=>{const front=await managedFront(conn,frontId,actor,{lock:true});if(!front||front.status==='closed')return fail(403,'front_not_authorized');return developmentAction(conn,actor,front,action.split('/')[1],b,isCommand)})
+ }
+ if(req.method==='POST'&&action==='employment'){
+  const b=await read(req);return atomic(pool,async conn=>{const [[front]]=await conn.execute("SELECT status FROM order_fronts WHERE id=? FOR UPDATE",[frontId]);if(!front||front.status!=='active'||!await characterOwner(conn,b?.character_id,actor.id))return fail(403,'eligible_character_required');
+   const [[existing]]=await conn.execute('SELECT state FROM hydra_enterprise_employment WHERE front_id=? AND character_id=? FOR UPDATE',[frontId,b.character_id]);
+   if(existing?.state==='accepted')return fail(409,'already_employed');
+   await conn.execute("INSERT INTO hydra_enterprise_employment(front_id,character_id,account_id,state) VALUES(?,?,?,'pending') ON DUPLICATE KEY UPDATE account_id=VALUES(account_id),state='pending'",[frontId,b.character_id,actor.id]);return ok({saved:true})})
  }
  if(req.method==='GET'&&action==='stocks'){
   const [[front]]=await pool.execute('SELECT status FROM order_fronts WHERE id=?',[frontId]);
