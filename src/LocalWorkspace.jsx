@@ -200,7 +200,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
      character?<CharacterDossier key={character.id} character={character} playerPreview={playerPreview} canEdit={!playerPreview&&!character.archived&&character.view_mode==='full'&&(admin||profile.role==='handler'||(!character.collar_bound&&character.player_user_id===profile.id))} onEdit={()=>setDraft({...character})} onOpenPreferences={()=>setTab('profile')} canCommand={admin} canChangeBoundRank={admin} canViewPregnancyStaff={!playerPreview&&staff&&(admin||character.handler_user_id===profile.id)} canViewChamberStaff={staff&&!playerPreview} servitudeRanks={servitudeRanks} request={request} onRefresh={load} classCatalog={classCatalog} userId={profile.id}/>:
      <section className="panel"><h3>No character selected</h3><p>Create a character to get started.</p>{!playerPreview&&<button className="btn primary" onClick={()=>setDraft(newSheet())}>Create your first character</button>}</section>}
     </>}
-    {tab==='lore'&&<LoreArchive request={request} admin={admin}/>}
+    {tab==='lore'&&<LoreArchive request={request} admin={admin} embedded/>}
     {tab==='governance'&&!playerPreview&&<HouseholdAffairs request={request}/>}
     {tab==='treasury'&&<Treasury request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='chamber'&&chamberAccess&&<ThrallChamber request={request}/>}
