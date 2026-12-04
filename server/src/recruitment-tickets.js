@@ -127,6 +127,10 @@ export async function ticketRoute(pool,req,path){
  if(!pool)return fail(503,'Database unavailable');
  const actor=await resolveSession(pool,req);if(actor?.account_role!=='domina')return fail(403,'Forbidden');
  try{
+ if(req.method==='GET'&&path==='/admin/tickets/discord-options'){
+  const r=rest();const [channels,roles]=await Promise.all([r.get(Routes.guildChannels(guild())),r.get(Routes.guildRoles(guild()))]);
+  return {status:200,body:{guildId:guild(),categories:channels.filter(c=>c.type===ChannelType.GuildCategory).map(c=>({id:c.id,name:c.name})),channels:channels.filter(c=>[ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(c.type)).map(c=>({id:c.id,name:'#'+c.name,category:channels.find(p=>p.id===c.parent_id)?.name||'Other'})),roles:roles.filter(x=>x.id!==guild()&&!x.managed).map(x=>({id:x.id,name:x.name}))}};
+ }
  if(req.method==='GET'&&path==='/admin/tickets'){const [tickets]=await pool.query('SELECT id,applicant,kind,channel_id,status,answers,trial_start,trial_end,created_at FROM hydra_tickets ORDER BY id DESC LIMIT 500');return {status:200,body:{tickets,config:await config(pool)}};}
  const match=/^\/admin\/tickets\/(\d+)$/.exec(path);
  if(req.method==='GET'&&match){const t=await get(pool,match[1]);if(!t)return fail(404,'Ticket not found');const [logs]=await pool.execute('SELECT * FROM hydra_ticket_log WHERE ticket_id=? ORDER BY id',[match[1]]);return {status:200,body:{ticket:t,logs}};}
