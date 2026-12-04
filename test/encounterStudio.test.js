@@ -15,7 +15,7 @@ test('player-facing encounter UI is a separate map-only scene',()=>{
  assert.doesNotMatch(player,/DicePanel|EventEditor|EventXPRewards|MonsterTemplate|EventSignups|QuickHP/);
 });
 test('read-only map conceals GM configuration, reserves and exact enemy HP',()=>{
- assert.match(map,/canDirect&&settingsOpen&&<div className="map-settings-panel"/);
+ assert.match(map,/canDirect&&settingsOpen&&<dialog ref=\{settings\} className="map-settings-panel map-settings-dialog"/);
  assert.match(map,/canDirect&&<button type="button" className=\{'map-tool '/);
  assert.match(map,/\{canDirect&&!playerView&&<div className="map-reserve"/);
  assert.match(map,/className="map-image-form"/);
@@ -39,7 +39,7 @@ test('Foundry-inspired map has usable controls, not inert toolbar decoration',()
  for(const name of ['setMapZoom','beginPan','movingPan','startMeasurement','moveMeasurement','setGridVisible','setSettingsOpen'])
   assert.ok(map.includes(name),name+' should be implemented');
  assert.match(map,/onPointerDown=\{beginPan\}/);
- assert.match(map,/onPointerDown=\{e=>\{if\(tool==='measure'\)/);
+ assert.match(map,/onPointerDown=\{e=>\{if\(overlayTool\)overlayStart\(e\);else if\(tool==='measure'\)/);
  assert.match(map,/Distance: \{measureDistance\} grid squares/);
  assert.match(map,/aria-label="Reset map view"/);
  assert.match(map,/map-viewport/);
