@@ -1,3 +1,5 @@
+import {workshopCommissionsRoute} from '../src/workshop-commissions.js';
+import {hydraSupplyRoute} from '../src/hydra-supply.js';
 import {autonomouslyAssignNpcFarm,rankNpcFarmCandidates,npcCargoParameters} from '../src/world-npc-cargo.js';
 import {runNpcCargoAutomation} from '../src/world-npc-cargo.js';
 import {advanceCivicTemplateProjects} from '../src/world-civic-template-projects.js';
@@ -1778,6 +1780,37 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   await admin.query(await readFile(new URL('../sql/054_world_industry_projects.sql',import.meta.url),'utf8'));
   const [[afterRepeat]]=await admin.execute('SELECT COUNT(*) AS n FROM world_industry_cycles WHERE facility_id IN (?,?,?)',[mineFacilityId,rigId,refineryId]);
   assert.equal(Number(afterRepeat.n),3,'re-running the P3 migration retains cycle history');
+
+
+  // Isolated procurement refund fixture, with real ledger and shipment transitions.
+  const commission=await workshopCommissionsRoute(admin,request('POST',{title:'Refund test',description:'Test funding closure',items:[{material_id:'iron-ingot',quantity:1}]}),'/workshop/commissions');
+  assert.equal(commission.status,200,JSON.stringify(commission.body));
+  const petition=await workshopCommissionsRoute(admin,request('POST',{gil:100,detail:'Procurement test'}),'/workshop/commissions/'+commission.body.id+'/funding');
+  assert.equal(petition.status,200,JSON.stringify(petition.body));
+  const grantId=Number(petition.body.id);
+  // Simulate an already-approved grant without changing existing approval policy.
+  await admin.execute("UPDATE hydra_household_records SET state='approved' WHERE id=?",[grantId]);
+  await admin.execute('UPDATE hydra_workshop_funding SET approved_gil=100 WHERE record_id=?',[grantId]);
+  const shipmentBody={title:'Refund test shipment',supplier:'Test supplier',destination:'Estate',transport:'collection',cargo:'Iron',notes:'',due_at:new Date(Date.now()+86400000).toISOString(),materials:[{material_id:'iron-ingot',quantity:1}],funding_id:grantId,cost:40};
+  const shipment=await hydraSupplyRoute(admin,request('POST',shipmentBody),'/hydra-supply');
+  assert.equal(shipment.status,200,JSON.stringify(shipment.body));
+  const refundPath='/workshop/commissions/funding/'+grantId+'/close';
+  const blockedRefund=await workshopCommissionsRoute(admin,request('POST',{}),refundPath);
+  assert.equal(blockedRefund.body.error,'funding_has_active_shipments');
+  const shipmentPath='/hydra-supply/'+shipment.body.id+'/state';
+  assert.equal((await hydraSupplyRoute(admin,request('POST',{state:'in_transit',note:''}),shipmentPath)).status,200);
+  await admin.execute('UPDATE hydra_supply_shipments SET due_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 DAY) WHERE id=?',[shipment.body.id]);
+  assert.equal((await hydraSupplyRoute(admin,request('POST',{state:'delivered',note:''}),shipmentPath)).status,200);
+  const [[beforeRefund]]=await admin.query('SELECT balance FROM order_treasury WHERE id=1');
+  const refunded=await workshopCommissionsRoute(admin,request('POST',{}),refundPath);
+  assert.equal(refunded.status,200,JSON.stringify(refunded.body));
+  assert.equal(refunded.body.refunded_gil,60);
+  const [[afterRefund]]=await admin.query('SELECT balance FROM order_treasury WHERE id=1');
+  assert.equal(Number(afterRefund.balance),Number(beforeRefund.balance)+60);
+  assert.equal((await workshopCommissionsRoute(admin,request('POST',{}),refundPath)).body.error,'funding_already_closed');
+  assert.equal((await hydraSupplyRoute(admin,request('POST',shipmentBody),'/hydra-supply')).body.error,'funding_already_closed');
+  const [[refundLedger]]=await admin.execute("SELECT COUNT(*) AS n FROM order_treasury_ledger WHERE source_id=? AND direction='income'",['workshop-refund:'+grantId]);
+  assert.equal(Number(refundLedger.n),1);
 
 
  }finally{await admin.end();}
