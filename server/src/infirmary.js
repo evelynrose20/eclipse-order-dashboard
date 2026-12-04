@@ -1,0 +1,125 @@
+import {resolveSession} from './auth.js';
+const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
+const command=a=>['domina','high_command'].includes(a.account_role);
+const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v);
+const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+const text=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
+const parse=v=>typeof v==='string'?JSON.parse(v):v;
+const sqlDate=d=>d.toISOString().slice(0,19).replace('T',' ');
+export const categories=['intake','vitals','medical-history','surgical-history','allergies','medication','family-history','lifestyle','mental-health','sexual-health','reproductive-history','augmentations','aetheric-health','examination','laboratory','clinical-note'];
+export const privateCategories=new Set(['sexual-health','reproductive-history','mental-health']);
+export const validManifest=items=>Array.isArray(items)&&items.length>=1&&items.length<=30&&new Set(items.map(i=>i?.material_id)).size===items.length&&items.every(i=>i&&typeof i.material_id==='string'&&i.material_id.length<=48&&integer(i.quantity,1,100000));
+export function roomCost(requirements,level){return requirements.map(i=>({...i,quantity:i.quantity*(Number(level)+1)})).sort((a,b)=>a.material_id.localeCompare(b.material_id))}
+export function entryValid(b){return !!b&&categories.includes(b.category)&&['reported','observed','suspected','confirmed','historical','disputed'].includes(b.certainty)&&['general','private'].includes(b.scope)&&(!privateCategories.has(b.category)||b.scope==='private')&&b.payload&&typeof b.payload==='object'&&!Array.isArray(b.payload)&&Object.keys(b.payload).length>0&&Object.keys(b.payload).length<=30&&Object.entries(b.payload).every(([k,v])=>text(k,80)&&typeof v==='string'&&v.length<=4000)&&JSON.stringify(b.payload).length<=12000}
+async function body(req){let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>24000)return null;chunks.push(c)}try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return null}}
+async function owned(db,id,actor){if(!uuid(id))return false;const [[r]]=await db.execute('SELECT player_account_id FROM characters WHERE id=?',[id]);return r?.player_account_id===actor.id}
+async function practitioner(db,id,actor){if(!await owned(db,id,actor))return false;const [[r]]=await db.execute('SELECT active FROM hydra_medical_practitioners WHERE character_id=?',[id]);return Number(r?.active)===1}
+async function scopeAllowed(db,patient,clinician,scope){const [[r]]=await db.execute('SELECT 1 AS allowed FROM hydra_medical_access WHERE patient_id=? AND practitioner_id=? AND scope=?',[patient,clinician,scope]);return !!r}
+async function settle(db){
+ await db.execute('UPDATE hydra_medical_construction SET completed_at=UTC_TIMESTAMP() WHERE completed_at IS NULL AND ready_at<=UTC_TIMESTAMP()');
+ await db.execute('UPDATE hydra_medical_rooms SET level=level+1,ready_at=NULL WHERE ready_at IS NOT NULL AND ready_at<=UTC_TIMESTAMP()');
+}
+async function tx(pool,fn){const db=await pool.getConnection();try{await db.beginTransaction();const result=await fn(db);if(result.status===200)await db.commit();else await db.rollback();return result}catch(e){await db.rollback();throw e}finally{db.release()}}
+export async function infirmaryRoute(pool,req,path){
+ if(!pool)return fail(503,'database_unavailable');
+ const a=await resolveSession(pool,req);if(!a)return fail(401,'not_authenticated');
+ const preview=new URL(req.url||path,'http://localhost').searchParams.get('preview')==='member',manage=command(a)&&!preview;
+ if(preview&&req.method!=='GET')return fail(403,'preview_read_only');
+ if(path==='/infirmary'&&req.method==='GET'){
+  await tx(pool,async db=>{await settle(db);return ok({})});
+  const [rooms]=await pool.query('SELECT * FROM hydra_medical_rooms ORDER BY id');
+  const [history]=await pool.query('SELECT id,room_id,target_level,requirements,started_at,ready_at,completed_at FROM hydra_medical_construction ORDER BY id DESC LIMIT 100');
+  const [staff]=await pool.query('SELECT p.character_id,c.character_name AS name,p.specialty,p.active FROM hydra_medical_practitioners p JOIN characters c ON c.id=p.character_id JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status="approved" AND p.active=1 ORDER BY c.character_name');
+  const [own]=await pool.execute('SELECT id,character_name AS name FROM characters WHERE player_account_id=? ORDER BY character_name',[a.id]);
+  const [records]=await pool.execute('SELECT r.character_id,c.character_name AS name,1 AS owned FROM hydra_medical_records r JOIN characters c ON c.id=r.character_id WHERE c.player_account_id=? UNION SELECT DISTINCT r.character_id,c.character_name AS name,0 AS owned FROM hydra_medical_records r JOIN characters c ON c.id=r.character_id JOIN hydra_medical_access g ON g.patient_id=r.character_id JOIN hydra_medical_practitioners p ON p.character_id=g.practitioner_id AND p.active=1 JOIN characters d ON d.id=p.character_id WHERE d.player_account_id=? AND (c.player_account_id IS NULL OR c.player_account_id<>?)',[a.id,a.id,a.id]);
+  const [appointments]=await pool.execute('SELECT ap.*,p.character_name AS patient_name,d.character_name AS practitioner_name,(p.player_account_id=?) AS patient_owned,(d.player_account_id=?) AS practitioner_owned FROM hydra_medical_appointments ap JOIN characters p ON p.id=ap.patient_id JOIN characters d ON d.id=ap.practitioner_id WHERE p.player_account_id=? OR (d.player_account_id=? AND EXISTS(SELECT 1 FROM hydra_medical_practitioners mp WHERE mp.character_id=ap.practitioner_id AND mp.active=1)) ORDER BY ap.scheduled_at DESC,ap.id DESC',[a.id,a.id,a.id,a.id]);
+  const [materials]=manage?await pool.query('SELECT m.id,m.name,m.category,COALESCE(s.quantity,0) AS quantity FROM fc_materials m LEFT JOIN fc_material_stock s ON s.material_id=m.id ORDER BY m.name'):[[]];
+  const [candidates]=manage?await pool.query('SELECT c.id,c.character_name AS name FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status="approved" ORDER BY c.character_name'):[[]];
+  return ok({manage,rooms:rooms.map(r=>({...r,requirements:parse(r.requirements),cost:roomCost(parse(r.requirements),r.level)})),history:history.map(r=>({...r,requirements:parse(r.requirements)})),staff,own,records,appointments,materials,candidates});
+ }
+ const record=/^\/infirmary\/records\/([a-f0-9-]{36})$/.exec(path);
+ if(record&&req.method==='GET'){
+  const id=record[1],owner=await owned(pool,id,a);
+  const [grants]=await pool.execute('SELECT g.*,c.character_name AS practitioner_name FROM hydra_medical_access g JOIN characters c ON c.id=g.practitioner_id WHERE g.patient_id=?',[id]);
+  const scopes=new Set();
+  for(const g of grants)if(await practitioner(pool,g.practitioner_id,a))scopes.add(g.scope);
+  if(!owner&&!scopes.size)return fail(404,'medical_record_not_found');
+  const [[r]]=await pool.execute('SELECT r.*,c.character_name AS name FROM hydra_medical_records r JOIN characters c ON c.id=r.character_id WHERE r.character_id=?',[id]);
+  if(!r)return fail(404,'medical_record_not_found');
+  const [rows]=await pool.execute('SELECT e.*,c.character_name AS author_name FROM hydra_medical_entries e LEFT JOIN characters c ON c.id=e.author_character_id WHERE e.patient_id=? ORDER BY e.created_at DESC,e.id DESC',[id]);
+  return ok({record:r,owner,grants:owner?grants:[],entries:rows.filter(e=>owner||(scopes.has(e.scope)&&(e.state==='approved'||e.author_account_id===a.id))).map(e=>({...e,payload:parse(e.payload)})),scopes:[...scopes]});
+ }
+ if(req.method!=='POST')return fail(405,'method_not_allowed');
+ const b=await body(req);if(!b||typeof b!=='object')return fail(400,'invalid_request');
+ return tx(pool,async db=>{
+  if(path==='/infirmary/room'){
+   if(!manage)return fail(403,'command_required');
+   const [[r]]=await db.execute('SELECT * FROM hydra_medical_rooms WHERE id=? FOR UPDATE',[b.id]);
+   if(!r)return fail(404,'room_not_found');
+   if(r.ready_at)return fail(409,'construction_in_progress_refresh');
+   if(b.action==='configure'){
+    if(!integer(b.duration_hours,1,720)||!integer(b.max_level,Math.max(1,Number(r.level)),10)||!validManifest(b.requirements))return fail(400,'invalid_blueprint');
+    for(const i of b.requirements){const [[m]]=await db.execute('SELECT id FROM fc_materials WHERE id=?',[i.material_id]);if(!m)return fail(400,'unknown_material')}
+    await db.execute('UPDATE hydra_medical_rooms SET requirements=?,duration_hours=?,max_level=? WHERE id=?',[JSON.stringify(b.requirements),b.duration_hours,b.max_level,r.id]);return ok({saved:true});
+   }
+   if(b.action!=='build'||Number(r.level)>=Number(r.max_level))return fail(409,'room_level_limit');
+   if(r.id!=='examination'){const [[exam]]=await db.execute("SELECT level FROM hydra_medical_rooms WHERE id='examination'");if(!Number(exam?.level))return fail(409,'build_examination_room_first')}
+   const cost=roomCost(parse(r.requirements),r.level);
+   for(const i of cost){await db.execute('INSERT IGNORE INTO fc_material_stock(material_id,quantity) VALUES(?,0)',[i.material_id]);const [[stock]]=await db.execute('SELECT quantity FROM fc_material_stock WHERE material_id=? FOR UPDATE',[i.material_id]);const after=Number(stock.quantity)-i.quantity;if(after<0)return fail(409,'insufficient_materials');await db.execute('UPDATE fc_material_stock SET quantity=? WHERE material_id=?',[after,i.material_id]);await db.execute("INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,note) VALUES(?,?,?,'project',?,?)",[i.material_id,-i.quantity,after,a.id,'Infirmary: '+r.name+' level '+(Number(r.level)+1)])}
+   const ready=sqlDate(new Date(Date.now()+Number(r.duration_hours)*3600000));
+   await db.execute('UPDATE hydra_medical_rooms SET ready_at=?,started_by=? WHERE id=?',[ready,a.id,r.id]);
+   await db.execute('INSERT INTO hydra_medical_construction(room_id,target_level,requirements,started_by,ready_at) VALUES(?,?,?,?,?)',[r.id,Number(r.level)+1,JSON.stringify(cost),a.id,ready]);return ok({saved:true});
+  }
+  if(path==='/infirmary/practitioner'){
+   if(!manage)return fail(403,'command_required');
+   if(!uuid(b.character_id)||!text(b.specialty,120)||typeof b.active!=='boolean')return fail(400,'invalid_practitioner');
+   const [[c]]=await db.execute('SELECT c.id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE c.id=? AND a.is_active=1 AND a.approval_status="approved"',[b.character_id]);
+   if(!c)return fail(404,'character_not_found');
+   await db.execute('INSERT INTO hydra_medical_practitioners(character_id,specialty,active) VALUES(?,?,?) ON DUPLICATE KEY UPDATE specialty=VALUES(specialty),active=VALUES(active)',[b.character_id,b.specialty.trim(),b.active?1:0]);return ok({saved:true});
+  }
+  if(path==='/infirmary/record'){
+   if(!await owned(db,b.patient_id,a))return fail(403,'patient_owner_required');
+   await db.execute('INSERT IGNORE INTO hydra_medical_records(character_id) VALUES(?)',[b.patient_id]);return ok({saved:true});
+  }
+  if(path==='/infirmary/access'){
+   if(!await owned(db,b.patient_id,a)||!uuid(b.practitioner_id)||!['general','private'].includes(b.scope)||typeof b.grant!=='boolean')return fail(403,'patient_owner_required');
+   if(b.grant){const [[p]]=await db.execute('SELECT active FROM hydra_medical_practitioners WHERE character_id=?',[b.practitioner_id]);if(!Number(p?.active))return fail(409,'practitioner_unavailable');await db.execute('INSERT IGNORE INTO hydra_medical_access(patient_id,practitioner_id,scope) VALUES(?,?,?)',[b.patient_id,b.practitioner_id,b.scope])}
+   else await db.execute('DELETE FROM hydra_medical_access WHERE patient_id=? AND practitioner_id=? AND scope=?',[b.patient_id,b.practitioner_id,b.scope]);
+   return ok({saved:true});
+  }
+  if(path==='/infirmary/appointment'){
+   if(!await owned(db,b.patient_id,a)||!uuid(b.practitioner_id)||b.patient_id===b.practitioner_id||!['field','examination'].includes(b.location)||!text(b.reason,500))return fail(400,'invalid_appointment');
+   const when=new Date(b.scheduled_at);if(!Number.isFinite(when.getTime())||when.getTime()<Date.now()-60000)return fail(400,'invalid_appointment_time');
+   const [[p]]=await db.execute('SELECT active FROM hydra_medical_practitioners WHERE character_id=?',[b.practitioner_id]);if(!Number(p?.active))return fail(409,'practitioner_unavailable');
+   if(b.location==='examination'){const [[r]]=await db.execute("SELECT level FROM hydra_medical_rooms WHERE id='examination'");if(!Number(r?.level))return fail(409,'examination_room_unbuilt')}
+   const [[r]]=await db.execute('SELECT character_id FROM hydra_medical_records WHERE character_id=?',[b.patient_id]);if(!r)return fail(409,'create_medical_record_first');
+   await db.execute('INSERT INTO hydra_medical_appointments(patient_id,practitioner_id,location,scheduled_at,reason) VALUES(?,?,?,?,?)',[b.patient_id,b.practitioner_id,b.location,sqlDate(when),b.reason.trim()]);return ok({saved:true});
+  }
+  if(path==='/infirmary/appointment-state'){
+   if(!integer(b.id,1,Number.MAX_SAFE_INTEGER))return fail(400,'invalid_appointment');
+   const [[r]]=await db.execute('SELECT * FROM hydra_medical_appointments WHERE id=? FOR UPDATE',[b.id]);if(!r)return fail(404,'appointment_not_found');
+   const owner=await owned(db,r.patient_id,a),doctor=await practitioner(db,r.practitioner_id,a);
+   const allowed=r.status==='requested'&&doctor&&['accepted','declined'].includes(b.status)||['requested','accepted'].includes(r.status)&&(owner||doctor)&&b.status==='cancelled'||r.status==='accepted'&&doctor&&b.status==='completed';
+   if(!allowed)return fail(403,'appointment_transition_not_allowed');
+   await db.execute('UPDATE hydra_medical_appointments SET status=? WHERE id=?',[b.status,r.id]);return ok({saved:true});
+  }
+  if(path==='/infirmary/entry'){
+   if(!uuid(b.patient_id)||!uuid(b.author_character_id)||!entryValid(b))return fail(400,'invalid_medical_entry');
+   const owner=await owned(db,b.patient_id,a),self=owner&&b.author_character_id===b.patient_id;
+   if(!self&&(!await practitioner(db,b.author_character_id,a)||!await scopeAllowed(db,b.patient_id,b.author_character_id,b.scope)))return fail(403,'medical_access_required');
+   if(!self&&(!integer(b.appointment_id,1,Number.MAX_SAFE_INTEGER)))return fail(400,'appointment_required');
+   if(b.appointment_id){const [[ap]]=await db.execute('SELECT * FROM hydra_medical_appointments WHERE id=?',[b.appointment_id]);if(!ap||ap.patient_id!==b.patient_id||!['accepted','completed'].includes(ap.status)||!self&&ap.practitioner_id!==b.author_character_id)return fail(403,'appointment_required')}
+   if(b.amends_id){const [[old]]=await db.execute('SELECT patient_id,scope,state FROM hydra_medical_entries WHERE id=?',[b.amends_id]);if(!old||old.patient_id!==b.patient_id||old.scope!==b.scope||old.state!=='approved')return fail(400,'invalid_amendment')}
+   await db.execute('INSERT INTO hydra_medical_entries(patient_id,appointment_id,author_character_id,author_account_id,category,certainty,scope,payload,state,amends_id,decided_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[b.patient_id,b.appointment_id||null,b.author_character_id,a.id,b.category,b.certainty,b.scope,JSON.stringify(b.payload),self?'approved':'pending',b.amends_id||null,self?sqlDate(new Date()):null]);return ok({saved:true});
+  }
+  if(path==='/infirmary/entry-state'){
+   if(!integer(b.id,1,Number.MAX_SAFE_INTEGER))return fail(400,'invalid_entry');
+   const [[e]]=await db.execute('SELECT * FROM hydra_medical_entries WHERE id=? FOR UPDATE',[b.id]);if(!e||e.state!=='pending')return fail(409,'entry_not_pending');
+   const owner=await owned(db,e.patient_id,a);
+   if(!(owner&&['approved','declined'].includes(b.state)||e.author_account_id===a.id&&b.state==='withdrawn'))return fail(403,'entry_decision_not_allowed');
+   if(b.state==='approved'){const [[p]]=await db.execute('SELECT active FROM hydra_medical_practitioners WHERE character_id=?',[e.author_character_id]);if(!Number(p?.active)||!await scopeAllowed(db,e.patient_id,e.author_character_id,e.scope))return fail(409,'medical_access_revoked')}
+   await db.execute('UPDATE hydra_medical_entries SET state=?,decided_at=UTC_TIMESTAMP() WHERE id=?',[b.state,e.id]);return ok({saved:true});
+  }
+  return fail(404,'not_found');
+ });
+}
