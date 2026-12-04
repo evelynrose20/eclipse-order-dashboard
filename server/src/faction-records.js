@@ -14,7 +14,7 @@ export async function factionRecordsRoute(pool,req,path,user,command,read){
  const faction=rows[0];
  if(!faction||(!command&&(!faction.public_visible||faction.archived_at)))return fail(404,'faction_not_found');
  if(action==='restore'&&req.method==='POST'&&!recordId){
-  const [updated]=await pool.execute('UPDATE order_factions SET archived_at=NULL WHERE id=? AND archived_at IS NOT NULL',[id]);
+  const [updated]=await pool.execute('UPDATE order_factions SET archived_at=NULL,public_visible=0,trade_enabled=0 WHERE id=? AND archived_at IS NOT NULL',[id]);
   return updated.affectedRows?ok({status:'restored'}):fail(409,'faction_not_archived');
  }
  if(action==='records'&&req.method==='GET'&&!recordId){
@@ -27,9 +27,9 @@ export async function factionRecordsRoute(pool,req,path,user,command,read){
   if(pending.length)return fail(409,'review_pending_development');
   const [[rep]]=await pool.execute('SELECT faction_view FROM order_faction_reputation WHERE faction_id=?',[id]);
   const score=Number(rep?.faction_view||0);
-  const category=score<=-40?'dispute':score>=40?'agreement':'supplies';
-  const title=category==='dispute'?'Diplomatic grievance':category==='agreement'?'Proposal for closer cooperation':'Request for supplies';
-  const details=faction.name+' may '+(category==='dispute'?'raise a grievance with Hydra.':category==='agreement'?'seek a new diplomatic agreement.':'request a supply negotiation.')+' Staff review is required before this becomes a recorded development.';
+  const category=score<=-40?'dispute':score>=40?'agreement':Math.random()<.25?'leadership':'supplies';
+  const title=category==='dispute'?'Diplomatic grievance':category==='agreement'?'Proposal for closer cooperation':category==='leadership'?'Leadership transition':'Request for supplies';
+  const details=faction.name+' may '+(category==='dispute'?'raise a grievance with Hydra.':category==='agreement'?'seek a new diplomatic agreement.':category==='leadership'?'announce a change in leadership.':'request a supply negotiation.')+' Staff review is required before this becomes a recorded development.';
   const [created]=await pool.execute("INSERT INTO hydra_faction_records(faction_id,kind,title,details,category,status) VALUES(?,'development',?,?,?,'pending')",[id,title,details,category]);
   return ok({id:created.insertId},201);
  }
