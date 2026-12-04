@@ -40,7 +40,7 @@ test('Foundry-inspired map has usable controls, not inert toolbar decoration',()
   assert.ok(map.includes(name),name+' should be implemented');
  assert.match(map,/onPointerDown=\{beginPan\}/);
  assert.match(map,/onPointerDown=\{e=>\{if\(overlayTool\)overlayStart\(e\);else if\(tool==='measure'\)/);
- assert.match(map,/Distance: \{measureDistance\} grid squares/);
+ assert.match(map,/Distance: \{Math\.round\(measureDistance\*tactical\.scale\*10\)\/10\} \{tactical\.unit\}/);
  assert.match(map,/aria-label="Reset map view"/);
  assert.match(map,/map-viewport/);
 });
