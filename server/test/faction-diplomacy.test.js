@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateFactionRecord,willingness,factionRecordsRoute} from '../src/faction-records.js';
+import {readFileSync} from 'node:fs';
+const sample={kind:'agreement',category:'alliance',title:'Mutual accord',details:'Terms agreed',starts_on:'2026-12-01',ends_on:'2027-01-01'};
+const user={id:'11111111-1111-4111-8111-111111111111'};
+test('agreement categories and dates validate without changing reputation',()=>{
+ assert.equal(validateFactionRecord(sample),true);
+ assert.equal(validateFactionRecord({...sample,ends_on:'2026-11-01'}),false);
+ assert.equal(validateFactionRecord({...sample,starts_on:'2026-02-30'}),false);
+ assert.equal(validateFactionRecord({...sample,category:'unknown'}),false);
+ assert.equal(willingness(-75),'Open opposition');
+ assert.equal(willingness(75),'Exceptional cooperation');
+});
+test('member writes and archive restoration denied before database access',async()=>{
+ const pool={execute:async()=>{throw Error('Unexpected database access')}};
+ for(const [path,method] of [['records','POST'],['records/1','PUT'],['restore','POST'],['generate','POST']])
+ assert.equal((await factionRecordsRoute(pool,{method},'/factions/example/'+path,user,false,async()=>sample)).status,403);
+});
+test('member records exclude intelligence and unapproved proposals at query level',async()=>{
+ let query='';
+ const pool={execute:async(sql)=>{if(sql.startsWith('SELECT id,name'))return [[{public_visible:1,archived_at:null}]];query=sql;return [[]]}};
+ const result=await factionRecordsRoute(pool,{method:'GET'},'/factions/example/records',user,false,async()=>null);
+ assert.equal(result.status,200);assert.match(query,/kind<>'intelligence'/);assert.match(query,/status='approved'/);
+});
+test('migration is additive and registered; UI exposes tabs and review actions',()=>{
+ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+ assert.match(read('../sql/173_hydra_faction_diplomacy.sql'),/CREATE TABLE IF NOT EXISTS hydra_faction_records/);
+ assert.match(read('../src/setup-local.js'),/173_hydra_faction_diplomacy.sql/);
+ const ui=read('../../src/Factions.jsx'),records=read('../../src/FactionRecords.jsx');
+ for(const label of ['Overview','Diplomacy','Trade','Members','History','Intelligence','Activity'])assert.ok(ui.includes(label));
+ assert.match(records,/showModal\(\)/);
+ assert.match(records,/status:'approved'/);assert.match(records,/status:'rejected'/);
+});
