@@ -1,1 +1,37 @@
 .rna-workspace .rna-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #563137}.rna-row small,.rna-journal small{display:block;color:#b9a8ad;margin-top:4px}.rna-workspace .rna-journal{padding:12px 0;border-bottom:1px solid #563137}.rna-note{white-space:pre-wrap;overflow-wrap:anywhere}.rna-phases{display:grid;gap:6px}.rna-workspace .lineage-directory>input{width:100%;box-sizing:border-box;margin-bottom:8px}.rna-workspace .lineage-directory>button{width:100%;text-align:left}.rna-dialog{width:min(640px,92vw);max-height:85vh;overflow:auto;background:#171214;color:#f0e5dc;border:1px solid #563137;padding:18px;border-radius:4px}.rna-dialog::backdrop{background:#080808bb}.rna-dialog form,.rna-dialog fieldset,.rna-dialog label{display:grid;gap:8px}.rna-dialog form{gap:14px}.rna-dialog fieldset{border:1px solid #563137;padding:12px}.rna-dialog input,.rna-dialog textarea,.rna-dialog select{background:#100e0f;color:#f0e5dc;border:1px solid #563137;padding:8px;min-width:0}.rna-dialog textarea{min-height:90px;resize:vertical}.rna-dialog .rna-check{display:flex;align-items:center}.rna-dialog .rna-row h2{margin:0}.rna-dialog button{cursor:pointer}@media(max-width:750px){.rna-workspace .genesis-layout{grid-template-columns:1fr}.rna-workspace .rna-row{flex-wrap:wrap}}
+
+
+/* Research creation: compact folio editor, matching the research overview. */
+.rna-dialog{width:min(760px,calc(100vw - 32px));padding:20px 22px}
+.rna-dialog .rna-create{display:grid;gap:20px}
+.rna-dialog .rna-create-fields{display:grid;gap:14px}
+.rna-dialog .rna-create-fields>label,.rna-dialog .rna-phase-details>label{font-size:12px;color:#d5c9c9;font-weight:600}
+.rna-dialog .rna-create-fields input,.rna-dialog .rna-create-fields textarea,.rna-dialog .rna-create-fields select{width:100%;box-sizing:border-box;border-radius:4px;padding:11px 12px;font-size:14px}
+.rna-dialog .rna-create-fields textarea{min-height:60px}
+.rna-dialog .rna-phase-editor{border-top:1px solid #563137;padding-top:15px}
+.rna-dialog .rna-phase-editor h3{margin:0 0 12px;font-size:14px;font-weight:700;color:#f0e5dc}
+.rna-dialog .rna-phase-list{display:grid;gap:2px}
+.rna-dialog .rna-phase-item{border:1px solid transparent;border-radius:4px}
+.rna-dialog .rna-phase-item.is-expanded{border-color:#563137;background:#211316}
+.rna-dialog .rna-phase-summary{display:flex;align-items:center;gap:12px;padding:9px 8px}
+.rna-dialog .rna-phase-number{min-width:20px;text-align:center;font-size:13px;color:#b9a8ad}
+.rna-dialog .rna-phase-toggle{display:grid;gap:4px;text-align:left;flex:1;min-width:0;background:none;border:0;color:#f0e5dc;padding:2px 0}
+.rna-dialog .rna-phase-toggle strong{font-size:14px;overflow-wrap:anywhere}
+.rna-dialog .rna-phase-toggle small{font-size:12px;color:#b9a8ad}
+.rna-dialog .rna-phase-controls{display:flex;gap:2px}
+.rna-dialog .rna-phase-controls button{background:transparent;border:1px solid transparent;color:#b9a8ad;padding:7px;min-width:27px}
+.rna-dialog .rna-phase-controls button:hover:not(:disabled),.rna-dialog .rna-phase-controls button:focus-visible{border-color:#69343d;color:#f0e5dc}
+.rna-dialog .rna-phase-controls button:disabled{opacity:.3;cursor:default}
+.rna-dialog .rna-phase-details{display:grid;gap:11px;padding:12px 16px 16px;border-top:1px solid #563137}
+.rna-dialog .rna-phase-details input:not([type="checkbox"]),.rna-dialog .rna-phase-details textarea{box-sizing:border-box;width:100%;border-radius:4px}
+.rna-dialog .rna-phase-details .rna-check{display:flex;font-weight:400;gap:8px;align-items:center}
+.rna-dialog .rna-add-phase{width:100%;margin-top:10px;border:1px solid #69343d;background:#211316;color:#f0e5dc;padding:10px;border-radius:4px}
+.rna-dialog .rna-add-phase:hover:not(:disabled){background:#322024}
+.rna-dialog .rna-create-totals{border-top:1px solid #563137;padding-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rna-dialog .rna-create-totals>div{display:grid;gap:7px}
+.rna-dialog .rna-create-totals span{font-size:12px;color:#b9a8ad}
+.rna-dialog .rna-create-totals strong{font-size:18px;font-weight:700;color:#f0e5dc}
+.rna-dialog form>button[type="submit"]{width:100%;border:1px solid #69343d;background:#392024;color:#f0e5dc;border-radius:4px;padding:11px;font-weight:700}
+.rna-dialog form>button[type="submit"]:hover:not(:disabled){background:#51272f}
+.rna-dialog button:focus-visible,.rna-dialog input:focus-visible,.rna-dialog textarea:focus-visible,.rna-dialog select:focus-visible{outline:2px solid #c6a16a;outline-offset:2px}
+@media(max-width:480px){.rna-dialog{padding:14px}.rna-dialog .rna-phase-summary{gap:7px}.rna-dialog .rna-phase-controls button{padding:5px}.rna-dialog .rna-create-totals{gap:8px}}
