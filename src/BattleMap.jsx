@@ -30,7 +30,7 @@ function Token({combatant,canDirect,selected,position,playerView=false,onInspect
   {!playerView&&<><span className="token-health"><span style={{width:hp+'%'}}/></span><span className="token-hp">{combatant.hp} HP</span></>}
  </button>;
 }
-export default function BattleMap({encounter,canDirect,onRefresh,onError,playerView=false}){
+export default function BattleMap({encounter,canDirect,onRefresh,onError,playerView=false,readOnly=false}){
  const [selected,setSelected]=useState(null);
  const [library,setLibrary]=useState(null),[mapName,setMapName]=useState(''),[inspect,setInspect]=useState(null),[hpDelta,setHpDelta]=useState(1);
  const inspectionDialog=useRef(null);
@@ -61,8 +61,8 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const drag=useRef(null),board=useRef(null);
  const cols=encounter.map_columns||16,rows=encounter.map_rows||10,style=encounter.map_style||'dungeon';
  const combatants=encounter.combatants||[];
- const movable=id=>canDirect||combatants.some(c=>c.id===id&&c.can_move);
- const canMove=canDirect||combatants.some(c=>c.can_move);
+ const movable=id=>!readOnly&&(canDirect||combatants.some(c=>c.id===id&&c.can_move));
+ const canMove=!readOnly&&(canDirect||combatants.some(c=>c.can_move));
  const marks=encounter.waymarks||{};
  useEffect(()=>{setSelected(null);setPlacingMark(null);setPreview(null);setImageUrl(encounter.map_image_url||'');setZoom(1);setPan({x:0,y:0});setTool(canDirect?'move':'pan');setMeasurement(null)},[encounter.id]);
  useEffect(()=>{if(!canDirect||!settingsOpen)return;let active=true;battleMapLibrary(encounter.id).then(v=>{if(active)setLibrary(v)}).catch(e=>onError(e.message));return()=>{active=false}},[encounter.id,canDirect,settingsOpen]);

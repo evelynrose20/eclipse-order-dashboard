@@ -5,7 +5,7 @@ import BattleMap from './BattleMap.jsx';
 import './encounter-studio.css';
 
 const IN_PROGRESS=new Set(['active','paused']);
-export default function PlayerBattleView(){
+export default function PlayerBattleView({preview=false}){
  const [events,setEvents]=useState([]);
  const [selectedId,setSelectedId]=useState('');
  const [error,setError]=useState('');
@@ -18,7 +18,7 @@ export default function PlayerBattleView(){
   let mounted=true;
   async function load(){
    try{
-    const rows=await listEncounters();
+    const rows=await listEncounters(preview);
     if(mounted){setEvents(rows);setError('');setSelectedId(old=>rows.some(event=>event.id===old&&event.published&&IN_PROGRESS.has(event.status))?old:'');}
    }catch(e){if(mounted)setError(e.message)}
    finally{if(mounted)setLoading(false)}
@@ -26,7 +26,7 @@ export default function PlayerBattleView(){
   load();
   const interval=setInterval(load,30000);
   return()=>{mounted=false;clearInterval(interval)};
- },[revision]);
+ },[revision,preview]);
  return <div className="encounter-studio player-battle-view">
   <header className="encounter-studio-hero">
    <span className="encounter-eyebrow">HYDRA · BATTLEFIELD</span>
@@ -37,7 +37,7 @@ export default function PlayerBattleView(){
    </div>
   </header>
   {error&&<div className="alert" role="alert">{error}</div>}
-  {chosen?<BattleMap key={chosen.id} encounter={chosen} canDirect={false} playerView onRefresh={()=>setRevision(n=>n+1)} onError={setError}/>:
+  {chosen?<BattleMap key={chosen.id} encounter={chosen} canDirect={false} readOnly={preview} playerView onRefresh={()=>setRevision(n=>n+1)} onError={setError}/>:
    <div className="encounter-studio-empty"><span aria-hidden="true"><i className="fa-solid fa-dice-d20"/></span><h3>{loading?'Opening the battle map…':'No battle in progress'}</h3><p>{loading?'':'The map will appear here when an encounter begins.'}</p></div>}
  </div>;
 }

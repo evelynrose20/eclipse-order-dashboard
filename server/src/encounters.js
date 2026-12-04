@@ -32,22 +32,32 @@ export async function canParticipate(pool,u,event){
  const [party]=await pool.execute('SELECT 1 FROM order_combatants b JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? AND c.player_account_id=? LIMIT 1',[event.id,u.id]);
  return party.length>0;
 }
+export function movementEligibility(e,prefs,paused){
+ if(e.archived_at||e.status!=='active'||!tacticalView(e.tactical_state,true).playerMove)return false;
+ return !paused&&Boolean(prefs?.adult_declaration)&&(unpack(e.themes)||[]).every(t=>unpack(prefs.content_preferences)?.[t]===true);
+}
 async function shape(pool,u,e){
  const [combatants]=await pool.execute('SELECT * FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[e.id]);
  const [approved]=await pool.execute('SELECT COUNT(*) AS n FROM order_event_signups WHERE encounter_id=? AND status="approved"',[e.id]);
  const [pending]=gm(u,e)?await pool.execute('SELECT COUNT(*) AS n FROM order_event_signups WHERE encounter_id=? AND status="requested"',[e.id]):[[{n:0}]];
  const director=gm(u,e);
- const owned=(!director&&tacticalView(e.tactical_state,true).playerMove)?new Set((await pool.execute('SELECT b.id FROM order_combatants b JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? AND c.player_account_id=?',[e.id,u.id]))[0].map(r=>r.id)):new Set();
+ const owned=(!director)?new Set((await pool.execute('SELECT b.id FROM order_combatants b JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? AND c.player_account_id=?',[e.id,u.id]))[0].map(r=>r.id)):new Set();
+ const [prefs]=!director&&owned.size?await pool.execute('SELECT adult_declaration,content_preferences FROM order_profile_preferences WHERE user_id=?',[u.id]):[[]];
+ const [pauses]=!director&&owned.size?await pool.execute('SELECT paused FROM order_encounter_pauses WHERE encounter_id=? AND user_id=?',[e.id,u.id]):[[]];
+ const eligible=movementEligibility(e,prefs[0],Boolean(pauses[0]?.paused));
  return {id:e.id,name:e.name,notes:gm(u,e)?e.notes:'',themes:unpack(e.themes),created_by:e.created_by,
   status:e.status,archived_at:e.archived_at||null,turn_index:e.turn_index,round_number:e.round_number,
   tactical_state:tacticalView(e.tactical_state,gm(u,e)),map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:e.map_image_url,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
-  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:combatants.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id))).filter(Boolean)};
+  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:combatants.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id),eligible&&!u.preview)).filter(Boolean)};
 }
 export async function encounterRoute(pool,req,path){
  if(!pool)return err(503,'database_unavailable');
- const u=await resolveSession(pool,req);
+ const session=await resolveSession(pool,req);
+ const preview=new URL(req.url||path,'http://localhost').searchParams.get('preview')==='member';
+ if(preview&&req.method!=='GET')return err(403,'preview_read_only');
+ const u=preview&&session?{...session,account_role:'member',preview:true}:session;
  if(!u)return err(401,'not_authenticated');
  if(path==='/encounters'&&req.method==='GET'){
   const [all]=await pool.query('SELECT * FROM order_encounters ORDER BY created_at DESC LIMIT 100');
@@ -212,7 +222,7 @@ export async function encounterRoute(pool,req,path){
    const [owners]=await pool.execute('SELECT id FROM characters WHERE id=? AND player_account_id=?',[c.character_id,u.id]);
    const [pauses]=await pool.execute('SELECT paused FROM order_encounter_pauses WHERE encounter_id=? AND user_id=?',[c.encounter_id,u.id]);
    const [prefs]=await pool.execute('SELECT adult_declaration,content_preferences FROM order_profile_preferences WHERE user_id=?',[u.id]);
-   if(!owners.length||pauses[0]?.paused||!prefs[0]?.adult_declaration||(unpack(playerEvent.themes)||[]).some(t=>unpack(prefs[0].content_preferences)?.[t]!==true))return err(403,'participant_required');
+   if(!owners.length||!movementEligibility(playerEvent,prefs[0],Boolean(pauses[0]?.paused)))return err(403,'participant_required');
   }
   if(c.archived_at)return err(409,'encounter_archived');
   if(req.method!=='POST'&&req.method!=='DELETE')return err(405,'method_not_allowed');

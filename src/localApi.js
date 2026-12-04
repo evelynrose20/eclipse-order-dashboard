@@ -32,7 +32,7 @@ export const saveMyKinkProfile=(displayName,shareContent,shareKinks,entries)=>pu
 export const listSharedRPProfiles=()=>get('/profile/directory');
 export const readFCSettings=()=>get('/settings');
 export const writeFCSetting=(key,content)=>put('/settings',{key,content});
-export const listEncounters=()=>get('/encounters');
+export const listEncounters=(preview=false)=>get('/encounters'+(preview?'?preview=member':''));
 export const createEncounter=(name,notes,themes)=>post('/encounters',{name,notes,themes});
 export const editPlannedEvent=(id,b)=>post('/encounters/'+id+'/plan',b);
 export const addCombatant=(id,name,kind,characterId,initiative,hp,ac)=>post('/combatants',{
