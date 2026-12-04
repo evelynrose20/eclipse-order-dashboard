@@ -31,7 +31,7 @@ async function stockChange(conn,materialId,delta,activity,actor,characterId=null
 // A single atomic UPDATE prevents refreshes or concurrent gardeners from doubling growth.
 export async function advanceGardenGrowth(conn,plotId=null){
  const where=plotId===null?'':' WHERE p.id=?';
- const rate="CASE WHEN c.id IS NULL THEN 5 WHEN c.environment=b.environment THEN c.growth_rate ELSE GREATEST(1,FLOOR(c.growth_rate*(50+c.hardiness/2)/100)) END";
+ const rate="CASE WHEN c.id IS NULL THEN 5 WHEN c.environment COLLATE utf8mb4_unicode_ci=b.environment COLLATE utf8mb4_unicode_ci THEN c.growth_rate ELSE GREATEST(1,FLOOR(c.growth_rate*(50+c.hardiness/2)/100)) END";
  const sql='UPDATE fc_garden_plots p LEFT JOIN fc_garden_bed_genetics b ON b.plot_id=p.id LEFT JOIN fc_garden_cultivars c ON c.id=b.cultivar_id SET p.growth=LEAST(100,p.growth+LEAST(100,GREATEST(0,TIMESTAMPDIFF(MINUTE,p.last_growth_at,UTC_TIMESTAMP()) DIV 360)*('+rate+'))),p.last_growth_at=DATE_ADD(p.last_growth_at,INTERVAL ((GREATEST(0,TIMESTAMPDIFF(MINUTE,p.last_growth_at,UTC_TIMESTAMP())) DIV 360)*360) MINUTE)'+where;
  await conn.execute(sql,plotId===null?[]:[plotId]);
 }
