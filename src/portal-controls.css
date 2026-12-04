@@ -121,13 +121,13 @@
 .app-shell.eo-local :where(summary){cursor:pointer;color:#f0e7e1;font-weight:650}
 .app-shell.eo-local :where(dialog){background:#211316;color:#f0e7e1;border:1px solid #63313a;border-radius:2px;box-shadow:0 24px 75px #000b}
 .app-shell.eo-local :where(dialog)::backdrop{background:#0c0b0ccb}
-.app-shell.eo-local :where(.gov-panel,.sen-root,.eo-construction,.eo-fronts,.eo-exchange,.fc-play,.homebrew-workspace,.encounter-studio) :where(label){
+.app-shell.eo-local :where(.gov-panel,.sen-root,.eo-fronts,.eo-exchange,.fc-play,.homebrew-workspace,.encounter-studio) :where(label){
  min-width:0;
 }
-.app-shell.eo-local :where(.gov-panel,.sen-root,.eo-construction,.eo-fronts,.eo-exchange,.fc-play,.homebrew-workspace,.encounter-studio) :where(label > select,label > input:not([type="checkbox"]):not([type="radio"]),label > textarea){
+.app-shell.eo-local :where(.gov-panel,.sen-root,.eo-fronts,.eo-exchange,.fc-play,.homebrew-workspace,.encounter-studio) :where(label > select,label > input:not([type="checkbox"]):not([type="radio"]),label > textarea){
  max-width:100%;
 }
-.app-shell.eo-local :where(.sen-head-editor,.sen-roster,.gov-new,.gov-offices,.eo-actions,.eo-construction-event-add) :where(select,input,textarea){
+.app-shell.eo-local :where(.sen-head-editor,.sen-roster,.gov-new,.gov-offices,.eo-actions) :where(select,input,textarea){
  min-width:0;
  max-width:100%;
 }
@@ -138,17 +138,17 @@
 .app-shell.eo-local :where(.gov-tabs button,.gov-motion,.sen-roster button,.sen-voting button,.sen-bill-actions button,.gov-button,.gov-actions button):hover:not(:disabled){
  border-color:#df8584;
 }
-.app-shell.eo-local :where(.sen-roster,.gov-offices,.eo-fronts-layout,.eo-construction-layout,.eo-exchange-layout){
+.app-shell.eo-local :where(.sen-roster,.gov-offices,.eo-fronts-layout,.eo-exchange-layout){
  min-width:0;
 }
-.app-shell.eo-local :where(.modal,.gov-panel,.sen-root,.eo-fronts-detail,.eo-construction-detail){
+.app-shell.eo-local :where(.modal,.gov-panel,.sen-root,.eo-fronts-detail){
  scrollbar-color:#923943 #211316;
 }
 @media(max-width:760px){
- .app-shell.eo-local :where(.sen-settings,.eo-fronts-actions,.eo-exchange-toolbar,.eo-construction-event-add){
+ .app-shell.eo-local :where(.sen-settings,.eo-fronts-actions,.eo-exchange-toolbar){
   align-items:stretch;
  }
- .app-shell.eo-local :where(.sen-settings select,.eo-fronts-actions select,.eo-exchange-toolbar select,.eo-construction-event-add select){
+ .app-shell.eo-local :where(.sen-settings select,.eo-fronts-actions select,.eo-exchange-toolbar select){
   width:100%;
  }
  .app-shell.eo-local :where(.gov-panel-head,.sen-top){flex-wrap:wrap}

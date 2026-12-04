@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const shared=read('src/MaterialPicker.jsx');
 const pages=[
- 'Workshop.jsx','Fronts.jsx','ConstructionProjects.jsx','IndustrySitesPanel.jsx',
+ 'Workshop.jsx','Fronts.jsx','IndustrySitesPanel.jsx',
  'Commerce.jsx','SettlementUpgradesPanel.jsx','MagitekEquipmentPanel.jsx',
  'IndustryTemplateEditor.jsx','CivicNeedsPanel.jsx','CivicTemplateManager.jsx',
  'MilitaryInstallationsPanel.jsx','LogisticsWarehouses.jsx','FreightLogistics.jsx',
@@ -33,8 +33,8 @@ test('site-wide material inventory replaces legacy item selectors without rewrit
   // The Vite production build validates their actual tag structure.
  }
 });
-test('Workshop, Fronts and construction keep material-only options callbacks',()=>{
- for(const name of ['Workshop.jsx','Fronts.jsx','ConstructionProjects.jsx']){
+test('Workshop and Fronts keep material-only options callbacks',()=>{
+ for(const name of ['Workshop.jsx','Fronts.jsx']){
   const source=read('src/'+name);
   if(name==='Workshop.jsx')assert.doesNotMatch(source,/<SearchPicker\b/,name);
   else for(const match of source.matchAll(/<SearchPicker\b[^\n]*?\/>/g))assert.match(match[0],/ariaLabel="(?:Search player characters|Search available residents|Choose your character|Choose character)"/,'SearchPicker is only for characters and residents, not materials');

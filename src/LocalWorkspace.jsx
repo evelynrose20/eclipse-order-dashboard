@@ -24,7 +24,6 @@ import ThrallChamber from './ThrallChamber.jsx';
 import GenesisWorkspace from './GenesisWorkspace.jsx';
 import RNAWorkspace from './RNAWorkspace.jsx';
 import FamilyCare from './FamilyCare.jsx';
-import ConstructionProjects from './ConstructionProjects.jsx';
 import DiscordAccountConnection from './DiscordAccountConnection.jsx';
 import InlineSheetEditor from './InlineSheetEditor.jsx';
 
@@ -54,7 +53,6 @@ export default function LocalWorkspace({profile,request,onLogout}){
  const [confirmAction,confirmationDialog]=useHouseholdConfirm();
  const [tab,setTab]=useState('overview');
  const [workshopStart,setWorkshopStart]=useState('overview');
- const [constructionEventId,setConstructionEventId]=useState('');
  const [menuOpen,setMenuOpen]=useState(false);
  const [members,setMembers]=useState([]);
  const [servitudeRanks,setServitudeRanks]=useState([]);
@@ -107,9 +105,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   ...(!playerPreview?[['governance','Household Affairs','♛']]:[]),
   ['encounters','Encounters & dice','⚄'],
   ['events','Events & signups','◷'],
-  // Existing event-linked construction campaigns remain accessible from Events.
   ['factions','Factions of the realm','✧'],
-  ['construction','Construction & Restoration','◇'],
   ['lore','House Chronicles','✦'],
   ['workshop','Workshop & Garden','♧'],
   ['trade','Trade Routes','♜'],
@@ -165,7 +161,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   finally{setBusy(false)}
  };
  return <div className="app-shell eo-local">
-  <OrderNavigation items={navigation} active={tab} mode={playerPreview||!staff?'member':'staff'} open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{if(id==='construction')setConstructionEventId('');if(id==='workshop')setWorkshopStart('overview');setTab(id);setDraft(null);setMessage('')}} footer={<div className="side-bottom"><div className="monogram" aria-hidden="true">{memberMonogram(memberIdentity(profile))}</div><div className="side-identity"><strong title={memberIdentity(profile)}>{memberIdentity(profile)}</strong><small>{primaryOrderRank(profile)}</small></div></div>}/>
+  <OrderNavigation items={navigation} active={tab} mode={playerPreview||!staff?'member':'staff'} open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{if(id==='workshop')setWorkshopStart('overview');setTab(id);setDraft(null);setMessage('')}} footer={<div className="side-bottom"><div className="monogram" aria-hidden="true">{memberMonogram(memberIdentity(profile))}</div><div className="side-identity"><strong title={memberIdentity(profile)}>{memberIdentity(profile)}</strong><small>{primaryOrderRank(profile)}</small></div></div>}/>
   <main className="main">
    <header className="topbar"><button type="button" className="order-nav-menu" aria-label="Open navigation" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}>☰</button><div className="breadcrumb">{getNavSection(tab)} <span>/</span> {navigation.find(n=>n[0]===tab)?.[1]||'Household records'}</div><div className="top-actions">{staff&&<button type="button" className={'view-switch '+(playerPreview?'preview-active':'')} aria-pressed={playerPreview} onClick={changeView}>{playerPreview?'Return to staff view':'Preview player view'}</button>}<span className="local-status"><span className="pulse"/> Ledger available</span><button className="mini-btn" onClick={onLogout}>Sign out</button></div></header>
    <div className={"content"+(tab==='encounters'?" encounter-content":"")}>
@@ -214,8 +210,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='blood-production'&&<BloodProduction request={request} readOnly={playerPreview} onResidents={()=>setTab('household-residents')} onProvisions={()=>{setWorkshopStart('provisions');setTab('workshop')}}/>}
     {tab==='workshop'&&<Workshop initialTab={workshopStart} request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='factions'&&<Factions request={request} canEdit={canManage(profile.role)} previewOnly={playerPreview}/>}
-    {tab==='construction'&&<ConstructionProjects key={constructionEventId||'all'} request={request} characters={visibleCharacters} userId={profile.id} canManage={staff} readOnly={playerPreview} initialEventId={constructionEventId}/>}
-    {tab==='events'&&<EventBoard key={playerPreview?'preview-events':'member-events'} request={request} onOpenConstruction={id=>{setConstructionEventId(id);setTab('construction')}} userId={profile.id} characters={visibleCharacters} onOpenProfile={()=>setTab('profile')} previewOnly={playerPreview} isStaff={staff}/>}
+    {tab==='events'&&<EventBoard key={playerPreview?'preview-events':'member-events'} request={request} userId={profile.id} characters={visibleCharacters} onOpenProfile={()=>setTab('profile')} previewOnly={playerPreview} isStaff={staff}/>}
     {tab==='encounters'&&(playerPreview||!staff?<PlayerBattleView key={playerPreview?'preview-battle':'member-battle'}/>:<Encounters classCatalog={classCatalog} key="dm-studio" role={profile.role} userId={profile.id} characters={visibleCharacters} onOpenProfile={()=>setTab('profile')} onRefreshCharacters={load}/>)}
     {tab==='tickets'&&!playerPreview&&profile.role==='domina'&&<RecruitmentTickets request={request}/>}
     {tab==='discord-management'&&!playerPreview&&profile.role==='domina'&&<DiscordManagement request={request}/>}

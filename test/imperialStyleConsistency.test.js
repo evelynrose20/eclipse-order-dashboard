@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 
 const files=[
  'SearchPicker','battlemap','character-dossier','combatant-workspace','commerce',
- 'construction','dashboard','dice-tray','discord-access-page','discord-account',
+ 'dashboard','dice-tray','discord-access-page','discord-account',
  'encounter-dice','encounter-studio','encounters','event-board','event-planning',
  'factions','fronts','governance-preview','class-spellbook','inline-sheet',
  'local-accounts','lore-archive','order-navigation','order-sheets',
@@ -21,7 +21,7 @@ test('all legacy component stylesheets have been brought into the industrial pal
  }
 });
 test('important game and management modules share Hydra dark surfaces and crimson colors',()=>{
- for(const name of ['commerce','workshop','fronts','construction','event-board','factions','governance-preview','senate','inline-sheet','character-dossier','dashboard','public-site']){
+ for(const name of ['commerce','workshop','fronts','event-board','factions','governance-preview','senate','inline-sheet','character-dossier','dashboard','public-site']){
   const css=sources.find(s=>s.name===name).css;
   assert.match(css,/#(?:211316|25171b|1b1215|0c0b0c|100d0e|201316|231418|141012|211519)/i,name+' missing Hydra dark surfaces');
   assert.match(css,/#(?:bd545c|923943|df8584)/i,name+' missing crimson accents');

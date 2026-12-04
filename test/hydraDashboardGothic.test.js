@@ -13,7 +13,7 @@ test('Hydra gothic design is loaded for staff and member routes without affectin
  assert.doesNotMatch(read('src/PublicSite.jsx'),/hydra-dashboard-gothic/);
 });
 test('dashboard chrome has ancestral-house typography and shared surfaces across major systems',()=>{
- for(const selector of ['.order-nav-brand','.page-intro','.dossier-hero','.wa-panel','.wa-industry','.wdi-root','.freight-root','.eo-tradeboard','.fc-workshop','.encounter-studio','.order-event-board','.gov-root','.sen-root','.eo-fronts','.eo-treasury','.eo-construction']){
+ for(const selector of ['.order-nav-brand','.page-intro','.dossier-hero','.wa-panel','.wa-industry','.wdi-root','.freight-root','.eo-tradeboard','.fc-workshop','.encounter-studio','.order-event-board','.gov-root','.sen-root','.eo-fronts','.eo-treasury']){
   assert.ok(theme.includes(selector),selector);
  }
  for(const token of ["'Cormorant Garamond'","'Cinzel'","#c6a16a","#080808"])assert.ok(theme.includes(token),token);

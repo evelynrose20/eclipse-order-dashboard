@@ -305,7 +305,7 @@
 .app-shell.eo-local :where(button,input,select,textarea):focus-visible{outline:2px solid #ef777b;outline-offset:2px}
 .app-shell.eo-local :where(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:#c24450}
 .app-shell.eo-local :where(select option,select optgroup){background:#151012;color:#e9eced}
-.app-shell.eo-local :where(.gov-panel,.sen-root,.eo-construction,.eo-fronts,.eo-exchange,.fc-play,.encounter-studio){border-color:#63343d}
+.app-shell.eo-local :where(.gov-panel,.sen-root,.eo-fronts,.eo-exchange,.fc-play,.encounter-studio){border-color:#63343d}
 .app-shell.eo-local :where(.gov-tabs button,.gov-button,.sen-voting button,.sen-bill-actions button){border-radius:0}
 .eo-local .eo-auth-card{border:2px solid #7d4c52;border-top:5px solid #b13743;border-radius:0;background:linear-gradient(150deg,#24161a,#151012);box-shadow:0 25px 80px #0009}
 .eo-local .eo-auth-card h1{font:800 50px var(--imperial-heading);text-transform:uppercase;color:#f0e9e1}
@@ -370,11 +370,11 @@
 
 
 /* COMMAND OPERATIONS — module-wide styling, preserving their controls and mechanics.
-   These are the actual workspaces: trade, crafting, fronts, construction,
+   These are the actual workspaces: trade, crafting, fronts,
    treasury, events, encounters, dossiers, factions and governance.
 */
 .app-shell.eo-local :is(
- .eo-commerce-hero,.eo-fronts-hero,.eo-construction-hero,.eo-treasury-hero,
+ .eo-commerce-hero,.eo-fronts-hero,.eo-treasury-hero,
  .eo-trade-hero,.fc-play-banner,.order-event-board-intro,.encounter-studio-hero,
  .dossier-hero,.inline-sheet-top,.faction-header,.gov-heading
 ){
@@ -384,7 +384,7 @@
  position:relative;overflow:hidden;
 }
 .app-shell.eo-local :is(
- .eo-commerce-hero,.eo-fronts-hero,.eo-construction-hero,.eo-treasury-hero,
+ .eo-commerce-hero,.eo-fronts-hero,.eo-treasury-hero,
  .eo-trade-hero,.fc-play-banner,.order-event-board-intro,.encounter-studio-hero,
  .dossier-hero,.inline-sheet-top
 ):before{
@@ -393,12 +393,12 @@
  pointer-events:none;opacity:.7;
 }
 .app-shell.eo-local :is(
- .eo-commerce-hero h2,.eo-fronts-hero h2,.eo-construction-hero h2,
+ .eo-commerce-hero h2,.eo-fronts-hero h2,
  .eo-treasury-hero h2,.eo-trade-hero h2,.fc-workshop-heading h2,
  .fc-scene-title,.order-event-heading h2,.encounter-studio-aside-header h2,
  .encounter-studio-header h2,.faction-header h2,.gov-heading h2,
  .dossier-person h2,.inline-sheet-top h2,
- .eo-fronts-section-head h3,.eo-construction-section-heading h3,
+ .eo-fronts-section-head h3,
  .eo-equipment-heading h2
 ){
  font-family:var(--imperial-heading);font-weight:800;font-style:normal;
@@ -406,31 +406,29 @@
  color:#f0ede7;line-height:1.04;
 }
 .app-shell.eo-local :is(
- .eo-commerce-hero h2,.eo-fronts-hero h2,.eo-construction-hero h2,
+ .eo-commerce-hero h2,.eo-fronts-hero h2,
  .eo-treasury-hero h2,.eo-trade-hero h2,.fc-workshop-heading h2,
  .order-event-heading h2,.dossier-person h2
 ){font-size:clamp(34px,3.4vw,53px)}
 .app-shell.eo-local :is(
- .eo-commerce-hero span,.eo-fronts-hero span,.eo-construction-hero>div>span,
+ .eo-commerce-hero span,.eo-fronts-hero span,
  .eo-treasury-eyebrow,.fc-play-eyebrow,.order-event-eyebrow,
- .faction-eyebrow,.gov-kicker,.dossier-eyebrow,.eo-construction-main-head>span,
+ .faction-eyebrow,.gov-kicker,.dossier-eyebrow,
  .eo-fronts-section-head span,.eo-trade-hero span
 ){color:#e18a85;font-family:var(--imperial-ui);font-size:10px;letter-spacing:.15em;font-weight:800}
 .app-shell.eo-local :is(
- .eo-commerce-hero p,.eo-fronts-hero p,.eo-construction-hero p,
+ .eo-commerce-hero p,.eo-fronts-hero p, p,
  .eo-treasury-hero p,.eo-trade-hero p,.order-event-heading p,
  .dossier-person p
 ){font-family:var(--imperial-ui);font-size:13px;color:#bec9ca;line-height:1.7}
 .app-shell.eo-local :is(
- .eo-fronts-hero-mark,.eo-construction-emblem,.eo-treasury-crest,
+ .eo-fronts-hero-mark,.eo-treasury-crest,
  .eo-trade-heraldry,.dossier-emblem,.eo-gear-symbol
 ){color:#d45c62;text-shadow:none}
 .app-shell.eo-local :is(
  .eo-fronts-stats>div,.eo-treasury-vitals>div,.fc-workshop-stats>div,
  .eo-commerce-grid>article,.eo-contract-card,.eo-fronts-section,
- .eo-fronts-directory,.eo-fronts-detail,.eo-trade-route,.eo-trade-manifest,
- .eo-construction-directory,.eo-construction-detail,.eo-construction-project,
- .eo-construction-stage,.eo-treasury-panel,.eo-treasury-balance,
+ .eo-fronts-directory,.eo-fronts-detail,.eo-trade-route,.eo-trade-manifest,.eo-treasury-panel,.eo-treasury-balance,
  .fc-action-card,.fc-stock-card,.fc-play-overview,.fc-scene,
  .fc-recipe-index,.fc-craft-bench,.faction-list-item,.faction-detail,
  .order-event-board-frame,.order-event-posting,.order-event-detail,
@@ -466,7 +464,7 @@
  box-shadow:inset 4px 0 0 #e67074;
 }
 .app-shell.eo-local :is(
- .eo-fronts-actions button,.eo-construction-toolbar button,
+ .eo-fronts-actions button, button,
  .eo-treasury-tabs button,.fc-garden-actions button,.fc-garden-upgrade button,
  .fc-harvest-button,.fc-start-button,.eo-commerce-toolbar button,
  .eo-contract-controls button,.gov-button,.sen-settings button,.sen-voting button,
@@ -474,23 +472,22 @@
  .inline-sheet-actions button,.dossier-edit
 ){border-radius:0;font-weight:800;letter-spacing:.025em}
 .app-shell.eo-local :is(
- .eo-fronts-modal,.eo-construction-builder,.eo-commerce-modal,.faction-modal,
- .fc-catalog-dialog,.eo-construction-overlay>div
-){border:2px solid #767d80;border-top:5px solid #ac3b46;border-radius:0;background:#151012}
+ .eo-fronts-modal,.eo-commerce-modal,.faction-modal,
+ .fc-catalog-dialog){border:2px solid #767d80;border-top:5px solid #ac3b46;border-radius:0;background:#151012}
 .app-shell.eo-local :is(
  .eo-fronts-status,.eo-trade-status,.faction-relation,.dossier-tags span,
  .gov-status,.sen-state,.order-event-posting-stamp
 ){border-radius:0;letter-spacing:.08em}
 .app-shell.eo-local :is(
- .eo-fronts-section-head,.eo-construction-main-head,.eo-treasury-ledger-head,
+ .eo-fronts-section-head,.eo-treasury-ledger-head,
  .fc-workshop-subtitle,.order-event-list-label,.faction-history-head
 ){border-bottom:1px solid #65727a;padding-bottom:13px}
 .app-shell.eo-local :is(
- .eo-commerce-grid,.eo-fronts-layout,.eo-trade-layout,.eo-construction-layout,
+ .eo-commerce-grid,.eo-fronts-layout,.eo-trade-layout,
  .eo-treasury-grid,.faction-layout,.encounter-layout
 ){min-width:0}
 .app-shell.eo-local :is(
- .inline-sheet-editor,.dossier-root,.eo-fronts,.eo-construction,.eo-treasury,
+ .inline-sheet-editor,.dossier-root,.eo-fronts,.eo-treasury,
  .eo-commerce,.fc-workshop,.faction-workspace,.order-event-board,.gov-root
 ){color:#dce1df}
 .app-shell.eo-local :is(.dossier-emblem,.order-event-sigil,.faction-symbol){
@@ -502,8 +499,8 @@
 .app-shell.eo-local :is(.eo-trade-progress,.fc-progress,.fc-bed-meter,.faction-rep-track){background:#151012}
 .app-shell.eo-local :is(.eo-trade-progress>div,.fc-progress>div,.faction-rep-fill){background:#b3454f}
 @media(max-width:760px){
- .app-shell.eo-local :is(.eo-commerce-hero,.eo-fronts-hero,.eo-construction-hero,.eo-treasury-hero){padding:23px}
- .app-shell.eo-local :is(.eo-fronts-section,.eo-construction-detail,.eo-treasury-panel){min-width:0}
+ .app-shell.eo-local :is(.eo-commerce-hero,.eo-fronts-hero,.eo-treasury-hero){padding:23px}
+ .app-shell.eo-local :is(.eo-fronts-section,.eo-treasury-panel){min-width:0}
 }
 
 
