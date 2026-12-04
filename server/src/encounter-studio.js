@@ -1,5 +1,6 @@
+import {randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
-import {graphErrors,playerScene} from './encounter-graph.js';
+import {graphErrors,playerScene,resolveChoice} from './encounter-graph.js';
 import {workshopCharacterAllowed} from './workshop-eligibility.js';
 const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
 const parse=v=>typeof v==='string'?JSON.parse(v):v;
@@ -20,7 +21,7 @@ export async function encounterStudioRoute(pool,req,path){
   const [encounters]=await pool.query('SELECT * FROM hydra_studio_encounters ORDER BY id DESC');
   const [npcs]=await pool.query('SELECT * FROM hydra_studio_npcs ORDER BY name');
   const [characters]=await pool.query("SELECT c.id,a.display_name FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status='approved' ORDER BY a.display_name,c.id");
-  const [assignments]=await pool.query('SELECT id,encounter_id,character_id,state,title FROM hydra_studio_assignments ORDER BY id DESC LIMIT 200');
+  const [assignments]=await pool.query('SELECT id,encounter_id,character_id,state,title,quest_flags FROM hydra_studio_assignments ORDER BY id DESC LIMIT 200');
   return ok({encounters:encounters.map(r=>({...r,graph:parse(r.graph)})),npcs:npcs.map(r=>({...r,profile:parse(r.profile)})),characters,assignments});
  }
  if(req.method!=='POST')return fail(404,'not_found');
@@ -32,16 +33,25 @@ export async function encounterStudioRoute(pool,req,path){
    else if(b.action==='withdraw'&&['offered','active'].includes(r.state)){await c.execute("UPDATE hydra_studio_assignments SET state='withdrawn',revision=revision+1 WHERE id=?",[r.id]);out=ok({saved:true})}
    else if(b.action==='decline'&&r.state==='offered'){await c.execute("UPDATE hydra_studio_assignments SET state='declined',revision=revision+1 WHERE id=?",[r.id]);out=ok({saved:true})}
    else if(b.action==='accept'&&r.state==='offered'&&await workshopCharacterAllowed(c,actor,r.character_id)){const n=playerScene(parse(r.graph),r.node_id);await c.execute('UPDATE hydra_studio_assignments SET state=?,revision=revision+1 WHERE id=?',[n.type==='end'?'completed':'active',r.id]);out=ok({saved:true})}
-   else if(b.action==='choose'&&r.state==='active'&&Number(r.revision)===b.revision&&await workshopCharacterAllowed(c,actor,r.character_id)){const g=parse(r.graph),n=g.nodes.find(n=>n.id===r.node_id),choice=Number.isInteger(b.index)?n.choices[b.index]:null;const next=choice&&g.nodes.find(n=>n.id===choice.target);if(!next)out=fail(400,'invalid_choice');else{await c.execute('UPDATE hydra_studio_assignments SET node_id=?,state=?,revision=revision+1 WHERE id=?',[next.id,next.type==='end'?'completed':'active',r.id]);out=ok({saved:true})}}
+   else if(b.action==='choose'&&r.state==='active'&&Number(r.revision)===b.revision&&await workshopCharacterAllowed(c,actor,r.character_id)){const g=parse(r.graph),n=g.nodes.find(n=>n.id===r.node_id),flags=parse(r.quest_flags||'{}'),resolved=resolveChoice(n,b.index,flags,()=>randomInt(0,1000000)/1000000),choice=resolved?.choice;const next=choice&&g.nodes.find(n=>n.id===choice.target);if(!next)out=fail(400,'invalid_choice');else{await c.execute('UPDATE hydra_studio_assignments SET node_id=?,state=?,revision=revision+1 WHERE id=?',[next.id,next.type==='end'?'completed':'active',r.id]);await c.execute('INSERT INTO hydra_studio_history(assignment_id,from_node,to_node,roll) VALUES(?,?,?,?)',[r.id,n.id,next.id,resolved.roll??null]);out=ok({saved:true,roll:resolved.roll??null})}}
    else out=fail(409,'action_not_available');
    if(out.status===200)await c.commit();else await c.rollback();return out;
   }catch(e){await c.rollback();throw e}finally{c.release()}
  }
  if(!staff)return fail(403,'command_required');
  if(path!=='/workshop/studio')return fail(404,'not_found');
+ if(b.action==='set_flag'){
+  if(!numeric(b.assignment_id)||typeof b.flag!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(b.flag)||typeof b.value!=='boolean')return fail(400,'invalid_flag');
+  const db=await pool.getConnection();try{await db.beginTransaction();const [[a]]=await db.execute('SELECT quest_flags FROM hydra_studio_assignments WHERE id=? FOR UPDATE',[b.assignment_id]);if(!a){await db.rollback();return fail(404,'not_found')}const flags=Object.assign(Object.create(null),parse(a.quest_flags||'{}'));if(b.value)flags[b.flag]=true;else delete flags[b.flag];if(Object.keys(flags).length>100){await db.rollback();return fail(400,'too_many_flags')}await db.execute('UPDATE hydra_studio_assignments SET quest_flags=?,revision=revision+1 WHERE id=?',[JSON.stringify(flags),b.assignment_id]);await db.commit();return ok({saved:true})}catch(e){await db.rollback();throw e}finally{db.release()}
+ }
  if(b.action==='save_npc'){
   if(!valid(b.name,120)||!b.profile||!['description','role','location','disposition','notes'].every(k=>typeof b.profile[k]==='string'&&b.profile[k].length<=4000))return fail(400,'invalid_npc');
-  const profile=JSON.stringify(Object.fromEntries(['description','role','location','disposition','notes'].map(k=>[k,b.profile[k]])));
+  const p=b.profile,profileData=Object.fromEntries(['description','role','location','disposition','notes'].map(k=>[k,p[k]]));
+  const bounds={strength:[1,30,10],dexterity:[1,30,10],constitution:[1,30,10],intelligence:[1,30,10],wisdom:[1,30,10],charisma:[1,30,10],level:[1,100,1],hp:[1,100000,10],ac:[1,50,10],speed:[0,200,30],initiative:[-20,30,0]};
+  for(const [k,[min,max,initial]] of Object.entries(bounds)){const v=p[k]??initial;if(!Number.isInteger(v)||v<min||v>max)return fail(400,'invalid_npc_stat');profileData[k]=v}
+  if(typeof (p.race??'')!=='string'||(p.race??'').length>120)return fail(400,'invalid_race');profileData.race=p.race??'';
+  const attacks=p.attacks??[];if(!Array.isArray(attacks)||attacks.length>20||attacks.some(a=>!a||!valid(a.name,120)||!Number.isInteger(a.bonus)||a.bonus< -30||a.bonus>50||typeof a.damage!=='string'||!/^\d{1,2}d\d{1,3}(?:[+-]\d{1,3})?$/i.test(a.damage)||typeof a.description!=='string'||a.description.length>500))return fail(400,'invalid_attack');profileData.attacks=attacks.map(({name,bonus,damage,description})=>({name,bonus,damage,description}));
+  const profile=JSON.stringify(profileData);
   if(numeric(b.id)){await pool.execute('UPDATE hydra_studio_npcs SET name=?,profile=? WHERE id=?',[b.name.trim(),profile,b.id]);return ok({id:b.id})}
   const [r]=await pool.execute('INSERT INTO hydra_studio_npcs(name,profile) VALUES(?,?)',[b.name.trim(),profile]);return ok({id:r.insertId});
  }
