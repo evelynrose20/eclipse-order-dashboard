@@ -2,8 +2,8 @@ import React from 'react';
 import './order-sheets.css';
 
 export const ACCOUNT_ROLES = {
-  domina:{label:'Imperatrix',description:'Supreme imperial command; all records, member roles and assignments'},
-  high_command:{label:'High Command',description:'Full roster and administrative character control'},
+  domina:{label:'Household Administrator',description:'All records, member roles and administrative assignments'},
+  high_command:{label:'Staff Administrator',description:'Full roster and administrative character control'},
   handler:{label:'Master / Mistress',description:'Full access only to assigned characters'},
   member:{label:'Member',description:'Their own unbound character sheets, or collar-limited views'}
 };
