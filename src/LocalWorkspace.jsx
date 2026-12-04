@@ -14,7 +14,7 @@ import Workshop from './Workshop.jsx';
 import BloodProduction from './BloodProduction.jsx';
 import HouseholdResidents from './HouseholdResidents.jsx';
 import TradeWorkspace from './TradeWorkspace.jsx';
-import FreightLogistics from './FreightLogistics.jsx';
+import HouseholdSupply from './HouseholdSupply.jsx';
 import Treasury from './Treasury.jsx';
 import Fronts from './Fronts.jsx';
 import ThrallChamber from './ThrallChamber.jsx';
@@ -50,7 +50,6 @@ const newSheet=()=>({name:'',player:'',owner:'',specialty:'',notes:'',rank:'Unbo
  hp:10,max_hp:10,armor_class:10,level:1,experience:0,class_id:'',class_name:'',species:'',str:10,dex:10,con:10,int:10,wis:10,cha:10});
 export default function LocalWorkspace({profile,request,onLogout}){
  const [tab,setTab]=useState('overview');
- const [freightInitialTab,setFreightInitialTab]=useState('command');
  const [constructionEventId,setConstructionEventId]=useState('');
  const [menuOpen,setMenuOpen]=useState(false);
  const [members,setMembers]=useState([]);
@@ -111,7 +110,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   ['lore','House Chronicles','✦'],
   ['workshop','Workshop & Garden','♧'],
   ['trade','Trade Routes','♜'],
-  ...(!playerPreview&&canManage(profile.role)?[['freight','Logistics & Freight','▣']]:[]),
+  ...(!playerPreview&&canManage(profile.role)?[['freight','Supply & Procurement','▣']]:[]),
   ['fronts','House Enterprises','♛'],
   ...(chamberAccess?[['chamber','Extraction Chamber','◇']]:[]),
   ['rna-research','Research & Alchemy','◇'],
@@ -207,13 +206,13 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='lineage-research'&&<GenesisWorkspace request={request} participantOnly={playerPreview||!staff} readOnly={playerPreview}/>}
     {tab==='family'&&<FamilyCare request={request} readOnly={playerPreview}/>}
     {tab==='fronts'&&<Fronts request={request} characters={visibleCharacters} userId={profile.id} canManage={canManage(profile.role)||['gilded_talon','high_claw'].includes(profile.order_ranks?.golden_claws)} canApproveSite={canManage(profile.role)} readOnly={playerPreview}/>}
-    {tab==='freight'&&admin&&<FreightLogistics request={request} onNavigate={setTab} initialTab={freightInitialTab}/>}
+    {tab==='freight'&&admin&&<HouseholdSupply request={request} onNavigate={setTab}/>}
     {tab==='trade'&&<TradeWorkspace request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='household-residents'&&<HouseholdResidents request={request} readOnly={playerPreview}/>}
     {tab==='blood-production'&&<BloodProduction request={request} readOnly={playerPreview}/>}
     {tab==='workshop'&&<Workshop request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='factions'&&<Factions request={request} canEdit={canManage(profile.role)} previewOnly={playerPreview}/>}
-    {tab==='world'&&<WorldAdministration userId={profile.id} characters={visibleCharacters} request={request} readOnly={playerPreview} onNavigate={(target,subtab)=>{if(target==='freight'){setFreightInitialTab(subtab||'command');setTab('freight')}else setTab(target)}}/> }
+    {tab==='world'&&<WorldAdministration userId={profile.id} characters={visibleCharacters} request={request} readOnly={playerPreview} onNavigate={(target,subtab)=>{if(target==='freight'){setTab('freight')}else setTab(target)}}/> }
     {tab==='construction'&&<ConstructionProjects key={constructionEventId||'all'} request={request} characters={visibleCharacters} userId={profile.id} canManage={staff} readOnly={playerPreview} initialEventId={constructionEventId}/>}
     {tab==='events'&&<EventBoard key={playerPreview?'preview-events':'member-events'} request={request} onOpenConstruction={id=>{setConstructionEventId(id);setTab('construction')}} userId={profile.id} characters={visibleCharacters} onOpenProfile={()=>setTab('profile')} previewOnly={playerPreview} isStaff={staff}/>}
     {tab==='encounters'&&(playerPreview||!staff?<PlayerBattleView key={playerPreview?'preview-battle':'member-battle'}/>:<Encounters classCatalog={classCatalog} key="dm-studio" role={profile.role} userId={profile.id} characters={visibleCharacters} onOpenProfile={()=>setTab('profile')} onRefreshCharacters={load}/>)}

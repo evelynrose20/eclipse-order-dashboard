@@ -70,6 +70,8 @@ test('cartographic map keeps roads but no longer shows train stations or rail co
  assert.match(map,/wtm-rail-center/);
  assert.match(map,/\['rail','Railway \(map only\)'\]/);
  assert.doesNotMatch(local,/import InternalRail/);
- assert.match(local,/FreightLogistics/);
+ assert.match(local,/import HouseholdSupply from '\.\/HouseholdSupply\.jsx'/);
+ assert.match(local,/tab==='freight'&&admin&&<HouseholdSupply/);
+ assert.doesNotMatch(local,/<FreightLogistics\b/);
 });
 

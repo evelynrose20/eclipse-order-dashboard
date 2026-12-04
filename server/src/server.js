@@ -43,6 +43,7 @@ import {senateRoute} from './senate.js';
 import {senatePoliticsRoute} from './senate-politics.js';
 import {governanceRoute} from './governance-live.js';
 import {householdAffairsRoute} from './household-affairs.js';
+import {hydraSupplyRoute} from './hydra-supply.js';
 import {commerceRoute} from './commerce.js';
 import {frontsRoute,runFrontDailyExpenses} from './fronts.js';
 import {treasuryRoute,runDailyPayroll} from './treasury.js';
@@ -143,6 +144,7 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/fronts'||pathname.startsWith('/fronts/'))result=await frontsRoute(pool,req,pathname);
   else if(pathname==='/treasury'||pathname.startsWith('/treasury/'))result=await treasuryRoute(pool,req,pathname);
   else if(pathname==='/commerce'||pathname.startsWith('/commerce/'))result=await commerceRoute(pool,req,pathname);
+  else if(pathname==='/hydra-supply'||pathname.startsWith('/hydra-supply/'))result=await hydraSupplyRoute(pool,req,pathname);
   else if(pathname==='/household-affairs'||pathname.startsWith('/household-affairs/'))result=await householdAffairsRoute(pool,req,pathname);
   else if(pathname==='/governance/council'||pathname.startsWith('/governance/council/'))result=await governanceRoute(pool,req,pathname);
   else if(pathname==='/governance/senate/politics'||pathname.startsWith('/governance/senate/parties')||pathname.startsWith('/governance/senate/elections')||pathname.startsWith('/governance/senate/coalitions'))result=await senatePoliticsRoute(pool,req,pathname);
@@ -221,8 +223,10 @@ const settlementTick=async()=>{
   const residential=await runOrderCityResidents(pool,new Date());
   if(residential.arrivals)console.log('[Order cities] New residents:',residential.arrivals);
   const industry=await runIndustryAutomation(pool,new Date());
-  const freight=await runLogisticsAutomation(pool);
-  const npcRelief=await runNpcTradeAutomation(pool);
+  // Historical freight remains available for review; autonomous dispatch is opt-in.
+  const legacyFreightEnabled=process.env.LEGACY_WORLD_FREIGHT_ENABLED==='true';
+  const freight=legacyFreightEnabled?await runLogisticsAutomation(pool):{};
+  const npcRelief=legacyFreightEnabled?await runNpcTradeAutomation(pool):{};
   if(npcRelief.dispatched||npcRelief.delivered||npcRelief.held)console.log('[NPC relief] Dispatched:',npcRelief.dispatched,'delivered:',npcRelief.delivered,'held:',npcRelief.held);
   if(freight.arrived||freight.disrupted||freight.dispatched)console.log('[World freight] Dispatched:',freight.dispatched,'arrived:',freight.arrived,'awaiting review:',freight.disrupted);
   if(industry.production||industry.construction)console.log('[P3 Industry] Production cycles:',industry.production,'construction:',industry.construction);
