@@ -1,5 +1,10 @@
 USE eclipse_order;
-ALTER TABLE hydra_rna_projects ADD COLUMN IF NOT EXISTS research_type VARCHAR(80) NOT NULL DEFAULT 'General';
+-- Compatible with both MySQL 8 and MariaDB, including repeat setup.
+SET @rna_type_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='hydra_rna_projects' AND COLUMN_NAME='research_type');
+SET @rna_type_ddl := IF(@rna_type_exists=0,'ALTER TABLE hydra_rna_projects ADD COLUMN research_type VARCHAR(80) NOT NULL DEFAULT ''General''','SELECT 1');
+PREPARE rna_type_stmt FROM @rna_type_ddl;
+EXECUTE rna_type_stmt;
+DEALLOCATE PREPARE rna_type_stmt;
 CREATE TABLE IF NOT EXISTS hydra_rna_team (
  project_id BIGINT UNSIGNED NOT NULL, account_id CHAR(36) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
  PRIMARY KEY(project_id,account_id), FOREIGN KEY(project_id) REFERENCES hydra_rna_projects(id), FOREIGN KEY(account_id) REFERENCES accounts(id)
