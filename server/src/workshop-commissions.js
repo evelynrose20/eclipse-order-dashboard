@@ -15,7 +15,7 @@ export async function workshopCommissionsRoute(pool,req,path){
   const [records]=await pool.query('SELECT id,title,description,state,created_at FROM hydra_workshop_commissions ORDER BY id DESC');
   const [items]=await pool.query('SELECT i.*,m.name FROM hydra_workshop_commission_items i JOIN fc_materials m ON m.id=i.material_id ORDER BY i.material_id');
   const [history]=await pool.query('SELECT c.id,c.commission_id,c.material_id,c.quantity,c.created_at,a.display_name FROM hydra_workshop_commission_contributions c JOIN accounts a ON a.id=c.account_id ORDER BY c.id DESC LIMIT 500');
-  const [funding]=await pool.execute("SELECT f.record_id,f.commission_id,f.requested_gil,f.approved_gil,h.state FROM hydra_workshop_funding f JOIN hydra_household_records h ON h.id=f.record_id WHERE h.author_id=? OR ?=1",[actor.id,manage?1:0]);
+  const [funding]=await pool.execute("SELECT f.record_id,f.commission_id,f.requested_gil,f.approved_gil,h.state,z.closed_at,z.refunded_gil,COALESCE((SELECT SUM(p.cost) FROM hydra_workshop_procurement p JOIN hydra_supply_shipments s ON s.id=p.shipment_id WHERE p.funding_id=f.record_id AND s.state='delivered'),0) AS spent_gil,COALESCE((SELECT COUNT(*) FROM hydra_workshop_procurement p JOIN hydra_supply_shipments s ON s.id=p.shipment_id WHERE p.funding_id=f.record_id AND s.state IN ('planned','in_transit','held')),0) AS active_shipments FROM hydra_workshop_funding f JOIN hydra_household_records h ON h.id=f.record_id LEFT JOIN hydra_workshop_funding_closures z ON z.record_id=f.record_id WHERE h.author_id=? OR ?=1",[actor.id,manage?1:0]);
   return ok({manage,funding,records:records.map(r=>({...r,items:items.filter(i=>String(i.commission_id)===String(r.id)),history:history.filter(h=>String(h.commission_id)===String(r.id))}))});
  }
  if(req.method!=='POST')return fail(404,'not_found');
@@ -32,6 +32,28 @@ export async function workshopCommissionsRoute(pool,req,path){
     const [r]=await db.execute('INSERT INTO hydra_workshop_commissions(title,description,created_by) VALUES(?,?,?)',[b.title.trim(),b.description.trim(),actor.id]);
     for(const i of b.items)await db.execute('INSERT INTO hydra_workshop_commission_items(commission_id,material_id,required_quantity) VALUES(?,?,?)',[r.insertId,i.material_id,i.quantity]);
     return ok({id:r.insertId});
+   }
+   const closeGrant=/^\/workshop\/commissions\/funding\/(\d+)\/close$/.exec(path);
+   if(closeGrant){
+    if(!manage)return fail(403,'command_required');
+    const [[fund]]=await db.execute("SELECT f.approved_gil,h.state FROM hydra_workshop_funding f JOIN hydra_household_records h ON h.id=f.record_id WHERE f.record_id=? FOR UPDATE",[closeGrant[1]]);
+    if(!fund||fund.state!=='approved')return fail(409,'funding_not_approved');
+    const [[closed]]=await db.execute('SELECT record_id FROM hydra_workshop_funding_closures WHERE record_id=? FOR UPDATE',[closeGrant[1]]);
+    if(closed)return fail(409,'funding_already_closed');
+    const [shipments]=await db.execute('SELECT p.cost,s.state FROM hydra_workshop_procurement p JOIN hydra_supply_shipments s ON s.id=p.shipment_id WHERE p.funding_id=? FOR UPDATE',[closeGrant[1]]);
+    if(shipments.some(s=>!['delivered','cancelled'].includes(s.state)))return fail(409,'funding_has_active_shipments');
+    const spent=shipments.filter(s=>s.state==='delivered').reduce((sum,s)=>sum+Number(s.cost),0);
+    const refund=Number(fund.approved_gil)-spent;
+    if(!Number.isSafeInteger(refund)||refund<0)return fail(409,'invalid_funding_balance');
+    if(refund){
+     const [[cash]]=await db.execute('SELECT balance FROM order_treasury WHERE id=1 FOR UPDATE');
+     const after=Number(cash?.balance)+refund;
+     if(!Number.isSafeInteger(after))return fail(409,'treasury_limit');
+     await db.execute('UPDATE order_treasury SET balance=? WHERE id=1',[after]);
+     await db.execute("INSERT INTO order_treasury_ledger(direction,category,amount,balance_after,account_id,source_id,note) VALUES('income','research',?,?,?,?,?)",[refund,after,actor.id,'workshop-refund:'+closeGrant[1],'Unused workshop procurement grant returned']);
+    }
+    await db.execute('INSERT INTO hydra_workshop_funding_closures(record_id,spent_gil,refunded_gil,closed_by) VALUES(?,?,?,?)',[closeGrant[1],spent,refund,actor.id]);
+    return ok({refunded_gil:refund,spent_gil:spent});
    }
    const fundMatch=/^\/workshop\/commissions\/(\d+)\/funding$/.exec(path);
    if(fundMatch){

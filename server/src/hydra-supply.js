@@ -12,7 +12,7 @@ export async function hydraSupplyRoute(pool,req,path){
   const [shipments]=await pool.execute('SELECT id,title,supplier,destination,transport,cargo,notes,due_at,state,created_at,delivered_at FROM hydra_supply_shipments ORDER BY id DESC');
   const [history]=await pool.execute('SELECT id,shipment_id,state,note,created_at FROM hydra_supply_history ORDER BY id DESC LIMIT 1000');
   const [materials]=await pool.query('SELECT s.*,m.name FROM hydra_supply_materials s JOIN fc_materials m ON m.id=s.material_id');
-  const [funding]=await pool.query("SELECT f.record_id,f.commission_id,f.approved_gil,c.title,COALESCE((SELECT SUM(p.cost) FROM hydra_workshop_procurement p JOIN hydra_supply_shipments s ON s.id=p.shipment_id WHERE p.funding_id=f.record_id AND s.state<>'cancelled'),0) AS committed FROM hydra_workshop_funding f JOIN hydra_household_records h ON h.id=f.record_id JOIN hydra_workshop_commissions c ON c.id=f.commission_id WHERE h.state='approved'");
+  const [funding]=await pool.query("SELECT f.record_id,f.commission_id,f.approved_gil,c.title,COALESCE((SELECT SUM(p.cost) FROM hydra_workshop_procurement p JOIN hydra_supply_shipments s ON s.id=p.shipment_id WHERE p.funding_id=f.record_id AND s.state<>'cancelled'),0) AS committed FROM hydra_workshop_funding f JOIN hydra_household_records h ON h.id=f.record_id JOIN hydra_workshop_commissions c ON c.id=f.commission_id WHERE h.state='approved' AND NOT EXISTS(SELECT 1 FROM hydra_workshop_funding_closures z WHERE z.record_id=f.record_id)");
   return ok({shipments:shipments.map(s=>({...s,materials:materials.filter(m=>String(m.shipment_id)===String(s.id))})),history,funding});
  }
  const b=await read(req);if(!b)return fail(400,'invalid_request');
@@ -31,6 +31,8 @@ export async function hydraSupplyRoute(pool,req,path){
     if(!Number.isSafeInteger(cost)||cost<0||cost>100000000||(!fundingId&&cost)|| (fundingId&&(!Number.isSafeInteger(fundingId)||cost<1||!items.length))){await db.rollback();return fail(400,'invalid_procurement_cost')}
     if(fundingId){
      const [[fund]]=await db.execute("SELECT f.approved_gil FROM hydra_workshop_funding f JOIN hydra_household_records h ON h.id=f.record_id WHERE f.record_id=? AND h.state='approved' FOR UPDATE",[fundingId]);
+     const [[closed]]=await db.execute('SELECT record_id FROM hydra_workshop_funding_closures WHERE record_id=? FOR UPDATE',[fundingId]);
+     if(closed){await db.rollback();return fail(409,'funding_already_closed')}
      const [[used]]=await db.execute("SELECT COALESCE(SUM(p.cost),0) AS n FROM hydra_workshop_procurement p JOIN hydra_supply_shipments s ON s.id=p.shipment_id WHERE p.funding_id=? AND s.state<>'cancelled'",[fundingId]);
      if(!fund||cost>Number(fund.approved_gil)-Number(used.n)){await db.rollback();return fail(409,'procurement_budget_insufficient')}
     }
