@@ -14,7 +14,7 @@ test('Saved cross-chat world-system plan covers the entire program',async()=>{
  for(const word of ['food variety','heating','weather','unrest','ceruleum','trade','transport','military','Senate','Factions of the Realm','world builder','New Cassia'])assert.ok(plan.toLowerCase().includes(word.toLowerCase()),'Missing '+word);
 });
 
-test('Industry hosts military installations while event-linked construction stays accessible from events',async()=>{
+test('Regional development replaces active military industry while event-linked construction stays accessible',async()=>{
  const workspace=await readFile(new URL('../src/LocalWorkspace.jsx',import.meta.url),'utf8');
  const industry=await readFile(new URL('../src/IndustrySitesPanel.jsx',import.meta.url),'utf8');
  const world=await readFile(new URL('../src/WorldAdministration.jsx',import.meta.url),'utf8');
@@ -25,5 +25,9 @@ test('Industry hosts military installations while event-linked construction stay
  assert.match(industry,/\['military','Military installations'/);
  assert.match(industry,/tab==='military'&&<MilitaryInstallationsPanel/);
  assert.doesNotMatch(industry,/\['campaigns','Campaign projects'/);
- assert.match(world,/IndustrySitesPanel request=\{request\} onChanged=\{load\} userId=\{userId\}/);
+ assert.match(world,/<RegionalHoldings view="businesses"/);
+ assert.match(world,/SettlementRebuildingPanel request=/);
+ assert.doesNotMatch(world,/<IndustrySitesPanel request=/);
+ assert.doesNotMatch(world,/<PowerGridPanel request=/);
+ assert.match(world,/onNavigate\?\.\('construction'\)/);
 });

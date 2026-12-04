@@ -9,9 +9,10 @@ test('selected settlement inspector is a dismissible modal instead of a permanen
  assert.match(ui,/onSelect=\{openInspector\}/);
  assert.match(ui,/setInspectorOpen\(false\)/);
  assert.match(ui,/event\.key==='Escape'/);
- assert.match(ui,/setSection\('civil'\)/);
- assert.match(ui,/Industry & production/);
- assert.match(ui,/Open civilian welfare/);
+ assert.match(ui,/<LocationConditions site=\{current\}/);
+ assert.match(ui,/Businesses & development/);
+ assert.match(ui,/setDevelopmentView\('restoration'\)/);
+ assert.doesNotMatch(ui,/Open civilian welfare/);
 });
 test('diplomatic council presents separate command chambers while retaining all actions',()=>{
  const ui=readFileSync(new URL('../src/WorldDiplomacyPanel.jsx',import.meta.url),'utf8');

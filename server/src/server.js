@@ -224,7 +224,7 @@ server.listen(port,host,()=>{
 let payrollTickRunning=false;
 let settlementTickRunning=false;
 const settlementTick=async()=>{
- if(!pool||settlementTickRunning)return;
+ if(!pool||settlementTickRunning||process.env.LEGACY_WORLD_SIMULATION_ENABLED!=='true')return;
  settlementTickRunning=true;
  try{
   const result=await runSettlementSimulation(pool,new Date());
