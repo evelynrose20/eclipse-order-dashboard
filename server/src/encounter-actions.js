@@ -31,7 +31,7 @@ export async function executeScene(db,r,n,actor){
    await db.execute('INSERT INTO order_encounters(id,name,notes,themes,created_by,description,published) VALUES(?,?,?,?,?,?,0)',[id,n.title.slice(0,120),'','[]',owner,n.text.slice(0,2400)]);
    await db.execute('INSERT INTO order_combatants(id,encounter_id,name,kind,character_id,initiative,hp,max_hp,ac,conditions) VALUES(?,?,?,?,?,?,?,?,?,?)',[randomUUID(),id,character.character_name,'player',character.id,randomInt(1,21),hp,hp,ac,'[]']);
    await db.execute('INSERT INTO order_combatants(id,encounter_id,name,kind,initiative,hp,max_hp,ac,conditions,actions,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[randomUUID(),id,npc.name,'npc',randomInt(1,21)+Number(p.initiative||0),p.hp||10,p.hp||10,p.ac||10,'[]',JSON.stringify(p.attacks||[]).slice(0,5000),'']);
-   flags['combat:'+n.id]=id;flags.last_combat=id;
+   flags['combat:'+n.id]=id;flags['loot:'+n.id]=p.loot||[];flags.last_combat=id;
    return {waiting:true,flags,combat:id};
   }
   const [[event]]=await db.execute('SELECT status FROM order_encounters WHERE id=?',[id]);
@@ -39,6 +39,16 @@ export async function executeScene(db,r,n,actor){
   const [[player]]=await db.execute('SELECT hp FROM order_combatants WHERE encounter_id=? AND character_id=?',[id,character.id]);
   const [[enemies]]=await db.execute("SELECT COUNT(*) AS n FROM order_combatants WHERE encounter_id=? AND kind='npc' AND hp>0",[id]);
   const won=!!player&&Number(player.hp)>0&&Number(enemies.n)===0;
+  if(won&&!flags['loot_paid:'+n.id]){
+   for(const item of flags['loot:'+n.id]||[]){
+    if(randomInt(1,101)>item.chance)continue;
+    const quantity=randomInt(item.min,item.max+1);
+    const result=await executeScene(db,{...r,quest_flags:flags},{id:'loot-'+n.id+'-'+item.material_id,type:'reward',material_id:item.material_id,amount:quantity},actor);
+    if(result.error)return result;
+    Object.assign(flags,result.flags);
+   }
+   flags['loot_paid:'+n.id]=true;
+  }
   return {index:won?0:1,flags};
  }
  if(['damage','heal','status','clear_status'].includes(n.type)){
