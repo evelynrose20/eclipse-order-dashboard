@@ -109,3 +109,19 @@ test('all ten household clearances describe meaningful privileges without claimi
  assert.doesNotMatch(publicSite,/not their website permissions/);
  assert.match(gothic,/\.hydra-clearance-card p/);
 });
+
+test('account registry retains character-specific Thrall ranks without restoring branch selectors',()=>{
+ const workspace=read('src/LocalWorkspace.jsx');
+ const registry=read('src/HouseholdAccountRegistry.jsx');
+ const server=read('server/src/characters.js');
+ assert.match(workspace,/<HouseholdAccountRegistry[^\n]+characters=\{characters\} servitudeRanks=\{servitudeRanks\}/);
+ assert.match(registry,/c\.player_user_id===member\.user_id&&c\.collar_bound&&!c\.archived&&c\.view_mode==='full'/);
+ assert.match(registry,/data-label="Thrall ranks"/);
+ assert.match(registry,/servitudeRanks\.map\(r=>/);
+ assert.match(registry,/changeThrallRank\(c,e\.target\.value\)/);
+ assert.ok(registry.includes("request('/characters/'+character.id+'/rank',{method:'POST',body:{rank}})"));
+ assert.match(registry,/await onRefresh\(\)/);
+ assert.match(server,/rank_requires_bound_character/);
+ assert.match(server,/SPECIMEN_CODES\.includes\(rankId\)/);
+ assert.doesNotMatch(registry,/rna_rank|thorn_rank|ORDER_BRANCHES/);
+});

@@ -15,11 +15,21 @@ const clearance=member=>{
 const membership=member=>member.order_ranks?.membership==='voidscales'?'Nightsworn':'Petitioner';
 const PAGE_SIZE=10;
 
-export default function HouseholdAccountRegistry({members,profile,busy,act,confirmAction}){
+export default function HouseholdAccountRegistry({members,profile,busy,act,confirmAction,characters=[],servitudeRanks=[],request,onRefresh}){
  const [query,setQuery]=useState('');
  const [filter,setFilter]=useState('all');
  const [page,setPage]=useState(1);
  const [selectedId,setSelectedId]=useState(null);
+ const [rankBusy,setRankBusy]=useState(false);
+ const [rankError,setRankError]=useState('');
+ const thrallsFor=member=>characters.filter(c=>c.player_user_id===member.user_id&&c.collar_bound&&!c.archived&&c.view_mode==='full');
+ async function changeThrallRank(character,rank){
+  if(rankBusy||busy||!selected||!thrallsFor(selected).some(c=>c.id===character.id)||!servitudeRanks.some(r=>r.code===rank))return;
+  setRankBusy(true);setRankError('');
+  try{await request('/characters/'+character.id+'/rank',{method:'POST',body:{rank}});await onRefresh();}
+  catch(error){setRankError(error.message||'Unable to update Thrall rank.');}
+  finally{setRankBusy(false);}
+ }
  const closeRef=useRef(null);
  const openButtonRef=useRef(null);
  const selected=members.find(m=>m.user_id===selectedId);
@@ -61,13 +71,14 @@ export default function HouseholdAccountRegistry({members,profile,busy,act,confi
   </div>
   <div className="hydra-account-registry__table-wrap">
    <table className="hydra-account-registry__table">
-    <thead><tr><th scope="col">Member</th><th scope="col">Website access</th><th scope="col">Household clearance</th><th scope="col">Membership</th><th scope="col"><span className="sr-only">Manage</span></th></tr></thead>
+    <thead><tr><th scope="col">Member</th><th scope="col">Website access</th><th scope="col">Household clearance</th><th scope="col">Membership</th><th scope="col">Thrall ranks</th><th scope="col"><span className="sr-only">Manage</span></th></tr></thead>
     <tbody>{visible.map(m=><tr key={m.user_id}>
       <td data-label="Member"><strong>{identity(m)}</strong>{m.role==='domina'&&<small>Household leadership</small>}</td>
       <td data-label="Website access">{ACCOUNT_ROLES[m.role]?.label||m.role}</td>
       <td data-label="Household clearance">{clearance(m)}</td>
       <td data-label="Membership">{membership(m)}</td>
-      <td className="hydra-account-registry__action"><button type="button" className="btn secondary" onClick={e=>{openButtonRef.current=e.currentTarget;setSelectedId(m.user_id)}} aria-label={'Manage '+identity(m)}><i className="fa-solid fa-gear" aria-hidden="true"/> Manage</button></td>
+      <td data-label="Thrall ranks">{thrallsFor(m).length?thrallsFor(m).map(c=><small key={c.id}>{c.name}: {c.rank||'Unranked'}</small>):'—'}</td>
+      <td className="hydra-account-registry__action"><button type="button" className="btn secondary" onClick={e=>{openButtonRef.current=e.currentTarget;setRankError('');setSelectedId(m.user_id)}} aria-label={'Manage '+identity(m)}><i className="fa-solid fa-gear" aria-hidden="true"/> Manage</button></td>
      </tr>)}</tbody>
    </table>
    {!visible.length&&<div className="hydra-account-registry__empty">{members.length?'No members match this search.':'No approved accounts yet.'}</div>}
@@ -82,6 +93,11 @@ export default function HouseholdAccountRegistry({members,profile,busy,act,confi
      <label>Household clearance<select value={selected.hydra_standing?.clearance||1} disabled={protectedAccount(selected)||Number(selected.hydra_standing?.clearance)===10} onChange={e=>act(selected.user_id,'hydra-standing',{field:'clearance',value:Number(e.target.value)})}>{Number(selected.hydra_standing?.clearance)===10&&<option value={10}>010 · Sovereign</option>}{HYDRA_CLEARANCES.slice(0,9).map(([code,title])=><option key={code} value={Number(code)}>{code} · {title}</option>)}</select></label>
      <label>Household membership<select value={selected.order_ranks?.membership||'freshscales'} disabled={protectedAccount(selected)} onChange={e=>act(selected.user_id,'order-rank',{track:'membership',code:e.target.value})}><option value="freshscales">Petitioner</option><option value="voidscales">Nightsworn</option></select></label>
     </div>
+    <section className="hydra-account-registry__fields" aria-label="Thrall ranks">
+     <h4>Thrall ranks</h4>
+     {thrallsFor(selected).length?thrallsFor(selected).map(c=><label key={c.id}>{c.name}<select aria-label={'Thrall rank for '+c.name} value={c.servitude_rank||''} disabled={rankBusy||busy||!servitudeRanks.length} onChange={e=>changeThrallRank(c,e.target.value)}><option value="" disabled>Select rank</option>{c.servitude_rank&&!servitudeRanks.some(r=>r.code===c.servitude_rank)&&<option value={c.servitude_rank} disabled>{c.rank||'Legacy rank'}</option>}{servitudeRanks.map(r=><option key={r.code} value={r.code}>{r.title}</option>)}</select></label>):<p className="muted">No active bound characters linked to this account.</p>}
+     {rankError&&<p role="alert">{rankError}</p>}
+    </section>
     <footer><button type="button" className="btn secondary" onClick={()=>setSelectedId(null)}>Close</button><button type="button" className="eo-revoke-access" disabled={protectedAccount(selected)} onClick={()=>remove(selected)}><i className="fa-solid fa-user-slash" aria-hidden="true"/> Remove access</button></footer>
    </section>
   </div>}
