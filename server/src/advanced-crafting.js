@@ -32,14 +32,15 @@ export async function recordCraftQuality(conn,gate,kind,id,characterId,quantity,
  return quality;
 }
 export async function advancedState(pool,accountId){
- const [[stations],[rules],[knowledge],[lessons],[history]]=await Promise.all([
+ const [[stations],[rules],[knowledge],[lessons],[history],[recipients]]=await Promise.all([
   pool.query('SELECT id,name,level,enabled FROM fc_crafting_stations ORDER BY name'),
   pool.query('SELECT kind,blueprint_id,discovery,station_id,station_level,quality_enabled FROM fc_advanced_blueprints'),
   pool.execute('SELECT k.* FROM character_blueprint_knowledge k JOIN characters c ON c.id=k.character_id WHERE c.player_account_id=?',[accountId]),
   pool.execute('SELECT l.*,m.character_name AS mentor_name,s.character_name AS student_name FROM fc_crafting_lessons l JOIN characters m ON m.id=l.mentor_id JOIN characters s ON s.id=l.student_id WHERE m.player_account_id=? OR s.player_account_id=? ORDER BY l.id DESC LIMIT 100',[accountId,accountId]),
-  pool.execute('SELECT q.* FROM fc_craft_quality_log q JOIN characters c ON c.id=q.character_id WHERE c.player_account_id=? ORDER BY q.id DESC LIMIT 100',[accountId])
+  pool.execute('SELECT q.* FROM fc_craft_quality_log q JOIN characters c ON c.id=q.character_id WHERE c.player_account_id=? ORDER BY q.id DESC LIMIT 100',[accountId]),
+  pool.query('SELECT id,character_name AS name FROM characters WHERE player_account_id IS NOT NULL ORDER BY character_name')
  ]);
- return {stations,rules,knowledge,lessons,history};
+ return {stations,rules,knowledge,lessons,history,recipients};
 }
 async function professionEligible(conn,characterId,kind,id,extra=0){
  const [[r]]=await conn.execute('SELECT profession_id,required_level FROM fc_profession_blueprints WHERE kind=? AND blueprint_id=?',[kind,id]);
@@ -48,7 +49,7 @@ async function professionEligible(conn,characterId,kind,id,extra=0){
  return !!p&&professionProgress(p.xp).level>=Math.min(20,Number(r.required_level)+extra);
 }
 export async function advancedAction(conn,user,command,action,b,checkCharacter){
- const owns=async id=>uuid(id)&&await checkCharacter(conn,user,id,{wilderness:true});
+ const owns=async id=>{if(!uuid(id))return false;const [[owned]]=await conn.execute('SELECT id FROM characters WHERE id=? AND player_account_id=?',[id,user.id]);return !!owned&&await checkCharacter(conn,user,id,{wilderness:true})};
  if(action==='station'){
   if(!command)return fail(403,'command_required');
   if(!key(b?.id)||typeof b.name!=='string'||!b.name.trim()||b.name.length>100||!integer(b.level,1,5)||typeof b.enabled!=='boolean')return fail(400,'invalid_station');
