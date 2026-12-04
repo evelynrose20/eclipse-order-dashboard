@@ -156,7 +156,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
  const summary=workshopOverview({data,recipes,characterLevel,hasCharacter:!!characterId,gatherLeft,zones});
  const adminMatch=value=>String(value||'').toLowerCase().includes(adminSearch.trim().toLowerCase());
  const switchTab=id=>{setTab(id);setReveal(null);setError('')};
- const nav=[['overview','Overview','house'],['garden','The Garden','seedling'],['gather','Expeditions','mountain'],['craft','The Workshop','hammer'],['commissions','Commissions','scroll'],['stores','Household Stores','boxes-stacked'],['provisions','Provisions','utensils'],...(command?[['studio','Encounter Studio','diagram-project'],['admin','Administration','gear']]:[])];
+ const nav=[['overview','Overview','house'],['garden','The Garden','seedling'],['gather','Expeditions','mountain'],['craft','The Workshop','hammer'],['commissions','Commissions','scroll'],['stores','Household Stores','boxes-stacked'],['provisions','Kitchen & Provisions','utensils'],...(command?[['studio','Encounter Studio','diagram-project'],['admin','Administration','gear']]:[])];
  return <section className="fc-workshop fc-play">
   <header className="fc-play-banner">
    <div><span className="fc-play-eyebrow">HYDRA · ESTATE GROUNDS</span><h2>The Household Workshop</h2><p>Raise the garden together. Venture into the wilds. Bring every resource home to the same storeroom.</p></div>
@@ -244,7 +244,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
       {!canCraft&&<p className="fc-scene-hint">Choose a character, make sure the stores have enough, and prepare each ingredient.</p>}
      </div>}</div>}
    </div>}
-   {tab==='provisions'&&<ManorProvisions request={request} materials={materials} readOnly={readOnly} onRefresh={refresh} onKitchen={()=>{setCraftView('recipes');setRecipeSearch('');setCraftCategory('manor-cooking');setTab('craft')}}/>}
+   {tab==='provisions'&&<ManorProvisions request={request} materials={materials} readOnly={readOnly} onRefresh={refresh} kitchen={{recipes,characterId,canWork,busy,levelAllowed,advancedAllowed,requirementLabel,run,quality:production.shared,onTraining:()=>{setCraftView('professions');switchTab('craft')}}}/>}
    {tab==='stores'&&<div className="fc-scene"><div className="fc-scene-title"><div><span>THE HOUSEHOLD STORES</span><h3>One treasury, many contributors</h3><p>Every ore, herb, and finished item belongs to the Free Company.</p></div></div>
     <input type="search" aria-label="Find a material" className="fc-store-search" placeholder="Find a material…" value={search} onChange={e=>setSearch(e.target.value)}/>
     <div className="fc-store-grid">{materials.filter(m=>[m.name,m.category].join(' ').toLowerCase().includes(search.toLowerCase())).map(m=><article className="fc-store-item" key={m.id}><span><i className={'fa-solid fa-'+(ICON[m.category]||'box')}/></span><div><small>{m.category}</small><strong>{m.name}</strong><QualityStock total={m.quantity} rows={production.shared.filter(q=>q.material_id===m.id)}/></div><b>×{m.quantity}</b></article>)}</div>
