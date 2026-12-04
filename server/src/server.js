@@ -1,3 +1,4 @@
+import {manorRoute} from './manor.js';
 import {discordManagementRoute} from './discord-management.js';
 import {ticketRoute} from './recruitment-tickets.js';
 import {syncWorkshopBuyOrders} from './workshop-exchange.js';
@@ -156,6 +157,7 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/factions'||pathname.startsWith('/factions/'))result=await factionRoute(pool,req,pathname);
   else if(/^\/characters\/[0-9a-f-]{36}\/reproduction(?:\/(?:settings|pregnancy|complete|roll))?$/.test(pathname))result=await reproductionRoute(pool,req,pathname);
   else if(pathname==='/second-birth'||pathname.startsWith('/second-birth/'))result=await secondBirthRoute(pool,req,pathname);
+  else if(pathname==='/manor'||pathname.startsWith('/manor/'))result=await manorRoute(pool,req,pathname);
   else if(pathname==='/household-residents')result=await residentsRoute(pool,req);
   else if(pathname==='/blood-production')result=await bloodProductionRoute(pool,req,pathname);
   else if(/^\/characters\/[0-9a-f-]{36}\/blood-feeding$/.test(pathname))result=await bloodFeedingRoute(pool,req,pathname);
