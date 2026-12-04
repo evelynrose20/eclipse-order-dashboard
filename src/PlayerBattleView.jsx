@@ -9,6 +9,7 @@ export default function PlayerBattleView(){
  const [selectedId,setSelectedId]=useState('');
  const [error,setError]=useState('');
  const [loading,setLoading]=useState(true);
+ const [revision,setRevision]=useState(0);
  const visible=useMemo(()=>events.filter(event=>event.published&&IN_PROGRESS.has(event.status)),[events]);
  const chosen=visible.find(event=>event.id===selectedId)||visible[0]||null;
  useEffect(()=>{
@@ -23,7 +24,7 @@ export default function PlayerBattleView(){
   load();
   const interval=setInterval(load,2500);
   return()=>{mounted=false;clearInterval(interval)};
- },[]);
+ },[revision]);
  return <div className="encounter-studio player-battle-view">
   <header className="encounter-studio-hero">
    <span className="encounter-eyebrow">HYDRA · BATTLEFIELD</span>
@@ -34,7 +35,7 @@ export default function PlayerBattleView(){
    </div>
   </header>
   {error&&<div className="alert" role="alert">{error}</div>}
-  {chosen?<BattleMap key={chosen.id} encounter={chosen} canDirect={false} playerView onRefresh={()=>{}} onError={setError}/>:
+  {chosen?<BattleMap key={chosen.id} encounter={chosen} canDirect={false} playerView onRefresh={()=>setRevision(n=>n+1)} onError={setError}/>:
    <div className="encounter-studio-empty"><span aria-hidden="true"><i className="fa-solid fa-dice-d20"/></span><h3>{loading?'Opening the battle map…':'No battle in progress'}</h3><p>{loading?'':'The map will appear here when an encounter begins.'}</p></div>}
  </div>;
 }
