@@ -21,7 +21,7 @@ export default function PlayerBattleView(){
    finally{if(mounted)setLoading(false)}
   }
   load();
-  const interval=setInterval(load,15000);
+  const interval=setInterval(load,2500);
   return()=>{mounted=false;clearInterval(interval)};
  },[]);
  return <div className="encounter-studio player-battle-view">

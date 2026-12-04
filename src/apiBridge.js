@@ -54,3 +54,8 @@ export const setAdultRPAccess=(...args)=>(useLocal?local:original).setAdultRPAcc
 export const listEventXpAwards=(...args)=>useLocal?local.listEventXpAwards(...args):Promise.reject(new Error('Event experience rewards require the Order member portal.'));
 export const awardEventXp=(...args)=>useLocal?local.awardEventXp(...args):Promise.reject(new Error('Event experience rewards require the Order member portal.'));
 export const previewEventXp=(...args)=>useLocal?local.previewEventXp(...args):Promise.reject(new Error('Event experience rewards require the Order member portal.'));
+
+export const saveTacticalState=(id,state)=>useLocal?local.saveTacticalState(id,state):Promise.reject(new Error('Tactical overlays require the Hydra member portal.'));
+
+export const battleMapLibrary=id=>useLocal?local.battleMapLibrary(id):Promise.reject(new Error('Requires Hydra member portal.'));
+export const battleMapAction=(id,body)=>useLocal?local.battleMapAction(id,body):Promise.reject(new Error('Requires Hydra member portal.'));
