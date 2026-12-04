@@ -1,3 +1,4 @@
+import EncounterStudio from './EncounterStudio.jsx';
 import MaterialPicker from './MaterialPicker.jsx';
 import SearchPicker from './SearchPicker';
 import React,{useEffect,useState} from 'react';
@@ -140,7 +141,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
  const summary=workshopOverview({data,recipes,characterLevel,hasCharacter:!!characterId,gatherLeft,zones});
  const adminMatch=value=>String(value||'').toLowerCase().includes(adminSearch.trim().toLowerCase());
  const switchTab=id=>{setTab(id);setReveal(null);setError('')};
- const nav=[['overview','Overview','house'],['garden','The Garden','seedling'],['gather','Expeditions','mountain'],['craft','The Workshop','hammer'],['commissions','Commissions','scroll'],['stores','Household Stores','boxes-stacked'],...(command?[['admin','Administration','gear']]:[])];
+ const nav=[['overview','Overview','house'],['garden','The Garden','seedling'],['gather','Expeditions','mountain'],['craft','The Workshop','hammer'],['commissions','Commissions','scroll'],['private-encounters','Private encounters','book-open'],['stores','Household Stores','boxes-stacked'],...(command?[['studio','Encounter Studio','diagram-project'],['admin','Administration','gear']]:[])];
  return <section className="fc-workshop fc-play">
   <header className="fc-play-banner">
    <div><span className="fc-play-eyebrow">HYDRA · ESTATE GROUNDS</span><h2>The Household Workshop</h2><p>Raise the garden together. Venture into the wilds. Bring every resource home to the same storeroom.</p></div>
@@ -175,6 +176,8 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
      <section><header><h4>Encounter library <small>{encounterData.scenarios.length}</small></h4><button type="button" onClick={()=>setEncounterEditor(scenarioEmpty())}>New encounter</button></header><div className="fc-admin-list">{encounterData.scenarios.filter(e=>adminMatch(e.name)).map(e=><div key={e.id}><span>{e.name}<small>{e.kind} · {e.enabled?'Enabled':'Inactive'}</small></span><button type="button" onClick={()=>setEncounterEditor({...e,enabled:!!e.enabled})}>Edit</button></div>)}</div></section>
      <section><header><h4>Inventory ledger</h4><button type="button" onClick={()=>switchTab('stores')}>Open stores</button></header><p>Review household stock and recent contributions in the shared ledger.</p></section>
     </div></div>}
+   {tab==='studio'&&command&&<EncounterStudio request={request} staff readOnly={readOnly}/>}
+   {tab==='private-encounters'&&<EncounterStudio request={request} characters={characters} readOnly={readOnly}/>}
    {tab==='commissions'&&<WorkshopCommissions request={request} materials={materials} characterId={characterId} eligible={eligible} command={command} readOnly={readOnly} onRefresh={refresh}/>}
    {!eligible&&characterId&&!readOnly&&['craft','gather','garden'].includes(tab)&&<p className="fc-scene-hint">Thrall Rank III or higher is required for expeditions, crafting and harvesting. All ranks may tend the garden.</p>}
    {tab==='garden'&&<div className="fc-scene">
