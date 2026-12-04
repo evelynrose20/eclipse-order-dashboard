@@ -161,11 +161,13 @@ export async function ticketRoute(pool,req,path){
  if(req.method!=='POST')return fail(404,'Not found');
  let raw='';for await(const part of req){raw+=part;if(raw.length>64000)return fail(413,'Request too large');}const body=JSON.parse(raw||'{}');
  if(path==='/admin/tickets/settings'){
- const old=await config(pool);const c={...old};for(const k of Object.keys(defaults))if(k!=='panelMessage'&&Object.hasOwn(body,k))c[k]=body[k];if(c.panel!==old.panel)c.panelMessage='';for(const k of ['tickets','trial','welcome','staff','trialRole','memberRole','panel'])if(c[k]&&!id(c[k]))throw Error('Invalid Discord ID: '+k);
+ await locked(pool,'panel',async db=>{
+ const old=await config(db);const c={...old};for(const k of Object.keys(defaults))if(!['panel','panelMessage'].includes(k)&&Object.hasOwn(body,k))c[k]=body[k];if(c.panel!==old.panel)c.panelMessage='';for(const k of ['tickets','trial','welcome','staff','trialRole','memberRole','panel'])if(c[k]&&!id(c[k]))throw Error('Invalid Discord ID: '+k);
  for(const k of ['thrall','member'])if(typeof c.welcomeTemplates?.[k]!=='string'||!c.welcomeTemplates[k].trim()||c.welcomeTemplates[k].length>1800)throw Error('Welcome templates must contain 1–1800 characters.');
  if(!Number.isInteger(Number(c.days))||c.days<1||c.days>365)throw Error('Invalid trial duration');
  for(const k of ['thrall','member'])if(!Array.isArray(c.questions[k])||c.questions[k].length<1||c.questions[k].length>25||c.questions[k].some(q=>typeof q!=='string'||!q.trim()||q.length>100))throw Error('Invalid questions');
- await pool.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
+ await db.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
+ });
  }else if(path==='/admin/tickets/panels/save'){
  await locked(pool,'panel',async db=>{
   const c=await config(db),p=body.panel;validatePanel(p);
