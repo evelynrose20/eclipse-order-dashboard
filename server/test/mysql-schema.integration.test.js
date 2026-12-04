@@ -713,21 +713,7 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   assert.deepEqual(qualityRows.map(q=>[q.quality,Number(q.quantity)]),[['fine',1],['masterwork',2]]);
   await admin.query("DELETE FROM fc_material_quality_stock WHERE material_id='iron-ingot'");
   await admin.query("UPDATE fc_material_stock SET quantity=1 WHERE material_id='iron-ingot'");
-  const assembly=await craftingRoute(admin,request('POST',{title:'Integration assembly',character_id:char.body.id,stages:[{recipe_id:'smelt-iron',quantity:1},{recipe_id:'smelt-iron',quantity:1}]}),'/workshop/production/queue');
-  assert.equal(assembly.status,200);
-  const assemblyId=Number(assembly.body.id);
-  const originalOre=Number(oreStock.quantity);
-  await admin.query("UPDATE fc_material_stock SET quantity=6 WHERE material_id='iron-ore'");
-  const firstStage=await craftingRoute(admin,request('POST',{id:assemblyId,stage:0}),'/workshop/production/advance');
-  assert.equal(firstStage.status,200,JSON.stringify(firstStage.body));
-  const duplicateStage=await craftingRoute(admin,request('POST',{id:assemblyId,stage:0}),'/workshop/production/advance');
-  assert.equal(duplicateStage.status,409);
-  const secondStage=await craftingRoute(admin,request('POST',{id:assemblyId,stage:1}),'/workshop/production/advance');
-  assert.equal(secondStage.body.assembly_state,'completed');
-  const [[afterAssembly]]=await admin.query("SELECT quantity FROM fc_material_stock WHERE material_id='iron-ore'");
-  assert.equal(Number(afterAssembly.quantity),0);
-  await admin.execute("UPDATE fc_material_stock SET quantity=? WHERE material_id='iron-ore'",[originalOre]);
-  await admin.query("UPDATE fc_material_stock SET quantity=1 WHERE material_id='iron-ingot'");
+
 
 
   const noCharacterCare=await craftingRoute(admin,request('POST',{action:'water'}),'/workshop/garden/1/care');
@@ -763,6 +749,24 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   assert.equal(ledgerRows.filter(l=>l.activity==='gather').length,5);
   assert.equal(ledgerRows.filter(l=>l.activity==='craft_input').length,1);
   assert.equal(ledgerRows.filter(l=>l.activity==='craft_output').length,1);
+  const assembly=await craftingRoute(admin,request('POST',{title:'Integration assembly',character_id:char.body.id,stages:[{recipe_id:'smelt-iron',quantity:1},{recipe_id:'smelt-iron',quantity:1}]}),'/workshop/production/queue');
+  assert.equal(assembly.status,200);
+  const assemblyId=Number(assembly.body.id);
+  const originalOre=Number(oreStock.quantity);
+  await admin.query("UPDATE fc_material_stock SET quantity=6 WHERE material_id='iron-ore'");
+  const firstStage=await craftingRoute(admin,request('POST',{id:assemblyId,stage:0}),'/workshop/production/advance');
+  assert.equal(firstStage.status,200,JSON.stringify(firstStage.body));
+  const duplicateStage=await craftingRoute(admin,request('POST',{id:assemblyId,stage:0}),'/workshop/production/advance');
+  assert.equal(duplicateStage.status,409);
+  const secondStage=await craftingRoute(admin,request('POST',{id:assemblyId,stage:1}),'/workshop/production/advance');
+  assert.equal(secondStage.body.assembly_state,'completed');
+  const [[afterAssembly]]=await admin.query("SELECT quantity FROM fc_material_stock WHERE material_id='iron-ore'");
+  assert.equal(Number(afterAssembly.quantity),0);
+  await admin.execute("UPDATE fc_material_stock SET quantity=? WHERE material_id='iron-ore'",[originalOre]);
+  await admin.query("UPDATE fc_material_stock SET quantity=1 WHERE material_id='iron-ingot'");
+  const [assemblyLedger]=await admin.query('SELECT activity,delta FROM fc_material_ledger ORDER BY id');
+  assert.equal(assemblyLedger.filter(l=>l.activity==='craft_input').length,3);
+  assert.equal(assemblyLedger.filter(l=>l.activity==='craft_output').length,3);
   const newScenario=await craftingRoute(admin,request('POST',{id:'forest-wolf',name:'Forest Wolf',kind:'wildlife',description:'A wolf stands in the path.',outcome_text:'The wolf flees.',failure_text:'The wolf wins the fight.',retreat_text:'The adventurer retreats.',decline_text:'The wolf is avoided.',weight:10,enemy_health:7,enemy_defense:10}),'/workshop/encounters/scenarios');
   assert.equal(newScenario.status,200,JSON.stringify(newScenario.body));
   const [[addedScenario]]=await admin.query("SELECT name FROM fc_expedition_scenarios WHERE id='forest-wolf'");
