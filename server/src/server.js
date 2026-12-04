@@ -43,6 +43,7 @@ import {senateRoute} from './senate.js';
 import {senatePoliticsRoute} from './senate-politics.js';
 import {governanceRoute} from './governance-live.js';
 import {householdAffairsRoute} from './household-affairs.js';
+import {hydraSupplyRoute} from './hydra-supply.js';
 import {commerceRoute} from './commerce.js';
 import {frontsRoute,runFrontDailyExpenses} from './fronts.js';
 import {treasuryRoute,runDailyPayroll} from './treasury.js';
@@ -143,6 +144,7 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/fronts'||pathname.startsWith('/fronts/'))result=await frontsRoute(pool,req,pathname);
   else if(pathname==='/treasury'||pathname.startsWith('/treasury/'))result=await treasuryRoute(pool,req,pathname);
   else if(pathname==='/commerce'||pathname.startsWith('/commerce/'))result=await commerceRoute(pool,req,pathname);
+  else if(pathname==='/hydra-supply'||pathname.startsWith('/hydra-supply/'))result=await hydraSupplyRoute(pool,req,pathname);
   else if(pathname==='/household-affairs'||pathname.startsWith('/household-affairs/'))result=await householdAffairsRoute(pool,req,pathname);
   else if(pathname==='/governance/council'||pathname.startsWith('/governance/council/'))result=await governanceRoute(pool,req,pathname);
   else if(pathname==='/governance/senate/politics'||pathname.startsWith('/governance/senate/parties')||pathname.startsWith('/governance/senate/elections')||pathname.startsWith('/governance/senate/coalitions'))result=await senatePoliticsRoute(pool,req,pathname);
