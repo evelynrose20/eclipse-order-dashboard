@@ -16,12 +16,15 @@ test('Discord-created sessions remain opaque and logout revokes a session',async
  const pool={execute:async(sql,args)=>{
   if(sql.startsWith('SELECT a.id,a.email'))return [revoked?[]:[{id:'account-id',email:'discord@members.eclipse.invalid',display_name:'Order Member',account_role:'member',standing:'initiate',discord_user_id:'123456789012345678'}]];
   if(sql.startsWith('SELECT a.track,a.rank_code,c.title FROM account_order_ranks'))return [[{track:'membership',rank_code:'freshscales',title:'Freshscales'}]];
+  if(sql.startsWith('SELECT clearance,rna_rank,thorn_rank FROM hydra_account_standing'))return [[{clearance:4,rna_rank:2,thorn_rank:0}]];
+  if(sql.startsWith('SELECT 1 AS appointed FROM hydra_sovereign_seats'))return [[]];
   if(sql.startsWith('UPDATE account_sessions')){assert.equal(args[0],hashToken(token));revoked=true;return [{affectedRows:1}]}
   throw Error('Unexpected query: '+sql);
  }};
  const current=await authRoute(pool,request('GET',token),'/auth/me');
  assert.equal(current.status,200);
  assert.equal(current.body.user.role,'member');
+ assert.deepEqual(current.body.user.hydra_standing,{clearance:4,rna_rank:2,thorn_rank:0});
  assert.equal('discord_user_id' in current.body.user,false);
  const logout=await authRoute(pool,request('POST',token),'/auth/logout');
  assert.equal(logout.status,204);
