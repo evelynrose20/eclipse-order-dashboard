@@ -173,6 +173,21 @@ export async function frontsRoute(pool,req,path){
   });
  }
  if(path==='/fronts/properties'&&req.method==='GET'){const [properties]=await pool.execute('SELECT * FROM hydra_enterprise_properties WHERE available=1 ORDER BY location,name');return ok({properties})}
+ if(path==='/fronts/property-sources'&&req.method==='GET'){
+  if(!isCommand)return fail(403,'household_authority_required');
+  const [sources]=await pool.execute("SELECT w.id AS warehouse_id,w.name AS warehouse_name,s.item_id,s.quantity FROM world_logistics_warehouses w JOIN world_settlements t ON t.id=w.settlement_id JOIN world_logistics_warehouse_stock s ON s.warehouse_id=w.id WHERE w.state='operational' AND t.controlling_faction_id='eclipse-order' ORDER BY w.name,s.item_id");
+  return ok({sources});
+ }
+ const propertyEdit=/^\/fronts\/properties\/(\d+)$/.exec(path);
+ if(propertyEdit&&req.method==='POST'){
+  if(!isCommand)return fail(403,'household_authority_required');const b=await read(req);
+  return atomic(pool,async conn=>{const [[p]]=await conn.execute('SELECT * FROM hydra_enterprise_properties WHERE id=? FOR UPDATE',[propertyEdit[1]]);if(!p||p.front_id)return fail(409,'property_already_allocated');
+   if(!b||!str(b.name,120)||!str(b.location,150)||!['rent','purchase','build'].includes(b.tenure)||!Number.isSafeInteger(b.price)||b.price<0||b.price>100000000||!Number.isSafeInteger(b.daily_rent)||b.daily_rent<0||b.daily_rent>100000||!Number.isInteger(b.initial_level)||!Number.isInteger(b.max_level)||b.initial_level<1||b.max_level>5||b.max_level<b.initial_level||typeof b.furnishings_allowed!=='boolean'||!Number.isSafeInteger(b.world_quantity)||b.world_quantity<0||b.world_quantity>100000||!Number.isSafeInteger(b.workshop_quantity)||b.workshop_quantity<0||b.workshop_quantity>100000)return fail(400,'invalid_property');
+   if((b.tenure==='build'||b.max_level>b.initial_level)&&!b.world_quantity)return fail(400,'world_construction_recipe_required');
+   if(b.world_quantity){const [[source]]=await conn.execute('SELECT 1 AS found FROM world_logistics_warehouse_stock WHERE warehouse_id=? AND item_id=?',[b.warehouse_id,b.world_item_id]);if(!source)return fail(400,'invalid_world_supply_source')}
+   if(b.workshop_quantity){const [[m]]=await conn.execute('SELECT id FROM fc_materials WHERE id=?',[b.workshop_item_id]);if(!m)return fail(400,'invalid_workshop_supply')}
+   await conn.execute('UPDATE hydra_enterprise_properties SET name=?,location=?,tenure=?,price=?,daily_rent=?,initial_level=?,max_level=?,furnishings_allowed=?,warehouse_id=?,world_item_id=?,world_quantity=?,workshop_item_id=?,workshop_quantity=? WHERE id=?',[b.name.trim(),b.location.trim(),b.tenure,b.price,b.daily_rent,b.initial_level,b.max_level,b.furnishings_allowed?1:0,b.warehouse_id||null,b.world_item_id||null,b.world_quantity,b.workshop_item_id||null,b.workshop_quantity,p.id]);return ok({saved:true})})
+ }
  if(path==='/fronts/properties'&&req.method==='POST'){if(!isCommand)return fail(403,'household_authority_required');const b=await read(req);return atomic(pool,conn=>propertyCreate(conn,b))}
  const route=/^\/fronts\/(\d+)(?:\/(.+))?$/.exec(path);
  if(!route)return fail(404,'not_found');
@@ -253,7 +268,6 @@ export async function frontsRoute(pool,req,path){
   return atomic(pool,async conn=>{
    const [[f]]=await conn.execute('SELECT * FROM order_fronts WHERE id=? FOR UPDATE',[frontId]);
    if(!f)return fail(404,'front_not_found');
-   if(f.status!=='closed')return fail(409,'close_enterprise_before_removal');
    if(b.name!==f.name)return fail(400,'enterprise_name_confirmation_required');
    if(Number(f.balance)!==0)return fail(409,'enterprise_has_funds');
    const [[stock]]=await conn.execute('SELECT COUNT(*) AS n FROM order_front_stock WHERE front_id=? AND quantity>0',[frontId]);
