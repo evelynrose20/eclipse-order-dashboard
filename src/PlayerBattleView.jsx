@@ -1,3 +1,4 @@
+import {useBattleLive} from './useBattleLive.js';
 import React,{useEffect,useMemo,useState} from 'react';
 import {listEncounters} from './apiBridge.js';
 import BattleMap from './BattleMap.jsx';
@@ -12,6 +13,7 @@ export default function PlayerBattleView(){
  const [revision,setRevision]=useState(0);
  const visible=useMemo(()=>events.filter(event=>event.published&&IN_PROGRESS.has(event.status)),[events]);
  const chosen=visible.find(event=>event.id===selectedId)||visible[0]||null;
+ useBattleLive(()=>setRevision(n=>n+1));
  useEffect(()=>{
   let mounted=true;
   async function load(){
@@ -22,7 +24,7 @@ export default function PlayerBattleView(){
    finally{if(mounted)setLoading(false)}
   }
   load();
-  const interval=setInterval(load,2500);
+  const interval=setInterval(load,30000);
   return()=>{mounted=false;clearInterval(interval)};
  },[revision]);
  return <div className="encounter-studio player-battle-view">

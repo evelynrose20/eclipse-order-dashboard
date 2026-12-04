@@ -1,3 +1,4 @@
+import {useBattleLive} from './useBattleLive.js';
 import React,{useEffect,useState} from 'react';
 import {listEncounters,createEncounter,encounterTurn,encounterCheck,pauseEncounter,rollAllInitiative,archiveEncounter,restoreEncounter,deleteEncounter} from './apiBridge.js';
 import {CONTENT_THEMES} from './ProfileConsent.jsx';
@@ -33,6 +34,7 @@ export default function Encounters({role,userId,characters,onOpenProfile,onRefre
  const isDirector=Boolean(!playerFacing&&selected?.created_by===userId);
  const activeCombatant=selected?.combatants?.[selected.turn_index%Math.max(1,selected.combatants.length)];
  async function refresh(){const x=await listEncounters();const visible=playerFacing?x.filter(e=>e.published):previewOnly?x.filter(e=>e.published||e.combatants.some(c=>characters.some(ch=>ch.id===c.character_id&&ch.player_user_id===userId))):x;setData(visible);setChosenId(old=>visible.some(e=>e.id===old)?old:visible.find(e=>!e.archived_at)?.id||'')}
+ useBattleLive(refresh,!previewOnly);
  useEffect(()=>{
   refresh().catch(e=>setError(e.message));
   const timer=setInterval(()=>refresh().catch(()=>{}),30000);return()=>clearInterval(timer)
