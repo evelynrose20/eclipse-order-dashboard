@@ -14,10 +14,14 @@ test('World Administration is retired while factions and household supply remain
  assert.match(server,/world_administration_retired/);
  assert.match(server,/await manorRoute/);
 });
-test('event-linked construction and manor provisioning remain accessible',async()=>{
+test('construction campaigns are retired while manor provisioning remains accessible',async()=>{
  const workspace=await read('src/LocalWorkspace.jsx'),workshop=await read('src/Workshop.jsx'),residents=await read('src/HouseholdResidents.jsx');
- assert.match(workspace,/tab==='construction'&&<ConstructionProjects/);
- assert.match(workspace,/onOpenConstruction=\{id=>\{setConstructionEventId\(id\);setTab\('construction'\)/);
+ assert.doesNotMatch(workspace,/ConstructionProjects|Construction & Restoration|constructionEventId/);
+ assert.doesNotMatch(workspace,/onOpenConstruction/);
+ const events=await read('src/EventBoard.jsx'),server=await read('server/src/server.js'),nav=await read('src/OrderNavigation.jsx');
+ assert.doesNotMatch(events,/onOpenConstruction|linkedConstruction|request\('\/construction'\)/);
+ assert.doesNotMatch(server,/constructionRoute/);
+ assert.doesNotMatch(nav,/construction:'activities'/);
  assert.match(workshop,/tab==='provisions'&&<ManorProvisions/);
  assert.match(residents,/<ManorProvisions/);
 });

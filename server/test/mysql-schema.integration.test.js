@@ -22,7 +22,6 @@ import {internalRailRoute} from '../src/internal-rail.js';
 import {craftingRoute,advanceGardenGrowth} from '../src/crafting.js';
 import {commerceRoute} from '../src/commerce.js';
 import {frontsRoute,runFrontDailyExpenses} from '../src/fronts.js';
-import {constructionRoute} from '../src/construction.js';
 import {runDailyPayroll,treasuryRoute} from '../src/treasury.js';
 
 test('MySQL 8 schemas install together and retain existing Domina on re-run', {skip:process.env.ECLIPSE_CI_MYSQL!=='1'}, async()=>{
@@ -1059,132 +1058,9 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   assert.equal(Number(savedReserved.quantity),0,'re-running migrations preserves consumed reserved balances');
   // An older migration was deliberately replayed above. Reapply the current stock-audit enum extension, as setup:local does in order.
   await admin.query(await readFile(new URL('../sql/032_construction_projects.sql',import.meta.url),'utf8'));
-  // Preplan a long-form event storyline before it is opened to players.
-  const plan=await constructionRoute(admin,request('POST',{
-   name:'Rebuild the Star Observatory',description:'A long-term construction arc across Order events.',location:'Goblet',
-   event_id:eventId,stages:[
-    {name:'Clear the ruins',description:'Recover the old foundations',requirements:[{material_id:'iron-ingot',quantity:2}]},
-    {name:'Raise the observatory',description:'Fit the structure and roof',requirements:[{material_id:'iron-ingot',quantity:1}]}
-   ]}),'/construction');
-  assert.equal(plan.status,200,JSON.stringify(plan.body));
-  const projectId=plan.body.id;
-  let projectBefore=await constructionRoute(admin,request('GET'),'/construction/'+projectId);
-  assert.equal(projectBefore.body.project.state,'draft');
-  const revised=await constructionRoute(admin,request('PUT',{
-   name:'Rebuild the Star Observatory',description:'A construction plot planned before a multi-session event.',location:'Goblet',
-   event_id:eventId,stages:[
-    {name:'Clear the ruins',description:'Clear debris and recover foundations',requirements:[{material_id:'iron-ingot',quantity:2}]},
-    {name:'Raise the observatory',description:'Fit the beams and roof',requirements:[{material_id:'iron-ingot',quantity:1}]}
-   ]}),'/construction/'+projectId);
-  assert.equal(revised.status,200,'director can revise a private plan before publication');
-  // Exercise pre-migration workshop commissions: their historical requirements remain
-  // readable and deliverable even though NEW projects now use industrial items.
-  await admin.execute(`UPDATE order_construction_requirements r JOIN order_construction_stages st ON st.id=r.stage_id
-   SET r.material_id=COALESCE(r.industry_item_id,r.material_id),r.industry_item_id=NULL WHERE st.project_id=?`,[projectId]);
-  projectBefore=await constructionRoute(admin,request('GET'),'/construction/'+projectId);
-  assert.match(projectBefore.body.project.description,/multi-session/);
-  const secondEpisodeId='ffffffff-ffff-4fff-8fff-ffffffffffff';
-  await admin.execute('INSERT INTO order_encounters(id,name,notes,themes,created_by,description) VALUES(?,?,?,JSON_ARRAY(),?,?)',
-   [secondEpisodeId,'Observatory: The Raising','',id,'Later chapter of the reconstruction plot']);
-  const linkedEpisode=await constructionRoute(admin,request('POST',{event_id:secondEpisodeId}),'/construction/'+projectId+'/events');
-  assert.equal(linkedEpisode.status,200,'later RP sessions can join an established construction arc');
-  const twoEpisodeProject=await constructionRoute(admin,request('GET'),'/construction/'+projectId);
-  assert.equal(twoEpisodeProject.body.project.linked_events.length,2);
-  const projectDirectory=await constructionRoute(admin,request('GET'),'/construction');
-  assert.ok(projectDirectory.body.projects.find(p=>Number(p.id)===Number(projectId)).event_ids.includes(secondEpisodeId));
-
-  const hidden=await constructionRoute(admin,recruitRequest('GET'),'/construction/'+projectId);
-  assert.equal(hidden.status,404,'private storyline stays hidden until published');
-  const premature=await constructionRoute(admin,request('POST',{requirement_id:projectBefore.body.project.stages[0].requirements[0].id,character_id:char.body.id,quantity:1,source:'shared'}),'/construction/'+projectId+'/contribute');
-  assert.equal(premature.status,409,'draft projects cannot receive materials');
-  const activated=await constructionRoute(admin,request('POST'),'/construction/'+projectId+'/activate');
-  assert.equal(activated.body.state,'open');
-  const rewriteLive=await constructionRoute(admin,request('PUT',{
-   name:'Attempted rewrite',description:'',location:'',event_id:null,
-   stages:[{name:'Skip phase',description:'',requirements:[{material_id:'iron-ingot',quantity:1}]}]
-  }),'/construction/'+projectId);
-  assert.equal(rewriteLive.status,409,'published construction phases cannot be rewritten after contributions become possible');
-  const first=projectBefore.body.project.stages[0],second=projectBefore.body.project.stages[1];
-  const locked=await constructionRoute(admin,request('POST',{requirement_id:second.requirements[0].id,character_id:char.body.id,quantity:1,source:'shared'}),'/construction/'+projectId+'/contribute');
-  assert.equal(locked.status,409,'future story phases cannot accept stock early');
-  const unauthorized=await constructionRoute(admin,recruitRequest('POST',{requirement_id:first.requirements[0].id,character_id:char.body.id,quantity:1,source:'shared'}),'/construction/'+projectId+'/contribute');
-  assert.equal(unauthorized.status,403,'cannot supply a project using a character owned by someone else');
-  const earlySignOff=await constructionRoute(admin,request('POST'),'/construction/'+projectId+'/stages/'+first.id+'/complete');
-  assert.equal(earlySignOff.status,409,'director cannot skip construction supplies');
-  const contribution=await constructionRoute(admin,request('POST',{requirement_id:first.requirements[0].id,character_id:char.body.id,quantity:1,source:'shared'}),'/construction/'+projectId+'/contribute');
-  assert.equal(contribution.status,200,JSON.stringify(contribution.body));
-  const overfilled=await constructionRoute(admin,request('POST',{requirement_id:first.requirements[0].id,character_id:char.body.id,quantity:2,source:'shared'}),'/construction/'+projectId+'/contribute');
-  assert.equal(overfilled.status,409,'cannot submit more than remaining target');
-  const secondDelivery=await constructionRoute(admin,request('POST',{requirement_id:first.requirements[0].id,character_id:char.body.id,quantity:1,source:'shared'}),'/construction/'+projectId+'/contribute');
-  assert.equal(secondDelivery.status,200);
-  const nextStage=await constructionRoute(admin,request('POST'),'/construction/'+projectId+'/stages/'+first.id+'/complete');
-  assert.equal(nextStage.body.state,'next_stage');
-  const secondSignOffAttempt=await constructionRoute(admin,request('POST'),'/construction/'+projectId+'/stages/'+first.id+'/complete');
-  assert.equal(secondSignOffAttempt.status,409,'stage advances only once');
-  await admin.execute("INSERT INTO fc_material_stock(material_id,quantity) VALUES('iron-ore',6) ON DUPLICATE KEY UPDATE quantity=6");
-  const freshReserved=await craftingRoute(admin,request('POST',{recipe_id:'smelt-iron',quantity:1,character_id:char.body.id,destination:'reserved'}),'/workshop/craft');
-  assert.equal(freshReserved.status,200);
-  const protectedContribution=await constructionRoute(admin,request('POST',{requirement_id:second.requirements[0].id,character_id:char.body.id,quantity:1,source:'reserved'}),'/construction/'+projectId+'/contribute');
-  assert.equal(protectedContribution.status,200,'player intentionally contributes their locked craft');
-  const finish=await constructionRoute(admin,request('POST'),'/construction/'+projectId+'/stages/'+second.id+'/complete');
-  assert.equal(finish.body.state,'completed');
-  const finalProject=await constructionRoute(admin,request('GET'),'/construction/'+projectId);
-  assert.equal(finalProject.body.project.history.length,3);
-  assert.equal(finalProject.body.project.state,'completed');
-  assert.equal(finalProject.body.project.event_id,eventId);
-  const unlinked=await constructionRoute(admin,request('DELETE'),'/construction/'+projectId+'/events/'+secondEpisodeId);
-  assert.equal(unlinked.status,200);
-  const afterUnlink=await constructionRoute(admin,request('GET'),'/construction/'+projectId);
-  assert.equal(afterUnlink.body.project.linked_events.length,1,'unlinking an event does not remove the construction project');
-  assert.equal(afterUnlink.body.project.history.length,3,'event link changes do not affect material contributions');
-  // Archived projects can be restored without discarding any recorded work.
-  const archivedCompleted=await constructionRoute(admin,request('POST'),'/construction/'+projectId+'/archive');
-  assert.equal(archivedCompleted.body.state,'archived');
-  const [[savedArchive]]=await admin.execute('SELECT state,pre_archive_state FROM order_construction_projects WHERE id=?',[projectId]);
-  assert.equal(savedArchive.pre_archive_state,'completed','archive remembers the previous lifecycle state');
-  const hiddenFromMember=await constructionRoute(admin,recruitRequest('GET'),'/construction/'+projectId);
-  assert.equal(hiddenFromMember.status,404,'archived project remains hidden from non-directors');
-  const restoredCompleted=await constructionRoute(admin,request('POST'),'/construction/'+projectId+'/restore');
-  assert.equal(restoredCompleted.body.state,'completed','completed construction remains finished after restoration');
-  const completedAgain=await constructionRoute(admin,request('GET'),'/construction/'+projectId);
-  assert.equal(completedAgain.body.project.history.length,3,'all contributions remain after restoration');
-  assert.equal(completedAgain.body.project.stages.every(stage=>stage.status==='complete'),true,'finished stages are preserved');
-  const doubleRestore=await constructionRoute(admin,request('POST'),'/construction/'+projectId+'/restore');
-  assert.equal(doubleRestore.status,409,'only archived projects can be restored');
-  const [[savedRestored]]=await admin.execute('SELECT state,pre_archive_state FROM order_construction_projects WHERE id=?',[projectId]);
-  assert.equal(savedRestored.state,'completed');
-  assert.equal(savedRestored.pre_archive_state,null,'temporary archive marker cleared after successful restoration');
-
-  const activeArchive=await constructionRoute(admin,request('POST',{
-   name:'Restore the Old Watchtower',description:'Another multi-session restoration.',location:'New Cassia',
-   event_id:null,stages:[{name:'Gather stone',description:'Initial supplies',requirements:[{material_id:'iron-ingot',quantity:4}]}]
-  }),'/construction');
-  assert.equal(activeArchive.status,200);
-  const activeId=activeArchive.body.id;
-  const activeStart=await constructionRoute(admin,request('POST'),'/construction/'+activeId+'/activate');
-  assert.equal(activeStart.body.state,'open');
-  const pausedArchive=await constructionRoute(admin,request('POST'),'/construction/'+activeId+'/archive');
-  assert.equal(pausedArchive.body.state,'archived');
-  const restoredActive=await constructionRoute(admin,request('POST'),'/construction/'+activeId+'/restore');
-  assert.equal(restoredActive.body.state,'paused','restore does not automatically reopen material deliveries');
-  const reopened=await constructionRoute(admin,request('POST'),'/construction/'+activeId+'/resume');
-  assert.equal(reopened.body.state,'open','staff can deliberately resume the restored drive');
-
-  // Pre-migration archives have no previous state. Infer safely from stages.
-  await admin.execute('UPDATE order_construction_projects SET state="archived",pre_archive_state=NULL WHERE id=?',[activeId]);
-  const legacyRestore=await constructionRoute(admin,request('POST'),'/construction/'+activeId+'/restore');
-  assert.equal(legacyRestore.body.state,'paused','old archived projects with an active chapter restore paused');
-
-  await admin.query(await readFile(new URL('../sql/032_construction_projects.sql',import.meta.url),'utf8'));
-  const [[persisted]]=await admin.execute('SELECT COUNT(*) AS n FROM order_construction_contributions WHERE project_id=?',[projectId]);
-  assert.equal(Number(persisted.n),3,'repeat setup preserves long-running construction history');
-
-
-
-
-
-
-
+  // Retired campaign tables remain available for historical data and migration compatibility.
+  const [[campaignTable]]=await admin.execute("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='order_construction_projects'");
+  assert.equal(Number(campaignTable.n),1,'retirement preserves historical campaign records');
 
   // Menu-only Order railways are tied to settlements/fronts, not saved map geometry.
   await admin.execute("UPDATE world_settlements SET controlling_faction_id='eclipse-order' WHERE id IN (?,?)",[mineId,portId]);

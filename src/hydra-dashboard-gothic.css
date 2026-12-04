@@ -186,7 +186,7 @@
 /* Shared feature shells: visual framing only, never rewrite gameplay semantics. */
 .eo-local.app-shell :is(
  .wa-root,.wa-industry,.wdi-root,.freight-root,.eo-tradeboard,.eo-commerce,
- .eo-fronts,.eo-treasury,.eo-construction,.fc-workshop,.fc-play,.faction-workspace,
+ .eo-fronts,.eo-treasury,.fc-workshop,.fc-play,.faction-workspace,
  .encounter-studio,.order-event-board,.gov-root,.sen-root,.dossier-root,
  .rp-profile-stack,.eo-dashboard,.eo-ledger,.family-care
  ){
@@ -208,8 +208,7 @@
  .wa-heading h2,.wa-industry-heading h2,.wdi-header h3,.freight-toolbar h2,
  .eo-trade-hero h2,.fc-play-banner h2,.order-event-heading h2,
  .military-hero h3,.encounter-studio-aside-header h2,
- .gov-root h2,.sen-root h2,.dossier-person h2,.eo-treasury h2,
- .eo-construction h2,.faction-workspace h2
+ .gov-root h2,.sen-root h2,.dossier-person h2,.eo-treasury h2,.faction-workspace h2
  ){
  font-family:var(--imperial-heading)!important;
  font-weight:600!important;
@@ -220,8 +219,7 @@
 .eo-local.app-shell :is(
  .wa-panel,.wa-controls,.wa-industry-directory,.wa-industry-detail,
  .wdi-section,.freight-stats>div,.freight-directory,.freight-detail,
- .eo-trade-overview>div,.eo-trade-records,.eo-fronts-change-list article,
- .eo-construction-events,.faction-list-section,.faction-rep-entry,
+ .eo-trade-overview>div,.eo-trade-records,.eo-fronts-change-list article,.faction-list-section,.faction-rep-entry,
  .fc-play-overview>div,.fc-play-nav,.fc-scene,.fc-catalog-dialog,
  .order-event-board-frame,.encounter-studio .panel,
  .military-directory,.military-detail,.gov-seat-selection,
@@ -328,7 +326,7 @@
 
 /* Additional native screens: council, household projects, treasury and lineage. */
 .eo-local.app-shell :is(
- .eo-treasury-hero,.eo-construction-hero,.pol-masthead,.lineage-command-head,
+ .eo-treasury-hero,.pol-masthead,.lineage-command-head,
  .order-city-hero,.eo-fronts-head,.fc-play-banner,.family-needs-heading
  ){
  background:radial-gradient(ellipse at 86% 8%,#6b2b3851,transparent 53%),linear-gradient(135deg,#24141c,#100b10 78%)!important;
@@ -336,7 +334,7 @@
  box-shadow:inset 0 0 0 4px #110c10,inset 0 0 0 5px #a07a5c44;
 }
 .eo-local.app-shell :is(
- .eo-treasury-hero h2,.eo-construction-hero h2,.pol-masthead h3,
+ .eo-treasury-hero h2,.pol-masthead h3,
  .lineage-command-head h2,.order-city-hero h2,.family-needs-heading h4
  ){
  font-family:var(--imperial-heading)!important;
@@ -345,7 +343,7 @@
  color:#f2e1d7!important;
 }
 .eo-local.app-shell :is(
- .eo-treasury-hero>div>span,.eo-construction-hero>div>span,.pol-kicker,
+ .eo-treasury-hero>div>span,.pol-kicker,
  .lineage-command-head>div>span,.order-city-hero>div>span
  ){
  color:#c6a16a!important;
@@ -355,14 +353,12 @@
 .eo-local.app-shell :is(
  .pol-rail,.pol-panel,.pol-stats>div,.lineage-record,.lineage-info-grid>div,
  .order-city-ledger>div,.order-city-main,.order-city-intake,
- .eo-treasury-card,.eo-construction-main,.family-need,
- .lineage-view-cards>article,.eo-construction-work
- ){
+ .eo-treasury-card,.family-need,
+ .lineage-view-cards>article){
  background-color:#191017!important;border-color:#764952!important;
 }
 .eo-local.app-shell :is(
- .pol-rail-title,.pol-panel>header,.lineage-card-head,.order-city-card-head,
- .eo-construction-main-head,.eo-treasury-card>header
+ .pol-rail-title,.pol-panel>header,.lineage-card-head,.order-city-card-head,.eo-treasury-card>header
  ){
  background-color:#26171e!important;
  border-color:#83505b!important;
@@ -370,7 +366,7 @@
 .eo-local.app-shell :is(.pol-rail button.active,.lineage-tabs button.selected,.lineage-tabs button[aria-current='page']){
  background:#451c2b!important;color:#f3dabb!important;border-color:#c6a16a!important;
 }
-.eo-local.app-shell :is(.pol-rail-title,.lineage-card-head h4,.order-city-card-head h3,.eo-construction-main-head h3){
+.eo-local.app-shell :is(.pol-rail-title,.lineage-card-head h4,.order-city-card-head h3){
  font-family:var(--imperial-heading)!important;
 }
 .eo-local.app-shell :is(.se-window,.eo-fronts-modal,.fc-catalog-dialog,.gov-removal-dialog){
