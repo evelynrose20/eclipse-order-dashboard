@@ -52,7 +52,7 @@ export async function developmentAction(db,actor,front,action,b,isCommand){
   if(action==='npc_release'){await db.execute('DELETE FROM hydra_enterprise_workers WHERE resident_id=? AND front_id=?',[r.id,fid]);return ok({saved:true})}
   if(front.status!=='active'||!d.property_id||d.ready_at&&new Date(d.ready_at)>new Date())return fail(409,'operational_property_required');
   if(r.assignment!=='unassigned')return fail(409,'resident_already_assigned');
-  const [[home]]=await db.execute('SELECT settlement_id FROM hydra_resident_homes WHERE resident_id=? FOR UPDATE',[r.id]);if(!home)return fail(409,'housing_required');
+  const [[home]]=await db.execute('SELECT resident_id FROM hydra_manor_residents WHERE resident_id=? AND housed=1 AND pupil=0 FOR UPDATE',[r.id]);if(!home)return fail(409,'housing_required');
   const [[existing]]=await db.execute('SELECT front_id FROM hydra_enterprise_workers WHERE resident_id=? FOR UPDATE',[r.id]);if(existing)return fail(409,'resident_already_employed');
   if(await enterpriseStaffCount(db,fid)>=workforce(d.level))return fail(409,'workforce_capacity_reached');
   await db.execute('INSERT INTO hydra_enterprise_workers(resident_id,front_id) VALUES(?,?)',[r.id,fid]);return ok({saved:true});
@@ -125,7 +125,7 @@ export async function developmentDetails(db,frontId,manage){
  const [properties]=manage?await db.execute('SELECT * FROM hydra_enterprise_properties WHERE available=1 OR front_id=? ORDER BY location,name',[frontId]):[[]];
  const [petitions]=manage?await db.execute('SELECT p.record_id,p.action_type,p.target,p.executed_at,h.state,h.decision_note FROM hydra_enterprise_petitions p JOIN hydra_household_records h ON h.id=p.record_id WHERE p.front_id=? ORDER BY p.record_id DESC',[frontId]):[[]];
  const [history]=manage?await db.execute('SELECT source_key,delta,created_at FROM hydra_enterprise_reputation WHERE front_id=? ORDER BY created_at DESC LIMIT 50',[frontId]):[[]];
- const [workers]=manage?await db.execute('SELECT w.resident_id,r.name,r.occupation,COALESCE(h.fed_day=UTC_DATE(),0) AS fed FROM hydra_enterprise_workers w JOIN hydra_household_residents r ON r.id=w.resident_id LEFT JOIN hydra_resident_homes h ON h.resident_id=r.id WHERE w.front_id=? ORDER BY r.name',[frontId]):[[]];
+ const [workers]=manage?await db.execute('SELECT w.resident_id,r.name,r.occupation,COALESCE(h.fed_day=UTC_DATE(),0) AS fed FROM hydra_enterprise_workers w JOIN hydra_household_residents r ON r.id=w.resident_id LEFT JOIN hydra_manor_residents h ON h.resident_id=r.id WHERE w.front_id=? ORDER BY r.name',[frontId]):[[]];
  const [employment]=manage?await db.execute('SELECT e.character_id,e.state,c.character_name FROM hydra_enterprise_employment e JOIN characters c ON c.id=e.character_id WHERE e.front_id=? ORDER BY c.character_name',[frontId]):[[]];
  return {workers,employment,level:Number(d?.level||1),shelves:Number(d?.shelves||1),reputation:Number(d?.reputation||0),restricted:!!d?.restricted_charter,property_id:d?.property_id||null,ready_at:d?.ready_at||null,rights:rights.map(r=>r.product_key),properties,petitions,history};
 }
