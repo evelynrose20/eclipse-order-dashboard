@@ -1,7 +1,16 @@
 import {REST,Routes,ChannelType,PermissionFlagsBits,ActionRowBuilder,ButtonBuilder,ButtonStyle,ModalBuilder,TextInputBuilder,TextInputStyle} from 'discord.js';
 import {resolveSession} from './auth.js';
 const DAY=86400000;
+const labels={thrall:'New Thrall',member:'New Member',suki:'Talk with Princess Suki',issue:'Report an issue',rp:'RP Request (Officer Ticket)',research:'Research Proposal'};
+const recruitment=k=>['thrall','member'].includes(k);
+const requestKinds=['suki','issue','rp','research'];
+const requestRouting=Object.fromEntries(requestKinds.map(k=>[k,{category:'',recipient:'',role:''}]));
+const routeFor=(c,k)=>recruitment(k)?{category:c.tickets,role:c.staff}:c.requestRouting[k];
+const configured=(c,k)=>{const x=routeFor(c,k);return id(x?.category)&&(k==='suki'?id(x.recipient):id(x.role))&&(!recruitment(k)||id(c.trial));};
 const questions={
+ issue:['What issue would you like to report?','When and where did it occur?','Who or what was involved, if relevant?','What outcome or assistance are you looking for?'],
+ rp:['What type of RP request is this (branch, event, other)?','Describe your proposal and intended outcome.','Who would be involved?','What resources, permissions or staff assistance are needed?','What is your proposed timeframe?'],
+ research:['What is the title and objective of your research?','What is your proposed IC approach?','Who will participate?','What resources or approvals are needed?','Link your dashboard project if one exists.'],
  thrall:['Why would you like to join HYDRA?','Why are you interested in thrall RP?','Tell us about your character.','What are you looking for from thrall RP?','Have you read the thrall hierarchy?','How would you like to be introduced into HYDRA?'],
  member:['Why would you like to join HYDRA?','Why would you be a good fit?','Tell us about your character.','What would you like to contribute?','What RP are you looking for?','How would you like to be introduced into HYDRA?']
 };
@@ -11,19 +20,21 @@ export function renderWelcome(c,t,start,end){
  const values={member:'<@'+t.applicant+'>',start:timestamp(start),end:timestamp(end),days:String(Math.ceil((Number(end)-Number(start))/DAY))};
  return template.replace(/\{(member|start|end|days)\}/g,(_,key)=>values[key]);
 }
-const defaults={questions,welcomeTemplates,days:14,tickets:'',trial:'',welcome:'',staff:'',trialRole:'',memberRole:'',panel:'',panelMessage:'',welcomeText:'Welcome to HYDRA, {member}! Your trial ends {end}.'};
+const defaults={questions,requestRouting,welcomeTemplates,days:14,tickets:'',trial:'',welcome:'',staff:'',trialRole:'',memberRole:'',panel:'',panelMessage:'',welcomeText:'Welcome to HYDRA, {member}! Your trial ends {end}.'};
 const parse=v=>typeof v==='string'?JSON.parse(v):v;
 const joiningPanel={id:'joining',title:'✦ JOINING HYDRA',description:"Looking to become part of HYDRA? Whether you wish to serve the household as a thrall or join our ranks as a member, select the appropriate ticket below to begin your journey.\n\n**⛓️ New Thrall**\nFor those wishing to become bound to the household, serve its bloodline, and progress through the five thrall ranks under the authority of the sovereigns.\n\n**🩸 New Member**\nFor those wishing to become a member of HYDRA, contribute to the household, further its ambitions, and help expand its power and influence.\n\nOnce your ticket has been opened, a member of our leadership will assist you with the recruitment process and discuss your introduction to HYDRA.\n\n*Every journey into the household begins with a choice.*",color:'#792632',buttons:[{kind:'thrall',label:'New Thrall',emoji:'⛓️',style:1},{kind:'member',label:'New Member',emoji:'🩸',style:1}]};
 const config=async db=>{
  const c={...defaults,...parse((await db.query('SELECT config FROM hydra_ticket_settings WHERE id=1'))[0][0]?.config||{})};
+ c.questions={...questions,...c.questions};c.requestRouting=Object.fromEntries(requestKinds.map(k=>[k,{...requestRouting[k],...c.requestRouting?.[k]}]));
  if(!Array.isArray(c.panels))c.panels=[{...joiningPanel,channel:c.panel,message:c.panelMessage,publishedChannel:c.panelMessage?c.panel:''}];
+ if(!c.panels.some(p=>p.id==='household-support'))c.panels.push({id:'household-support',title:'✦ HOUSEHOLD SUPPORT',description:'**Talk with Princess Suki** — Open a private conversation directly with Suki.\n\n**Report an issue** — Request assistance with a concern or problem.\n\n**RP Request (Officer Ticket)** — Propose a branch, event or other RP activity.\n\n**Research Proposal** — Submit a research idea for review.',color:'#792632',channel:'',message:'',publishedChannel:'',buttons:requestKinds.map(k=>({kind:k,label:labels[k],emoji:'',style:2}))});
  return c;
 };
 function validatePanel(p){
  if(!p||!/^[-a-z0-9]{1,48}$/.test(p.id)||typeof p.title!=='string'||!p.title.trim()||p.title.length>256||typeof p.description!=='string'||p.description.length>4000||!/^#[0-9a-f]{6}$/i.test(p.color)||!Array.isArray(p.buttons)||p.buttons.length<1||p.buttons.length>5)throw Error('Invalid panel: check title, description, colour and buttons.');
  if(p.channel&&!id(p.channel))throw Error('Invalid panel channel.');
  if(new Set(p.buttons.map(b=>b.kind)).size!==p.buttons.length)throw Error('Use each application type only once per panel.');
- for(const b of p.buttons)if(!['thrall','member'].includes(b.kind)||typeof b.label!=='string'||!b.label.trim()||b.label.length>80||![1,2,3,4].includes(Number(b.style))||typeof b.emoji!=='string'||b.emoji.length>32)throw Error('Invalid panel button.');
+ for(const b of p.buttons)if(!Object.hasOwn(labels,b.kind)||typeof b.label!=='string'||!b.label.trim()||b.label.length>80||![1,2,3,4].includes(Number(b.style))||typeof b.emoji!=='string'||b.emoji.length>32)throw Error('Invalid panel button.');
 }
 function panelPayload(p){
  validatePanel(p);
@@ -35,13 +46,13 @@ const id=v=>/^\d{15,25}$/.test(String(v||''));
 const timestamp=n=>'<t:'+Math.floor(Number(n)/1000)+':F>';
 const noMentions={parse:[]};
 const button=(name,label,style=ButtonStyle.Secondary)=>new ButtonBuilder().setCustomId('hydrat:'+name).setLabel(label).setStyle(style);
-const controls=t=>[new ActionRowBuilder().addComponents(button(t.id+':start','Start Trial',ButtonStyle.Success),button(t.id+':extend','Extend Trial'),button(t.id+':accept','Accept'),button(t.id+':close','Close')),new ActionRowBuilder().addComponents(button(t.id+':move','Move Ticket'))].map(x=>x.toJSON());
+const controls=t=>!recruitment(t.kind)?[new ActionRowBuilder().addComponents(...(t.kind==='suki'||t.status==='resolved'?[button(t.id+':close','Close')]:[button(t.id+':resolve','Resolve',ButtonStyle.Success),button(t.id+':close','Close')])).toJSON()]:[new ActionRowBuilder().addComponents(button(t.id+':start','Start Trial',ButtonStyle.Success),button(t.id+':extend','Extend Trial'),button(t.id+':accept','Accept'),button(t.id+':close','Close')),new ActionRowBuilder().addComponents(button(t.id+':move','Move Ticket'))].map(x=>x.toJSON());
 const log=(db,t,a,action,detail='')=>db.execute('INSERT INTO hydra_ticket_log(ticket_id,actor,action,detail) VALUES(?,?,?,?)',[t,a,action,detail]);
 const get=async(db,n)=>(await db.execute('SELECT * FROM hydra_tickets WHERE id=?',[n]))[0][0];
 const msg=(r,ch,body)=>r.post(Routes.channelMessages(ch),{body:{allowed_mentions:noMentions,...body}});
 async function refresh(r,t){
  if(!t.control_id)return;
- await r.patch(Routes.channelMessage(t.channel_id,t.control_id),{body:{embeds:[{title:'Recruitment #'+t.id,description:'Applicant: <@'+t.applicant+'>\nStatus: '+t.status+(t.trial_end?'\nTrial ends: '+timestamp(t.trial_end):'')}],components:t.status==='closed'?[]:controls(t),allowed_mentions:noMentions}});
+ await r.patch(Routes.channelMessage(t.channel_id,t.control_id),{body:{embeds:[{title:(labels[t.kind]||'Ticket')+' #'+t.id,description:'Applicant: <@'+t.applicant+'>\nStatus: '+t.status+(t.trial_end?'\nTrial ends: '+timestamp(t.trial_end):'')}],components:t.status==='closed'?[]:controls(t),allowed_mentions:noMentions}});
 }
 async function locked(pool,key,fn){
  const db=await pool.getConnection();let acquired=false;
@@ -63,6 +74,8 @@ export async function ticketAction(pool,n,actor,action,body={}){
  return locked(pool,n,async db=>{
  const t=await get(db,n),c=await config(db),r=rest();
  if(!t||!t.channel_id||['closed','creating','creation_failed'].includes(t.status))throw Error('Ticket unavailable.');
+ if(!recruitment(t.kind)&&!['resolve','close'].includes(action))throw Error('This action is only available for recruitment tickets.');
+ if(t.kind==='suki'&&action!=='close')throw Error('Private conversation tickets have no review workflow.');
  const now=Date.now(),days=Number(body.days??c.days);
  if(['start','extend'].includes(action)&&(!Number.isInteger(days)||days<1||days>365))throw Error('Choose 1–365 days.');
  if(action==='start'){
@@ -84,6 +97,10 @@ export async function ticketAction(pool,n,actor,action,body={}){
  if(id(c.memberRole))await r.put(Routes.guildMemberRole(guild(),t.applicant,c.memberRole));
  if(id(c.trialRole)&&c.trialRole!==c.memberRole)await r.delete(Routes.guildMemberRole(guild(),t.applicant,c.trialRole));
  await db.execute("UPDATE hydra_tickets SET status='accepted' WHERE id=?",[n]);
+ }else if(action==='resolve'){
+ if(recruitment(t.kind)||t.status!=='review')throw Error('Ticket is not awaiting review.');
+ await db.execute("UPDATE hydra_tickets SET status='resolved' WHERE id=?",[n]);
+ await msg(r,t.channel_id,{content:'Your request has been reviewed. Please let us know if anything remains before closure.'});
  }else if(action==='close'){
  const data=await transcript(r,t.channel_id);
  await db.execute("UPDATE hydra_tickets SET transcript=?,status='closed',active_key=NULL WHERE id=?",[data,n]);
@@ -104,16 +121,37 @@ export async function ticketTick(pool){
 }
 const drafts=new Map();
 function form(kind,qs,offset){
- const modal=new ModalBuilder().setCustomId('hydrat:form:'+kind+':'+offset).setTitle(kind==='thrall'?'New Thrall':'New Member');
+ const modal=new ModalBuilder().setCustomId('hydrat:form:'+kind+':'+offset).setTitle(labels[kind]);
  for(let i=offset;i<Math.min(offset+5,qs.length);i++)modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('q'+i).setLabel(qs[i].slice(0,45)).setPlaceholder(qs[i].slice(0,100)).setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(1000)));
  return modal;
+}
+async function createTicket(client,pool,i,c,kind,key,d){
+ await locked(pool,key,async db=>{
+ const routing=routeFor(c,kind);if(!configured(c,kind)||routing.role===guild())throw Error('This ticket type is not configured.');
+ if(kind==='suki')await rest().get(Routes.guildMember(guild(),routing.recipient));
+ const r=rest(),category=await r.get(Routes.channel(routing.category));if(category.guild_id!==guild()||category.type!==ChannelType.GuildCategory)throw Error('Invalid ticket category.');
+ const [existing]=await db.execute('SELECT id,channel_id FROM hydra_tickets WHERE active_key=?',[key]);if(existing.length)throw Error('You already have an open application.');
+ const answers=d.qs.map((q,j)=>({question:q,answer:d.answers[j]}));
+ const [result]=await db.execute('INSERT INTO hydra_tickets(applicant,kind,answers,active_key) VALUES(?,?,?,?)',[i.user.id,kind,JSON.stringify(answers),key]);
+ const n=result.insertId;
+ const allow=String(PermissionFlagsBits.ViewChannel|PermissionFlagsBits.SendMessages|PermissionFlagsBits.ReadMessageHistory);
+ let ch;try{ch=await r.post(Routes.guildChannels(guild()),{body:{name:kind+'-'+n,type:ChannelType.GuildText,parent_id:routing.category,permission_overwrites:[{id:guild(),type:0,deny:String(PermissionFlagsBits.ViewChannel)},...new Map([{id:kind==='suki'?routing.recipient:routing.role,type:kind==='suki'?1:0,allow},{id:i.user.id,type:1,allow},{id:client.user.id,type:1,allow}].map(o=>[o.id,o])).values()]}});}catch(e){await db.execute("UPDATE hydra_tickets SET status='creation_failed',active_key=NULL WHERE id=?",[n]);throw e;}
+ await db.execute("UPDATE hydra_tickets SET channel_id=?,status=? WHERE id=?",[ch.id,kind==='suki'?'open':'review',n]);
+ for(const a of answers)await msg(r,ch.id,{content:'**'+a.question+'**\n'+a.answer});
+ const control=await msg(r,ch.id,{content:kind==='suki'?'This is your private conversation with Princess Suki. Discord administrators can still access channels. This conversation may be logged.':'Request submitted. This conversation may be logged.',components:controls({id:n,kind})});
+ await db.execute('UPDATE hydra_tickets SET control_id=? WHERE id=?',[control.id,n]);await refresh(r,await get(db,n));await log(db,n,i.user.id,'submitted');
+ await msg(r,ch.id,{content:kind==='suki'?'<@'+routing.recipient+'> A member would like to speak with you.':'<@&'+routing.role+'> A new '+labels[kind]+' ticket has been opened.',allowed_mentions:{parse:[],users:kind==='suki'?[routing.recipient]:[],roles:kind==='suki'?[]:[routing.role]}});
+ await i.editReply('Ticket created: <#'+ch.id+'>');drafts.delete(key);
+ });
 }
 export function attachTickets(client,pool){
  client.on('interactionCreate',async i=>{
  if(!i.customId?.startsWith('hydrat:')||i.guildId!==guild())return;
  try{
  const [,action,kind,offset]=i.customId.split(':');const c=await config(pool);
+ if(action==='apply'&&kind==='suki'&&i.isButton()){await i.deferReply({ephemeral:true});await createTicket(client,pool,i,c,kind,i.user.id+':'+kind,{qs:[],answers:[]});return;}
  if(action==='apply'||action==='continue'){
+ if(!Object.hasOwn(labels,kind)||kind==='suki')throw Error('Unknown ticket type.');
  const key=i.user.id+':'+kind;const d=action==='apply'?{qs:c.questions[kind],answers:[],at:Date.now()}:drafts.get(key);
  if(!d||!Array.isArray(d.qs)||Date.now()-d.at>DAY)throw Error('Application expired. Start again.');
  drafts.set(key,d);await i.showModal(form(kind,d.qs,d.answers.length));return;
@@ -123,25 +161,11 @@ export function attachTickets(client,pool){
  for(let j=Number(offset);j<Math.min(Number(offset)+5,d.qs.length);j++)d.answers.push(i.fields.getTextInputValue('q'+j));
  if(d.answers.length<d.qs.length){await i.reply({ephemeral:true,content:'Continue your application.',components:[new ActionRowBuilder().addComponents(button('continue:'+kind,'Continue Application',ButtonStyle.Primary))]});return;}
  await i.deferReply({ephemeral:true});
- await locked(pool,key,async db=>{
- if(!id(c.tickets)||!id(c.staff))throw Error('Recruitment is not configured.');
- const r=rest(),category=await r.get(Routes.channel(c.tickets));if(category.guild_id!==guild()||category.type!==ChannelType.GuildCategory)throw Error('Invalid ticket category.');
- const [existing]=await db.execute('SELECT id,channel_id FROM hydra_tickets WHERE active_key=?',[key]);if(existing.length)throw Error('You already have an open application.');
- const answers=d.qs.map((q,j)=>({question:q,answer:d.answers[j]}));
- const [result]=await db.execute('INSERT INTO hydra_tickets(applicant,kind,answers,active_key) VALUES(?,?,?,?)',[i.user.id,kind,JSON.stringify(answers),key]);
- const n=result.insertId;
- const allow=String(PermissionFlagsBits.ViewChannel|PermissionFlagsBits.SendMessages|PermissionFlagsBits.ReadMessageHistory);
- let ch;try{ch=await r.post(Routes.guildChannels(guild()),{body:{name:'application-'+n,type:ChannelType.GuildText,parent_id:c.tickets,permission_overwrites:[{id:guild(),type:0,deny:String(PermissionFlagsBits.ViewChannel)},{id:c.staff,type:0,allow},{id:i.user.id,type:1,allow},{id:client.user.id,type:1,allow}]}});}catch(e){await db.execute("UPDATE hydra_tickets SET status='creation_failed',active_key=NULL WHERE id=?",[n]);throw e;}
- await db.execute("UPDATE hydra_tickets SET channel_id=?,status='review' WHERE id=?",[ch.id,n]);
- for(const a of answers)await msg(r,ch.id,{content:'**'+a.question+'**\n'+a.answer});
- const control=await msg(r,ch.id,{content:'Application submitted. This conversation may be logged.',components:controls({id:n})});
- await db.execute('UPDATE hydra_tickets SET control_id=? WHERE id=?',[control.id,n]);await refresh(r,await get(db,n));await log(db,n,i.user.id,'submitted');
- await i.editReply('Application created: <#'+ch.id+'>');drafts.delete(key);
- });return;
+ await createTicket(client,pool,i,c,kind,key,d);return;
  }
  if(!/^\d+$/.test(action)||!i.isButton())return;
  const t=await get(pool,action);
- if(!t||t.channel_id!==i.channelId||!id(c.staff)||!i.member.roles.cache.has(c.staff))throw Error('Not authorized.');
+ const routing=t&&routeFor(c,t.kind);if(!t||t.channel_id!==i.channelId||!(t.kind==='suki'?i.user.id===routing?.recipient:id(routing?.role)&&i.member.roles.cache.has(routing.role)))throw Error('Not authorized.');
  await i.deferReply({ephemeral:true});const channel=kind==='move'?await rest().get(Routes.channel(t.channel_id)):null;await ticketAction(pool,action,i.user.id,kind,{destination:channel?.parent_id===c.trial?'tickets':'trial',...(kind==='extend'?{days:7}:{})});await i.editReply('Ticket updated.');
  }catch(e){const content='Unable to complete this action: '+(e.code?'Check bot permissions and configuration.':String(e.message).slice(0,200));if(i.deferred||i.replied)await i.editReply(content).catch(()=>{});else await i.reply({content,ephemeral:true}).catch(()=>{});}
  });
@@ -151,13 +175,15 @@ export async function ticketRoute(pool,req,path){
  if(!pool)return fail(503,'Database unavailable');
  const actor=await resolveSession(pool,req);if(actor?.account_role!=='domina')return fail(403,'Forbidden');
  try{
+ const [[link]]=await pool.execute('SELECT discord_user_id FROM account_discord_links WHERE account_id=?',[actor.id]);
+ const personalAllowed=async()=>{const c=await config(pool);return id(c.requestRouting.suki.recipient)&&String(link?.discord_user_id||'')===c.requestRouting.suki.recipient;};
  if(req.method==='GET'&&path==='/admin/tickets/discord-options'){
   const r=rest();const [channels,roles]=await Promise.all([r.get(Routes.guildChannels(guild())),r.get(Routes.guildRoles(guild()))]);
   return {status:200,body:{guildId:guild(),categories:channels.filter(c=>c.type===ChannelType.GuildCategory).map(c=>({id:c.id,name:c.name})),channels:channels.filter(c=>[ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(c.type)).map(c=>({id:c.id,name:'#'+c.name,category:channels.find(p=>p.id===c.parent_id)?.name||'Other'})),roles:roles.filter(x=>x.id!==guild()&&!x.managed).map(x=>({id:x.id,name:x.name}))}};
  }
- if(req.method==='GET'&&path==='/admin/tickets'){const [tickets]=await pool.query('SELECT id,applicant,kind,channel_id,status,answers,trial_start,trial_end,created_at FROM hydra_tickets ORDER BY id DESC LIMIT 500');return {status:200,body:{tickets,config:await config(pool)}};}
+ if(req.method==='GET'&&path==='/admin/tickets'){const [tickets]=await pool.query('SELECT id,applicant,kind,channel_id,status,answers,trial_start,trial_end,created_at FROM hydra_tickets ORDER BY id DESC LIMIT 500');return {status:200,body:{tickets:await personalAllowed()?tickets:tickets.filter(t=>t.kind!=='suki'),config:await config(pool)}};}
  const match=/^\/admin\/tickets\/(\d+)$/.exec(path);
- if(req.method==='GET'&&match){const t=await get(pool,match[1]);if(!t)return fail(404,'Ticket not found');const [logs]=await pool.execute('SELECT * FROM hydra_ticket_log WHERE ticket_id=? ORDER BY id',[match[1]]);return {status:200,body:{ticket:t,logs}};}
+ if(req.method==='GET'&&match){const t=await get(pool,match[1]);if(!t||t.kind==='suki'&&!await personalAllowed())return fail(404,'Ticket not found');const [logs]=await pool.execute('SELECT * FROM hydra_ticket_log WHERE ticket_id=? ORDER BY id',[match[1]]);return {status:200,body:{ticket:t,logs}};}
  if(req.method!=='POST')return fail(404,'Not found');
  let raw='';for await(const part of req){raw+=part;if(raw.length>64000)return fail(413,'Request too large');}const body=JSON.parse(raw||'{}');
  if(path==='/admin/tickets/settings'){
@@ -165,7 +191,10 @@ export async function ticketRoute(pool,req,path){
  const old=await config(db);const c={...old};for(const k of Object.keys(defaults))if(!['panel','panelMessage'].includes(k)&&Object.hasOwn(body,k))c[k]=body[k];if(c.panel!==old.panel)c.panelMessage='';for(const k of ['tickets','trial','welcome','staff','trialRole','memberRole','panel'])if(c[k]&&!id(c[k]))throw Error('Invalid Discord ID: '+k);
  for(const k of ['thrall','member'])if(typeof c.welcomeTemplates?.[k]!=='string'||!c.welcomeTemplates[k].trim()||c.welcomeTemplates[k].length>1800)throw Error('Welcome templates must contain 1–1800 characters.');
  if(!Number.isInteger(Number(c.days))||c.days<1||c.days>365)throw Error('Invalid trial duration');
- for(const k of ['thrall','member'])if(!Array.isArray(c.questions[k])||c.questions[k].length<1||c.questions[k].length>25||c.questions[k].some(q=>typeof q!=='string'||!q.trim()||q.length>100))throw Error('Invalid questions');
+ for(const k of Object.keys(questions))if(!Array.isArray(c.questions[k])||c.questions[k].length<1||c.questions[k].length>25||c.questions[k].some(q=>typeof q!=='string'||!q.trim()||q.length>100))throw Error('Invalid questions');
+ if(c.requestRouting?.suki?.recipient!==old.requestRouting.suki.recipient&&String(link?.discord_user_id||'')!==String(c.requestRouting?.suki?.recipient||''))throw Error('Only the linked recipient may configure their private line.');
+ if(old.requestRouting.suki.recipient&&c.requestRouting?.suki?.recipient!==old.requestRouting.suki.recipient){const [[count]]=await db.query("SELECT COUNT(*) AS n FROM hydra_tickets WHERE kind='suki'");if(Number(count.n)>0)throw Error('The private recipient cannot be changed while personal ticket records exist.');}
+ for(const k of requestKinds){const x=c.requestRouting?.[k];if(!x||[x.category,k==='suki'?x.recipient:x.role].some(v=>v&&!id(v)))throw Error('Invalid request routing for '+labels[k]);if(k!=='suki'&&x.role===guild())throw Error('Choose a private staff role, not everyone.');}
  await db.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
  });
  }else if(path==='/admin/tickets/panels/save'){
@@ -181,7 +210,7 @@ export async function ticketRoute(pool,req,path){
  await locked(pool,'panel',async db=>{
   const c=await config(db),r=rest(),p=c.panels.find(x=>x.id===(body.panelId||'joining'));
   if(!p)throw Error('Save the panel first.');
-  const missing=[['staff','recruitment staff role'],['tickets','Tickets category'],['trial','Trial category']].filter(([key])=>!id(c[key])).map(([,label])=>label);
+  const missing=p.buttons.filter(b=>!configured(c,b.kind)).map(b=>labels[b.kind]+' routing');
   if(!id(p.channel))missing.unshift('application panel channel');
   if(missing.length)throw Error('Configure: '+missing.join(', '));
   const ch=await r.get(Routes.channel(p.channel));if(ch.guild_id!==guild()||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(ch.type))throw Error('Choose a text channel in the configured Discord server.');
@@ -195,7 +224,7 @@ export async function ticketRoute(pool,req,path){
   if(p.id==='joining'){c.panel=p.channel;c.panelMessage=p.message;}
   await db.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
  });
- }else if(match)await ticketAction(pool,match[1],actor.id,body.action,body);
+ }else if(match){const t=await get(pool,match[1]);if(!t||t.kind==='suki'&&!await personalAllowed())return fail(404,'Ticket not found');await ticketAction(pool,match[1],actor.id,body.action,body);}
  else return fail(404,'Not found');
  return {status:200,body:{ok:true}};
  }catch(e){const hints={50001:'Discord bot cannot access the selected channel.',50013:'Discord bot lacks permission to view or send messages in the selected channel.',10003:'The selected Discord channel no longer exists.',50035:'Discord rejected the message or channel configuration.'};return fail(400,hints[e.code]||(e.code?'Ticket operation failed. Check bot permissions and configuration.':String(e.message).slice(0,200)));}
