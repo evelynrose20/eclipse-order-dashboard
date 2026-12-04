@@ -31,6 +31,16 @@ export async function manorRoute(pool,req,path){
    if(!await stock(db,'iron-ingot',-cost,a.id,'Manor '+action))return fail(409,'insufficient_materials');
    await db.query(action==='expand'?'UPDATE hydra_manor SET housing_capacity=housing_capacity+10 WHERE id=1':'UPDATE hydra_manor SET school_level=school_level+1 WHERE id=1');return ok({saved:true});
   }
+  if(action==='create_food'){
+   if(typeof b.name!=='string'||!b.name.trim()||b.name.trim().length>100||typeof b.description!=='string'||b.description.length>500||!['ingredient','meal'].includes(b.kind)||typeof b.growable!=='boolean'||(b.kind==='meal'&&b.growable))return fail(400,'invalid_food');
+   const suffix=b.name.trim().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,42).replace(/-+$/,'');
+   if(!suffix)return fail(400,'invalid_food_name');
+   const id='manor-'+suffix;
+   const [[existing]]=await db.execute('SELECT id FROM fc_materials WHERE id=? OR name=? LIMIT 1',[id,b.name.trim()]);
+   if(existing)return fail(409,'food_material_exists_register_existing');
+   try{await db.execute('INSERT INTO fc_materials(id,name,category,description) VALUES(?,?,?,?)',[id,b.name.trim(),b.growable?'botanical':'supply',b.description.trim()])}catch(e){if(e.code==='ER_DUP_ENTRY')return fail(409,'food_material_exists_register_existing');throw e}
+   await db.execute('INSERT INTO hydra_manor_food(material_id,kind) VALUES(?,?)',[id,b.kind]);return ok({id,saved:true});
+  }
   if(action==='food'){
    if(typeof b.material_id!=='string'||!['ingredient','meal'].includes(b.kind))return fail(400,'invalid_food');
    const [[item]]=await db.execute('SELECT id FROM fc_materials WHERE id=?',[b.material_id]);if(!item||item.id==='blood-bag')return fail(400,'invalid_food');
