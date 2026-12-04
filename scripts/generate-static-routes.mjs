@@ -14,7 +14,7 @@ const pages = [
   {
     route: '/',
     title: 'Hydra | FFXIV Vampire Family Roleplay',
-    description: 'Discover Hydra, a vampire-family Final Fantasy XIV roleplay community. Explore New Cassia, our story, recruitment, and events.',
+    description: 'Discover Hydra, a Final Fantasy XIV vampire family and roleplay community hidden in the mountains of Doma. Explore our lore, recruitment, and events.',
   },
 ];
 
@@ -33,6 +33,9 @@ function render({ title, description, canonical, indexable }) {
   html = replaceTag(html, /<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${escapeHtml(title)}" />`);
   html = replaceTag(html, /<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${escapeHtml(description)}" />`);
   html = replaceTag(html, /<meta property="og:url"[^>]*>/, canonical ? `<meta property="og:url" content="${escapeHtml(canonical)}" />` : '');
+  html = replaceTag(html, /<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${escapeHtml(title)}" />`);
+  html = replaceTag(html, /<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${escapeHtml(description)}" />`);
+  if (!indexable) html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '');
   return html;
 }
 
