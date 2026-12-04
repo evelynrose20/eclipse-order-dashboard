@@ -2,16 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('family and construction are reachable from the household navigation',()=>{
+test('family remains reachable and construction campaigns are retired',()=>{
  const nav=read('src/OrderNavigation.jsx'),workspace=read('src/LocalWorkspace.jsx');
  assert.match(nav,/family:'characters'/);
- assert.match(nav,/construction:'activities'/);
- assert.match(workspace,/\['construction','Construction & Restoration'/);
+ assert.doesNotMatch(nav,/construction:'activities'/);
+ assert.doesNotMatch(workspace,/\['construction','Construction & Restoration'/);
  assert.match(workspace,/\['family','Family & Care'/);
 });
 test('household confirmation uses a native dialog instead of browser prompts',()=>{
  assert.match(read('src/HouseholdConfirm.jsx'),/showModal\(\)/);
- for(const name of ['ConstructionProjects','HouseholdSupply','WorkshopCommissions','BloodProduction','Workshop','LocalWorkspace','Treasury']){
+ for(const name of ['HouseholdSupply','WorkshopCommissions','BloodProduction','Workshop','LocalWorkspace','Treasury']){
   const s=read('src/'+name+'.jsx');
   assert.doesNotMatch(s,/window\.confirm\(/);
   assert.match(s,/\{confirmationDialog\}/);
