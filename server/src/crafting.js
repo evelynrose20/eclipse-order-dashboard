@@ -253,7 +253,7 @@ export async function craftingRoute(pool,req,path){
    pool.query('SELECT id,name,description,sort_order FROM fc_recipe_categories ORDER BY sort_order,name')
   ]);
   const [eligibleCharacters]=await pool.execute("SELECT c.id,c.collar_bound,cor.rank_code AS servitude_rank FROM characters c LEFT JOIN character_order_ranks cor ON cor.character_id=c.id AND cor.rank_code IN (SELECT code FROM order_rank_catalog WHERE track='servitude') WHERE c.player_account_id=?",[user.id]);
-  return ok({workshop_eligible_character_ids:eligibleCharacters.filter(workshopEligible).map(c=>c.id),materials,categories,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
+  return ok({workshop_bound_character_ids:eligibleCharacters.filter(c=>Number(c.collar_bound)).map(c=>c.id),workshop_eligible_character_ids:eligibleCharacters.filter(workshopEligible).map(c=>c.id),materials,categories,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
  }
  if(path==='/workshop/recruit'&&req.method==='POST'){
   const body=await read(req);
