@@ -2,9 +2,9 @@ import React,{useEffect,useMemo,useState} from 'react';
 import './order-navigation.css';
 import OrderEmblem from './OrderEmblem.jsx';
 
-const FA_NAV={tickets:'ticket',overview:'house',roster:'users','household-residents':'people-group',sheet:'scroll',scenes:'dice-d20',encounters:'shield-halved',events:'calendar-days',construction:'hammer',factions:'flag',world:'earth-europe',workshop:'screwdriver-wrench',trade:'truck-fast',freight:'truck-ramp-box',fronts:'store',treasury:'coins',chamber:'flask-vial','rna-research':'flask','lineage-research':'dna','blood-production':'droplet',profile:'user-gear',directory:'address-book',transitions:'right-left',members:'user-group',governance:'landmark',lore:'book-open',settings:'gears'};
+const FA_NAV={'discord-management':'shield-halved',tickets:'ticket',overview:'house',roster:'users','household-residents':'people-group',sheet:'scroll',scenes:'dice-d20',encounters:'shield-halved',events:'calendar-days',construction:'hammer',factions:'flag',world:'earth-europe',workshop:'screwdriver-wrench',trade:'truck-fast',freight:'truck-ramp-box',fronts:'store',treasury:'coins',chamber:'flask-vial','rna-research':'flask','lineage-research':'dna','blood-production':'droplet',profile:'user-gear',directory:'address-book',transitions:'right-left',members:'user-group',governance:'landmark',lore:'book-open',settings:'gears'};
 const navIcon=id=>'fa-solid fa-'+(FA_NAV[id]||'circle');
-const SECTION_MAP={tickets:'administration',
+const SECTION_MAP={'discord-management':'administration',tickets:'administration',
  overview:'home',
  roster:'characters','household-residents':'characters',sheet:'characters',
  scenes:'activities',encounters:'activities',events:'activities',construction:'world',factions:'world',world:'world',workshop:'economy',trade:'economy',freight:'economy',fronts:'economy',treasury:'economy',
@@ -23,7 +23,7 @@ const GROUPS=[
  {id:'community',name:'COMMUNITY',hint:'Profiles and connections'},
  {id:'administration',name:'HOUSE ADMINISTRATION',hint:'Staff and records'}
 ];
-const DESCRIPTIONS={tickets:'Applications, trials and transcripts',
+const DESCRIPTIONS={'discord-management':'Members, moderation and announcements',tickets:'Applications, trials and transcripts',
  'household-residents':'Recruited residents and facility assignments',
  overview:'Your starting point',roster:"Browse Hydra's roster",sheet:'Details and progression',
  scenes:'Battle maps and dice',encounters:'Combat and battle maps',events:'Schedule and attend',construction:'Collaborative long-form construction and restoration',factions:'Allies, rivals and diplomacy',workshop:'Shared stores, crafting and garden',trade:'Faction and settlement delivery contracts',freight:'Household shipments, stores and suppliers',fronts:'Licensed enterprises, commerce and household supply',treasury:'House treasury records',
