@@ -69,7 +69,7 @@ export async function craftingRoute(pool,req,path){
  if(!user)return fail(401,'not_authenticated');
  const command=isCommand(user);
  if(path==='/workshop/advanced'&&req.method==='GET')return ok(await advancedState(pool,user.id));
- if(path.startsWith('/workshop/advanced/')&&req.method==='POST'){const b=await read(req);return withTransaction(pool,conn=>advancedAction(conn,user,command,path.split('/').pop(),b,checkCharacter))}
+ if(path.startsWith('/workshop/advanced/')&&req.method==='POST'){const b=await read(req);return withTransaction(pool,conn=>advancedAction(conn,user,command,path.split('/').pop(),b,checkCharacter,stockChange))}
 
  if(path==='/workshop/professions'&&req.method==='GET')return ok(await professionState(pool,user.id));
  if(path==='/workshop/professions/learn'&&req.method==='POST'){
@@ -77,6 +77,8 @@ export async function craftingRoute(pool,req,path){
   if(!validUuid(b?.character_id)||!validId(b?.profession_id))return fail(400,'invalid_profession');
   return withTransaction(pool,async conn=>{
    if(!await checkCharacter(conn,user,b.character_id,{wilderness:true})||await characterLevel(conn,user,b.character_id)===null)return fail(403,'workshop_rank_required');
+   const [[character]]=await conn.execute('SELECT collar_bound FROM characters WHERE id=? AND player_account_id=? FOR UPDATE',[b.character_id,user.id]);
+   if(!character||Number(character.collar_bound))return fail(403,'apprenticeship_required');
    const [[profession]]=await conn.execute('SELECT id FROM fc_professions WHERE id=?',[b.profession_id]);
    if(!profession)return fail(404,'profession_not_found');
    await conn.execute('INSERT IGNORE INTO character_professions(character_id,profession_id,xp) VALUES(?,?,0)',[b.character_id,b.profession_id]);
