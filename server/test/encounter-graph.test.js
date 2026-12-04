@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {graphErrors,playerScene} from '../src/encounter-graph.js';
+import {graphErrors,playerScene,resolveChoice} from '../src/encounter-graph.js';
 const n=(id,type,choices=[])=>({id,type,title:id,text:'Story',speaker:'',choices});
 const graph={start:'start',nodes:[n('start','choice',[{label:'Continue',target:'end'}]),n('end','end')]};
 test('published graphs require reachable endings and valid connections',()=>{
@@ -13,3 +13,5 @@ test('player scenes never disclose future targets or hidden nodes',()=>{
  assert.deepEqual(playerScene(graph,'start'),{title:'start',text:'Story',speaker:'',type:'choice',choices:[{index:0,label:'Continue'}]});
  assert.equal(playerScene(graph,'missing'),null);
 });
+
+test('automatic branches cannot be selected directly by the player',()=>{const choices=[{target:'yes',weight:1},{target:'no',weight:3}];assert.equal(resolveChoice({type:'roll',dc:10,choices},0,{},()=>0).choice.target,'no');assert.equal(resolveChoice({type:'roll',dc:10,choices},1),null);assert.equal(resolveChoice({type:'condition',operator:'flag',flag:'toString',choices},0,{}).choice.target,'no');assert.equal(resolveChoice({type:'random',choices},0,{},()=>.9).choice.target,'no')});
