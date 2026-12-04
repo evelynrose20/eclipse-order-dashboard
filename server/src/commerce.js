@@ -1,3 +1,4 @@
+import {workshopCharacterAllowed} from './workshop-eligibility.js';
 import {resolveSession} from './auth.js';
 import {syncWorkshopBuyOrders} from './workshop-exchange.js';
 import {creditTradeRevenue} from './treasury.js';
@@ -101,6 +102,7 @@ export async function commerceRoute(pool,req,path){
   return transaction(pool,async conn=>{
    const character=await ownedCharacter(conn,actor,b.character_id);
    if(!character)return fail(403,'character_owner_required');
+   if(!await workshopCharacterAllowed(conn,actor,b.character_id))return fail(403,'workshop_rank_required');
    const [templates]=await conn.execute('SELECT id,minimum_level FROM fc_equipment_templates WHERE id=? AND enabled=1',[b.template_id]);
    if(!templates.length)return fail(404,'blueprint_not_found');
    if(character.level<Number(templates[0].minimum_level))return fail(403,'crafting_level_too_low');
