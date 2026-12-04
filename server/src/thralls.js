@@ -250,13 +250,12 @@ export async function thrallsRoute(pool,req,path){
      :free<=0?'Collection reservoir full'
      :!compatible?'Stored secondary fluid type differs; decant before collecting'
      :!sourceCompatible?'Stored reservoir fluid has another or unknown source; decant it first'
-     :power.rate.amount<=0?'Power supply insufficient; extraction paused'
      :'Extracting '+power.rate.amount.toFixed(1)+' fluid units every '+(power.rate.interval_ms/1000)+' seconds';
    }
   }
   const can_manage=await manager(pool,actor);
   const roster=can_manage?await seatRoster(pool,actor):[];
-  const activeStim=seat?.character_id&&machine.machine_status==='running'&&power.rate.amount>0?['upper','lower'].filter(ch=>machine[ch+'_status']==='active'&&daily?.[ch]?.maximum>0):[];
+  const activeStim=seat?.character_id&&machine.machine_status==='running'?['upper','lower'].filter(ch=>machine[ch+'_status']==='active'&&daily?.[ch]?.maximum>0):[];
   const meter={points:Number(seat?.stimulation_points||0),ready:Number(seat?.stimulation_points||0)>=100,active_channels:activeStim,can_trigger:Boolean(seat?.character_id&&seat.owner_id===actor.id),rate_per_30_seconds:activeStim.length*2};
   return ok({machine,power,batches,history,seat,daily,collection_health,meter,roster,can_manage,can_configure_fluids:mayConfigureChamberFluids(actor),can_release:can_manage||(seat?.character_id&&roster.length===0&&(await pool.execute('SELECT 1 FROM characters WHERE id=? AND player_account_id=?',[seat.character_id,actor.id]))[0].length>0)});
  }
