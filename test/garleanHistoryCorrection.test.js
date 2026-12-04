@@ -14,11 +14,12 @@ test('public history retains its established identity without obsolete origins',
  assert.doesNotMatch(publicSite,/Elira|Thirteenth|Yanxia/i);
 });
 test('public chronicle retires obsolete founding claims and keeps stable era keys',()=>{
- assert.match(chapters,/The Remaining Bloodline/);
- assert.match(chapters,/The Hidden House/);
- assert.match(chapters,/Two surviving vampires/);
+ assert.doesNotMatch(chapters,/The Remaining Bloodline|The Hidden House|Two surviving vampires/);
+ assert.match(chapters,/fetch\(API\+'\/lore\/public'/);
+ assert.match(chapters,/e\.published&&!LEGACY_PUBLIC_IDS\.has\(e\.id\)/);
  assert.doesNotMatch(chapters.replaceAll('origins-thirteenth','').replaceAll('yanxia-order',''),/Elira|Thirteenth|Yanxia/i);
- assert.match(chapters,/const CHAPTERS=\['present'\]/);
+ assert.match(chapters,/new Set\(records\.map\(e=>e\.era\)\)/);
+ assert.match(chapters,/const visible=rows;/);
  assert.match(archive,/\['garlemald','Origins & Garlean Ties'\]/);
 });
 test('migration corrects only original seed titles and preserves edited history',()=>{
