@@ -30,14 +30,14 @@ export function attachHoneypot(client,{guildId,pool,excludedChannelId}){
    if(await desired()!==a.channel.id)return;
    const page=await a.channel.messages.fetch({limit:100,...(before?{before}:{})});
    if(!page.size)break;before=page.last().id;
-   for(const m of page.values())if(m.id!==a.noticeId&&m.createdTimestamp<a.enabledAt)await remove(m).catch(e=>console.error('Honeypot cleanup failed',e.code||e.name));
+   for(const m of page.values())if(m.id!==a.noticeId&&m.createdTimestamp<Date.now()-60000)await remove(m).catch(e=>console.error('Honeypot cleanup failed',e.code||e.name));
    if(page.size<100)break;
   }
   await notice(a);
  }
  async function reconcile(){
   const channelId=await desired();
-  if(active?.channel.id===channelId){await sweep(active);return;}
+  if(active?.channel.id===channelId){if(Date.now()-active.lastSweep>=300000){await sweep(active);active.lastSweep=Date.now();}return;}
   const previous=active;active=null;
   if(previous?.noticeId){try{const m=await previous.channel.messages.fetch(previous.noticeId);if(m.author.id===client.user.id)await m.delete();}catch(e){if(e.code!==10008)console.warn('Old honeypot notice could not be removed',e.code||e.name);}}
   if(!validId(channelId)||channelId===excludedChannelId)return;
@@ -45,7 +45,7 @@ export function attachHoneypot(client,{guildId,pool,excludedChannelId}){
   if(channel?.guildId!==guildId||channel.type!==ChannelType.GuildText)throw Error('Choose a dedicated guild text channel.');
   const me=channel.guild.members.me||await channel.guild.members.fetchMe();
   if(!channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.EmbedLinks])||!me.permissions.has(PermissionFlagsBits.BanMembers))throw Error('Missing honeypot permissions.');
-  const a={channel,noticeId:null,enabledAt:Date.now()};await notice(a);active=a;await sweep(a);
+  const a={channel,noticeId:null,enabledAt:Date.now(),lastSweep:Date.now()};await notice(a);active=a;await sweep(a);
  }
  client.once(Events.ClientReady,()=>{void serialize(reconcile);setInterval(()=>serialize(reconcile),30000).unref();});
  client.on(Events.MessageCreate,m=>{
@@ -64,5 +64,5 @@ export function attachHoneypot(client,{guildId,pool,excludedChannelId}){
    }finally{await remove(m).catch(e=>console.error('Honeypot deletion failed',e.code||e.name));await notice(a);}
   });
  });
- client.on(Events.MessageDelete,m=>{if(active&&m.channelId===active.channel.id&&m.id===active.noticeId)void serialize(()=>active?notice(active):undefined);});
+ client.on(Events.MessageDelete,m=>{if(active&&m.channelId===active.channel.id&&m.id===active.noticeId){const a=active;void serialize(async()=>{if(active===a&&await desired()===a.channel.id)await notice(a);});}});
 }
