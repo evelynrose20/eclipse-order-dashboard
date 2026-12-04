@@ -40,11 +40,35 @@ async function charge(db,front,amount,actor,note){
  if(Number(front.balance)<amount)return false;
  if(amount){const after=Number(front.balance)-amount;await db.execute('UPDATE order_fronts SET balance=? WHERE id=?',[after,front.id]);await db.execute("INSERT INTO order_front_ledger(front_id,kind,amount,balance_after,description,by_account) VALUES(?,'operating_expense',?,?,?,?)",[front.id,amount,after,note,actor.id]);}return true;
 }
+export async function enterpriseStaffCount(db,frontId){
+ const [[r]]=await db.execute('SELECT (SELECT COUNT(*) FROM order_front_staff WHERE front_id=?)+(SELECT COUNT(*) FROM hydra_enterprise_workers WHERE front_id=?) AS n',[frontId,frontId]);return Number(r.n);
+}
 export async function developmentAction(db,actor,front,action,b,isCommand){
  const fid=front.id,d=await ensureDevelopment(db,fid);
+ if(action==='npc_assign'||action==='npc_release'){
+  if(!isCommand)return fail(403,'household_authority_required');
+  if(typeof b?.resident_id!=='string')return fail(400,'resident_required');
+  const [[r]]=await db.execute('SELECT id,assignment FROM hydra_household_residents WHERE id=? FOR UPDATE',[b.resident_id]);if(!r)return fail(404,'resident_not_found');
+  if(action==='npc_release'){await db.execute('DELETE FROM hydra_enterprise_workers WHERE resident_id=? AND front_id=?',[r.id,fid]);return ok({saved:true})}
+  if(front.status!=='active'||!d.property_id||d.ready_at&&new Date(d.ready_at)>new Date())return fail(409,'operational_property_required');
+  if(r.assignment!=='unassigned')return fail(409,'resident_already_assigned');
+  const [[home]]=await db.execute('SELECT settlement_id FROM hydra_resident_homes WHERE resident_id=? FOR UPDATE',[r.id]);if(!home)return fail(409,'housing_required');
+  const [[existing]]=await db.execute('SELECT front_id FROM hydra_enterprise_workers WHERE resident_id=? FOR UPDATE',[r.id]);if(existing)return fail(409,'resident_already_employed');
+  if(await enterpriseStaffCount(db,fid)>=workforce(d.level))return fail(409,'workforce_capacity_reached');
+  await db.execute('INSERT INTO hydra_enterprise_workers(resident_id,front_id) VALUES(?,?)',[r.id,fid]);return ok({saved:true});
+ }
+ if(action==='request_review'){
+  const [[r]]=await db.execute('SELECT * FROM hydra_enterprise_requests WHERE id=? AND front_id=? FOR UPDATE',[b?.id,fid]);
+  if(!r||!((r.state==='pending'&&['accepted','declined'].includes(b.state))||(r.state==='accepted'&&b.state==='completed')))return fail(409,'invalid_request_transition');
+  if(r.account_id===actor.id)return fail(403,'self_review_prohibited');
+  if(front.status!=='active')return fail(409,'enterprise_not_active');
+  await db.execute('UPDATE hydra_enterprise_requests SET state=? WHERE id=?',[b.state,r.id]);
+  if(b.state==='completed')await enterpriseReputation(db,fid,'request:'+r.id,5);
+  return ok({saved:true});
+ }
  if(action==='employment_review'){
   const [[app]]=await db.execute("SELECT * FROM hydra_enterprise_employment WHERE front_id=? AND character_id=? AND state='pending' FOR UPDATE",[fid,b?.character_id]);if(!app||!['accepted','declined'].includes(b.decision))return fail(400,'invalid_employment_review');
-  if(b.decision==='accepted'){if(front.status!=='active')return fail(409,'enterprise_not_active');const [[n]]=await db.execute('SELECT COUNT(*) AS n FROM order_front_staff WHERE front_id=?',[fid]);if(Number(n.n)>=workforce(d.level))return fail(409,'workforce_capacity_reached');
+  if(b.decision==='accepted'){if(front.status!=='active')return fail(409,'enterprise_not_active');if(await enterpriseStaffCount(db,fid)>=workforce(d.level))return fail(409,'workforce_capacity_reached');
    const [[ch]]=await db.execute('SELECT player_account_id FROM characters WHERE id=?',[app.character_id]);if(ch?.player_account_id!==app.account_id)return fail(409,'character_owner_changed');
    await db.execute("INSERT IGNORE INTO order_front_staff(front_id,character_id,staff_role,assigned_by) VALUES(?,?,'employee',?)",[fid,app.character_id,actor.id]);}
   await db.execute('UPDATE hydra_enterprise_employment SET state=? WHERE front_id=? AND character_id=?',[b.decision,fid,app.character_id]);return ok({saved:true});
@@ -101,6 +125,7 @@ export async function developmentDetails(db,frontId,manage){
  const [properties]=manage?await db.execute('SELECT * FROM hydra_enterprise_properties WHERE available=1 OR front_id=? ORDER BY location,name',[frontId]):[[]];
  const [petitions]=manage?await db.execute('SELECT p.record_id,p.action_type,p.target,p.executed_at,h.state,h.decision_note FROM hydra_enterprise_petitions p JOIN hydra_household_records h ON h.id=p.record_id WHERE p.front_id=? ORDER BY p.record_id DESC',[frontId]):[[]];
  const [history]=manage?await db.execute('SELECT source_key,delta,created_at FROM hydra_enterprise_reputation WHERE front_id=? ORDER BY created_at DESC LIMIT 50',[frontId]):[[]];
+ const [workers]=manage?await db.execute('SELECT w.resident_id,r.name,r.occupation,COALESCE(h.fed_day=UTC_DATE(),0) AS fed FROM hydra_enterprise_workers w JOIN hydra_household_residents r ON r.id=w.resident_id LEFT JOIN hydra_resident_homes h ON h.resident_id=r.id WHERE w.front_id=? ORDER BY r.name',[frontId]):[[]];
  const [employment]=manage?await db.execute('SELECT e.character_id,e.state,c.character_name FROM hydra_enterprise_employment e JOIN characters c ON c.id=e.character_id WHERE e.front_id=? ORDER BY c.character_name',[frontId]):[[]];
- return {employment,level:Number(d?.level||1),shelves:Number(d?.shelves||1),reputation:Number(d?.reputation||0),restricted:!!d?.restricted_charter,property_id:d?.property_id||null,ready_at:d?.ready_at||null,rights:rights.map(r=>r.product_key),properties,petitions,history};
+ return {workers,employment,level:Number(d?.level||1),shelves:Number(d?.shelves||1),reputation:Number(d?.reputation||0),restricted:!!d?.restricted_charter,property_id:d?.property_id||null,ready_at:d?.ready_at||null,rights:rights.map(r=>r.product_key),properties,petitions,history};
 }
