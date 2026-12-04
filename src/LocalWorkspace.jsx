@@ -1,3 +1,4 @@
+import RecruitmentTickets from './RecruitmentTickets.jsx';
 import React,{useEffect,useState} from 'react';
 import {ACCOUNT_ROLES} from './OrderSheets.jsx';
 import {displayHydraRank} from './hydraMembershipTitles.js';
@@ -96,6 +97,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
  const admin=!playerPreview&&canManage(profile.role);
  const navigation=[
   ['overview','Overview','◈'],
+  ...(!playerPreview&&profile.role==='domina'?[['tickets','Ticket Management','◇']]:[]),
   ['roster','Character roster','▦'],
   ['household-residents','Household Population','▦'],
   ['sheet','Character dossiers','◇'],
@@ -216,6 +218,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='construction'&&<ConstructionProjects key={constructionEventId||'all'} request={request} characters={visibleCharacters} userId={profile.id} canManage={staff} readOnly={playerPreview} initialEventId={constructionEventId}/>}
     {tab==='events'&&<EventBoard key={playerPreview?'preview-events':'member-events'} request={request} onOpenConstruction={id=>{setConstructionEventId(id);setTab('construction')}} userId={profile.id} characters={visibleCharacters} onOpenProfile={()=>setTab('profile')} previewOnly={playerPreview} isStaff={staff}/>}
     {tab==='encounters'&&(playerPreview||!staff?<PlayerBattleView key={playerPreview?'preview-battle':'member-battle'}/>:<Encounters classCatalog={classCatalog} key="dm-studio" role={profile.role} userId={profile.id} characters={visibleCharacters} onOpenProfile={()=>setTab('profile')} onRefreshCharacters={load}/>)}
+    {tab==='tickets'&&!playerPreview&&profile.role==='domina'&&<RecruitmentTickets request={request}/>}
     {tab==='profile'&&<><DiscordAccountConnection request={request} readOnly={playerPreview}/><ProfileConsent readOnly={playerPreview}/></>}
     {tab==='directory'&&<MemberRPDirectory/>}
     {tab==='transitions'&&<CharacterTransitions key={playerPreview?'player':'staff'} readOnly={playerPreview} characters={visibleCharacters} role={playerPreview?'member':profile.role} userId={profile.id} onRefresh={load}/>}
