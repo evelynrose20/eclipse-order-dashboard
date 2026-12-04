@@ -1,3 +1,4 @@
+import {regionalRoute} from './hydra-regional.js';
 import {orderCityRoute} from './world-order-city.js';
 import {worldRebuildingRoute} from './world-settlement-rebuilding.js';
 import {civicTemplateCatalogRoute} from './world-civic-template-projects.js';
@@ -57,6 +58,7 @@ async function worldAdministrationRouteCore(pool,req,path){
  const actor=await resolveSession(pool,req);
  if(!actor)return fail(401,'not_authenticated');
  const command=['domina','high_command'].includes(actor.account_role);
+ if(path==='/world-admin/regional'||path.startsWith('/world-admin/regional/'))return regionalRoute(pool,req,path,actor);
  if(path==='/world-admin/power'||path.startsWith('/world-admin/power/'))return worldPowerRoute(pool,req,path,actor);
  if(path==='/world-admin'&&req.method==='GET'){
   const [regions]=await pool.execute('SELECT * FROM world_regions ORDER BY id');
