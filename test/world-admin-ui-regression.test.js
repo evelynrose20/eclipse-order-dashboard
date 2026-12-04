@@ -93,13 +93,13 @@ test('moving a settlement selects its marker without opening the dossier',async(
  assert.match(parent,/const openInspector=\(id,\{open=true\}=\{\}\)=>\{setSelected\(String\(id\)\);setInspectorOpen\(open\)\}/);
 });
 
-test('clicking a map location opens its own production setup directly',async()=>{
+test('clicking a map location opens its own regional businesses directly',async()=>{
  const {readFile}=await import('node:fs/promises');
  const map=await readFile(new URL('../src/WorldAdministration.jsx',import.meta.url),'utf8');
- const industry=await readFile(new URL('../src/IndustrySitesPanel.jsx',import.meta.url),'utf8');
- const wizard=await readFile(new URL('../src/IndustryFacilityWizard.jsx',import.meta.url),'utf8');
+ const regional=await readFile(new URL('../src/RegionalHoldings.jsx',import.meta.url),'utf8');
  assert.match(map,/setIndustryFocus\('settlement:'\+current\.id\)/);
  assert.match(map,/initialLocationKey=\{industryFocus\}/);
- assert.match(industry,/initialLocationKey=\{initialLocationKey\}/);
- assert.match(wizard,/setStep\('production'\)/);
+ assert.match(regional,/String\(b\.settlement_id\)===locationId/);
+ assert.match(regional,/settlement_id:String\(locationId\|\|holdings/);
+ assert.match(regional,/Show all businesses/);
 });
