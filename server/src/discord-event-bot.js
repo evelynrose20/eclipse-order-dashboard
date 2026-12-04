@@ -1,3 +1,4 @@
+import {attachHoneypot} from './discord-honeypot.js';
 import {createPool} from 'mysql2/promise';
 import {attachTickets,ticketTick} from './recruitment-tickets.js';
 // Free, self-hosted announcements for Discord Scheduled Events.
@@ -29,7 +30,9 @@ function persist(){
  fs.writeFileSync(temp,JSON.stringify(state,null,2),'utf8');
  fs.renameSync(temp,statePath);
 }
-const client=new Client({intents:[GatewayIntentBits.Guilds]});
+const honeypotChannel=process.env.DISCORD_HONEYPOT_CHANNEL_ID;
+const client=new Client({intents:[GatewayIntentBits.Guilds,...(honeypotChannel?[GatewayIntentBits.GuildMessages]:[])]});
+attachHoneypot(client,{guildId,channelId:honeypotChannel,directory,excludedChannelId:channelId});
 if(process.env.DB_USER&&process.env.DB_PASSWORD!==undefined){
  const ticketPool=createPool({host:'127.0.0.1',port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME||'eclipse_order',connectionLimit:4});
  attachTickets(client,ticketPool);
