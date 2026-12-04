@@ -1,3 +1,4 @@
+import {qualityBonus} from './workshop-production.js';
 import {advancedGate,recordCraftQuality} from './advanced-crafting.js';
 import {craftProfession,awardProfession} from './professions.js';
 import {workshopCharacterAllowed} from './workshop-eligibility.js';
@@ -44,7 +45,7 @@ async function useStock(conn,materialId,quantity,activity,actor,characterId,note
   [materialId,-quantity,next,activity,actor,characterId,note.slice(0,250)]);
  return true;
 }
-const equipmentRecord='SELECT i.id,i.character_id,i.template_id,i.status,i.equipped,i.created_at,t.name,t.description,t.slot,t.minimum_level,t.attack_bonus,t.defense_bonus,t.tool_bonus FROM character_equipment_items i JOIN fc_equipment_templates t ON t.id=i.template_id';
+const equipmentRecord='SELECT i.id,i.character_id,i.template_id,i.status,i.equipped,i.created_at,t.name,t.description,t.slot,t.minimum_level,COALESCE(q.quality,"normal") AS quality,t.attack_bonus+IF(t.attack_bonus>0,COALESCE(q.bonus,0),0) AS attack_bonus,t.defense_bonus+IF(t.defense_bonus>0,COALESCE(q.bonus,0),0) AS defense_bonus,t.tool_bonus+IF(t.tool_bonus>0,COALESCE(q.bonus,0),0) AS tool_bonus FROM character_equipment_items i JOIN fc_equipment_templates t ON t.id=i.template_id LEFT JOIN fc_equipment_quality q ON q.item_id=i.id';
 
 export async function commerceRoute(pool,req,path){
  if(!pool)return fail(503,'database_unavailable');
@@ -116,6 +117,7 @@ export async function commerceRoute(pool,req,path){
    const [created]=await conn.execute('INSERT INTO character_equipment_items(character_id,template_id,crafted_by) VALUES(?,?,?)',[character.id,b.template_id,actor.id]);
    const progression=await awardProfession(conn,character.id,profession.rule,1);
    const quality=await recordCraftQuality(conn,advanced,'equipment',b.template_id,character.id,1,progression?.level||1,created.insertId);
+   if(quality)await conn.execute('INSERT INTO fc_equipment_quality(item_id,quality,bonus) VALUES(?,?,?)',[created.insertId,quality,qualityBonus(quality)]);
    return ok({status:'crafted',item_id:created.insertId,profession:progression,quality});
   });
  }
