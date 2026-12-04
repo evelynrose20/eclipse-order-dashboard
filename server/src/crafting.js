@@ -33,7 +33,18 @@ export async function advanceGardenGrowth(conn,plotId=null){
  const where=plotId===null?'':' WHERE p.id=?';
  const rate="CASE WHEN c.id IS NULL THEN 5 WHEN c.environment=b.environment THEN c.growth_rate ELSE GREATEST(1,FLOOR(c.growth_rate*(50+c.hardiness/2)/100)) END";
  const sql='UPDATE fc_garden_plots p LEFT JOIN fc_garden_bed_genetics b ON b.plot_id=p.id LEFT JOIN fc_garden_cultivars c ON c.id=b.cultivar_id SET p.growth=LEAST(100,p.growth+LEAST(100,GREATEST(0,TIMESTAMPDIFF(MINUTE,p.last_growth_at,UTC_TIMESTAMP()) DIV 360)*('+rate+'))),p.last_growth_at=DATE_ADD(p.last_growth_at,INTERVAL ((GREATEST(0,TIMESTAMPDIFF(MINUTE,p.last_growth_at,UTC_TIMESTAMP())) DIV 360)*360) MINUTE)'+where;
- await conn.execute(sql,plotId===null?[]:[plotId]);
+ const args=plotId===null?[]:[plotId];
+ try{await conn.execute(sql,args)}
+ catch(error){
+  // Never silently advance cultivated beds at the wrong rate. If the optional
+  // schema is unavailable, leave its growth clock untouched until repaired.
+  if(!gardenSchemaUnavailable(error))throw error;
+  return false;
+ }
+ return true;
+}
+export function gardenSchemaUnavailable(error){
+ return ['ER_NO_SUCH_TABLE','ER_BAD_FIELD_ERROR','ER_TABLEACCESS_DENIED_ERROR'].includes(error?.code)&&/fc_garden_(?:bed_genetics|cultivars|seed_bank|crosses)|(?:b|c)\.(?:cultivar_id|plot_id|environment|growth_rate|hardiness|id)/i.test(String(error?.sqlMessage||error?.message||''));
 }
 const withTransaction=async(pool,fn)=>{
  const conn=await pool.getConnection();
@@ -66,8 +77,8 @@ export async function craftingRoute(pool,req,path){
  const user=await resolveSession(pool,req);
  if(!user)return fail(401,'not_authenticated');
  const command=isCommand(user);
- if(path==='/workshop/garden/genetics'&&req.method==='GET')return ok(await getGardenGenetics(pool));
- if(path.startsWith('/workshop/garden/genetics/')&&req.method==='POST'){const b=await read(req);return withTransaction(pool,conn=>geneticsAction(conn,user,path,b,{stockChange,advanceGardenGrowth}))}
+ if(path==='/workshop/garden/genetics'&&req.method==='GET'){try{return ok(await getGardenGenetics(pool))}catch(e){if(gardenSchemaUnavailable(e))return fail(503,'garden_genetics_unavailable');throw e}}
+ if(path.startsWith('/workshop/garden/genetics/')&&req.method==='POST'){const b=await read(req);try{return await withTransaction(pool,conn=>geneticsAction(conn,user,path,b,{stockChange,advanceGardenGrowth}))}catch(e){if(gardenSchemaUnavailable(e))return fail(503,'garden_genetics_unavailable');throw e}}
  if(path==='/workshop/zones'&&req.method==='GET'){
   const [zones]=await pool.query('SELECT id,name,description,minimum_level,danger,enabled,sort_order FROM fc_expedition_zones ORDER BY sort_order,name');
   const [resources]=await pool.query('SELECT zone_id,material_id,minimum_level FROM fc_expedition_zone_materials ORDER BY zone_id,material_id');
@@ -200,7 +211,7 @@ export async function craftingRoute(pool,req,path){
   });
  }
  if(path==='/workshop'&&req.method==='GET'){
-  await advanceGardenGrowth(pool);
+  const gardenGrowthAvailable=await advanceGardenGrowth(pool);
   const [[materials],[recipes],[inputs],[plots],[garden],[ledger],[expeditions],[todayCare],[teamCare],[categories]] = await Promise.all([
    pool.query('SELECT m.id,m.name,m.category,m.description,COALESCE(s.quantity,0) AS quantity FROM fc_materials m LEFT JOIN fc_material_stock s ON s.material_id=m.id ORDER BY FIELD(m.category,"ore","herb","botanical","refined","supply"),m.name'),
    pool.query('SELECT id,name,description,output_material,output_quantity,minimum_level,category_id FROM fc_recipes ORDER BY name'),
@@ -214,7 +225,7 @@ export async function craftingRoute(pool,req,path){
    pool.query('SELECT id,name,description,sort_order FROM fc_recipe_categories ORDER BY sort_order,name')
   ]);
   const [eligibleCharacters]=await pool.execute("SELECT c.id,c.collar_bound,cor.rank_code AS servitude_rank FROM characters c LEFT JOIN character_order_ranks cor ON cor.character_id=c.id AND cor.rank_code IN (SELECT code FROM order_rank_catalog WHERE track='servitude') WHERE c.player_account_id=?",[user.id]);
-  return ok({workshop_eligible_character_ids:eligibleCharacters.filter(workshopEligible).map(c=>c.id),materials,categories,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
+  return ok({garden_growth_available:gardenGrowthAvailable,workshop_eligible_character_ids:eligibleCharacters.filter(workshopEligible).map(c=>c.id),materials,categories,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
  }
  if(path==='/workshop/recruit'&&req.method==='POST'){
   const body=await read(req);
@@ -393,7 +404,7 @@ export async function craftingRoute(pool,req,path){
    if(!materials.length)return fail(400,'not_a_garden_crop');
    if(plots[0].crop_material===b.crop_material)return fail(409,'already_planted');
    if(Number(plots[0].growth)>0&&!b.discard_growth)return fail(409,'crop_still_growing');
-   await conn.execute('DELETE FROM fc_garden_bed_genetics WHERE plot_id=?',[plotId]);
+   try{await conn.execute('DELETE FROM fc_garden_bed_genetics WHERE plot_id=?',[plotId])}catch(e){if(gardenSchemaUnavailable(e))return fail(503,'garden_genetics_unavailable');throw e}
    await conn.execute('UPDATE fc_garden_plots SET crop_material=?,growth=0,health=80,last_growth_at=UTC_TIMESTAMP() WHERE id=?',[b.crop_material,plotId]);
    return ok({status:'replanted',plot_id:plotId,crop_material:b.crop_material});
   });
@@ -405,7 +416,7 @@ export async function craftingRoute(pool,req,path){
   return withTransaction(pool,async conn=>{
    if(!validUuid(body?.character_id))return fail(400,'character_required');
    if(!await checkCharacter(conn,user,body.character_id,{wilderness:action!=='care'}))return fail(403,'workshop_rank_required');
-   await advanceGardenGrowth(conn,plotId);
+   if(!await advanceGardenGrowth(conn,plotId))return fail(503,'garden_genetics_unavailable');
    const [plots]=await conn.execute('SELECT id,crop_material,growth,health FROM fc_garden_plots WHERE id=? FOR UPDATE',[plotId]);
    if(!plots.length)return fail(404,'plot_not_found');
    const plot=plots[0];
