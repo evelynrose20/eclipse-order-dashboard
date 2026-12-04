@@ -198,7 +198,7 @@ export async function frontsRoute(pool,req,path){
  }
  if(req.method==='GET'&&action==='npc_candidates'){
   if(!isCommand)return fail(403,'household_authority_required');
-  const [workers]=await pool.execute("SELECT r.id,r.name,r.occupation,s.name AS settlement FROM hydra_household_residents r JOIN hydra_resident_homes h ON h.resident_id=r.id JOIN world_settlements s ON s.id=h.settlement_id LEFT JOIN hydra_enterprise_workers w ON w.resident_id=r.id WHERE r.assignment='unassigned' AND w.resident_id IS NULL ORDER BY r.name");return ok({workers});
+  const [workers]=await pool.execute("SELECT r.id,r.name,r.occupation,'Hydra Manor' AS settlement FROM hydra_household_residents r JOIN hydra_manor_residents h ON h.resident_id=r.id AND h.housed=1 AND h.pupil=0 LEFT JOIN hydra_enterprise_workers w ON w.resident_id=r.id WHERE r.assignment='unassigned' AND w.resident_id IS NULL ORDER BY r.name");return ok({workers});
  }
  if(req.method==='POST'&&action==='requests'){
   const b=await read(req);if(!id(b?.offering_id)||!str(b.note,900)||!uuid(b.character_id))return fail(400,'invalid_customer_request');
