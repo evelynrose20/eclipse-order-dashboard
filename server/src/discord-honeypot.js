@@ -9,7 +9,7 @@ export function trapDecision(message,channelId,selfId,enabledAt){
  return 'ban';
 }
 export function honeypotPayload(count){
- return {embeds:[{title:'⚠ HYDRA — BOT HONEYPOT',color:0x792632,description:'This channel is a security trap, not a conversation channel. **Do not post here.** Any account posting here will be automatically banned, including human accounts. If you are a real member, please leave this channel untouched.',fields:[{name:'Accounts trapped',value:String(count),inline:true}],footer:{text:'HYDRA Security • Confirmed automatic bans, not verified bot identities'}}],allowedMentions:{parse:[]}};
+ return {embeds:[{title:'⚠ HYDRA — BOT HONEYPOT',color:0x792632,description:'This channel is a security trap, not a conversation channel. **Do not post here.** Posting here can trigger an immediate automatic server ban, including for human accounts. This channel is not for testing or conversation.',fields:[{name:'Accounts trapped',value:String(count),inline:true}],footer:{text:'HYDRA Security • Unique accounts automatically banned • not verified bot identities'}}],allowedMentions:{parse:[]}};
 }
 export function attachHoneypot(client,{guildId,channelId,directory,excludedChannelId}){
  if(!channelId)return;
@@ -40,10 +40,8 @@ export function attachHoneypot(client,{guildId,channelId,directory,excludedChann
   const member=await channel.guild.members.fetch(m.author.id).catch(e=>{if(e.code===10007)return null;throw e;});
   // Avoid irreversible mistakes against server owners, moderation staff and the bot itself.
   if(member&&!member.permissions.has(PermissionFlagsBits.Administrator)&&!member.permissions.has(PermissionFlagsBits.ManageGuild)&&member.bannable){
-   if(!Object.hasOwn(state.banned,m.author.id)){
-    await channel.guild.members.ban(m.author.id,{reason:'Posted in explicitly designated HYDRA honeypot channel',deleteMessageSeconds:0});
-    state.banned[m.author.id]=Date.now();save();
-   }
+   await channel.guild.members.ban(m.author.id,{reason:'Posted in explicitly designated HYDRA honeypot channel',deleteMessageSeconds:0});
+   state.banned[m.author.id]=Date.now();save();
   }else console.warn('Honeypot removed message but could not ban account',m.author.id);
   await remove(m);
   await notice();
