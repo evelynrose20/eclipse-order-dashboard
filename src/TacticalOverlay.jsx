@@ -8,8 +8,8 @@ export default function TacticalOverlay({overlays,cols,rows,director}){
   if(r.kind==='donut')return <circle key={i} cx={x} cy={y} r={rad*.75} fill="none" stroke={fill} strokeWidth={rad*.5} strokeOpacity=".4"/>;
   if(r.kind==='cone'){const a=angle-Math.PI/4,b=angle+Math.PI/4;return <path key={i} d={'M'+x+' '+y+' L'+(x+rad*Math.cos(a))+' '+(y+rad*Math.sin(a))+' A'+rad+' '+rad+' 0 0 1 '+(x+rad*Math.cos(b))+' '+(y+rad*Math.sin(b))+' Z'} {...common}/>}
   if(r.kind==='line'||r.kind==='draw')return <line key={i} x1={x} y1={y} x2={ex} y2={ey} stroke={fill} strokeOpacity=".6" strokeWidth={r.kind==='line'?35:5} strokeLinecap="round"/>;
-  return <rect key={i} x={Math.min(x,ex)} y={Math.min(y,ey)} width={Math.abs(dx)} height={Math.abs(dy)} {...common} {...(r.kind==='fog'?{fill:'#080808',stroke:'#080808',fillOpacity:director?.5:1}:{})}/>;
+  return <rect key={i} x={Math.min(x,ex)} y={Math.min(y,ey)} width={Math.abs(dx)} height={Math.abs(dy)} {...common}/>;
  }
  const visible=overlays.filter(r=>director||!r.hidden);
- return <><svg className="map-overlay-layer" viewBox={'0 0 '+w+' '+h} preserveAspectRatio="none" aria-hidden="true">{visible.filter(r=>r.kind!=='fog').map(render)}</svg><svg className="map-overlay-layer map-overlay-fog" viewBox={'0 0 '+w+' '+h} preserveAspectRatio="none" aria-hidden="true">{visible.filter(r=>r.kind==='fog').map(render)}</svg></>;
+ return <svg className="map-overlay-layer" viewBox={'0 0 '+w+' '+h} preserveAspectRatio="none" aria-hidden="true">{visible.map(render)}</svg>;
 }

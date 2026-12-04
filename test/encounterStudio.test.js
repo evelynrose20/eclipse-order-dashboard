@@ -11,7 +11,7 @@ const css=read('encounter-studio.css');
 test('player-facing encounter UI is a separate map-only scene',()=>{
  assert.match(workspace,/playerPreview\|\|!staff\?<PlayerBattleView/);
  assert.match(player,/event\.published&&IN_PROGRESS\.has\(event\.status\)/);
- assert.match(player,/<BattleMap key=\{chosen\.id\} encounter=\{chosen\} canDirect=\{false\} playerView/);
+ assert.match(player,/<BattleMap key=\{chosen\.id\} encounter=\{chosen\} canDirect=\{false\} readOnly=\{preview\} playerView/);
  assert.doesNotMatch(player,/DicePanel|EventEditor|EventXPRewards|MonsterTemplate|EventSignups|QuickHP/);
 });
 test('read-only map conceals GM configuration, reserves and exact enemy HP',()=>{

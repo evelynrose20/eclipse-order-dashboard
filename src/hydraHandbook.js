@@ -96,11 +96,11 @@ export const handbookChapters=[
       },
       {
         "heading": "Move your character",
-        "body": "When the GM allows player movement, select Move and drag your own eligible token or select it and tap a location. Movement is available only during active combat, requires ownership and eligibility, and cannot place a token in concealed fog. If denied, check your preferences, pause status and GM permission."
+        "body": "When the GM allows player movement, select Move and drag your own eligible token or select it and tap a location. Movement is available only during active combat, requires ownership and eligibility. If denied, check your preferences, pause status and GM permission."
       },
       {
         "heading": "Read the battlefield",
-        "body": "Waymarks A–D and 1–4 identify locations. Telegraphs are visual indications of an area, not automatic damage. Fog and hidden tokens restrict what is shown. Enemy exact HP is not displayed in the player map. The GM resolves attacks and effects."
+        "body": "Waymarks A–D and 1–4 identify locations. Telegraphs are visual indications of an area, not automatic damage. Enemy exact HP is not displayed in the player map. The GM resolves attacks and effects."
       },
       {
         "heading": "Live updates",
@@ -264,23 +264,19 @@ export const handbookChapters=[
     "sections": [
       {
         "heading": "Prepare map settings",
-        "body": "Open the Map tab and Settings. Choose dungeon, woodland or parchment terrain; set columns (8–30), rows (6–20), measurement unit and units per square. Enable Snap to grid if desired. Apply a trusted HTTPS image URL or upload PNG, JPEG or WebP up to 2 MB. Backgrounds stretch to fit the grid; match aspect ratios for accurate calibration."
+        "body": "Open the Map tab and Settings. Choose dungeon, woodland or parchment terrain; set columns (8–30), rows (6–20), measurement unit and units per square. Enable Snap to grid if desired. Apply a trusted HTTPS image URL. Backgrounds stretch to fit the grid; match aspect ratios for accurate calibration."
       },
       {
         "heading": "Place and inspect tokens",
-        "body": "Choose a combatant from Off-map combatants and tap a location, or drag an existing token. Right-click or double-click a token for its context inspector: damage/heal, portrait HTTPS URL, size, facing, hidden status and return to reserves. Conditions are displayed here; edit them in the combatant workspace. Move undo/redo is local history, not a persistent audit trail."
+        "body": "Choose a combatant from Off-map combatants and tap a location, or drag an existing token. Right-click or double-click a token for its context inspector: damage/heal, portrait HTTPS URL, size, facing and return to reserves. Conditions are displayed here; edit them in the combatant workspace. Move undo/redo is local history, not a persistent audit trail."
       },
       {
         "heading": "Telegraphs and layers",
-        "body": "Choose circle, cone, line, rectangle, donut, draw or fog and drag from the origin to the desired endpoint. Draw is a straight annotation, not freehand. GM only hides ordinary overlays from member responses. Fog conceals token records based on their center but does not redact the original background image. Remove last overlay removes the most recently saved shape. Resolve damage manually."
+        "body": "Choose circle, cone, line, rectangle, donut, draw and drag from the origin to the desired endpoint. Draw is a straight annotation, not freehand. GM only hides ordinary overlays from member responses. Remove last overlay removes the most recently saved shape. Resolve damage manually."
       },
       {
         "heading": "Waymarks",
         "body": "Open Settings, choose A–D or 1–4 and place on the board. Drag an existing marker to move it. Use the settings controls to remove a marker or confirm clearing them all."
-      },
-      {
-        "heading": "Saved battlefields",
-        "body": "In Settings, enter a layout name and Save battlefield to snapshot the active map, positions, waymarks and tactical settings. Save reusable template stores a layout without combatant positions. New battlefield, Load and Use template automatically snapshot the current map before switching. These are snapshots, not independently updating live rooms. HP, initiative and roster are shared encounter state."
       },
       {
         "heading": "Player control and synchronization",

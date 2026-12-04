@@ -8,7 +8,7 @@ Battle maps and server-verified encounter dice are implemented in the Windows/My
 
 1. A GM creates or selects a permitted encounter and prepares NPCs, bosses and participant records.
 2. Open the battle map to place tokens. Desktop users drag-and-drop; touch users can select a token and tap a location.
-3. GMs can set terrain and optionally supply a trusted HTTPS background image URL. The current portal also accepts PNG, JPEG or WebP uploads up to 2 MB and stores map images and normalized positions; see the handbook for saved maps, telegraphs and live updates.
+3. GMs can set terrain and optionally supply a trusted HTTPS background image URL. The current portal accepts trusted HTTPS background URLs and stores normalized positions; see the handbook for telegraphs and live updates.
 4. Use dice/check controls for attacks, saves, damage, healing, advantage/disadvantage and GM requests. Rolls and encounter progress are recorded by the server.
 5. Members can participate only if they are eligible under the event/profile restrictions; OOC pause/withdrawal must remain available.
 
