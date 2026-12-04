@@ -36,6 +36,7 @@ export async function residentsRoute(pool,req){
  if(!b||typeof b.id!=='string'||!/^[a-f0-9-]{36}$/i.test(b.id)||!assignments.includes(b.assignment))return fail(400,'invalid_assignment');
  const c=await pool.getConnection();try{await c.beginTransaction();
  const [[r]]=await c.execute('SELECT * FROM hydra_household_residents WHERE id=? FOR UPDATE',[b.id]);if(!r){await c.rollback();return fail(404,'resident_not_found')}
+ const [[employment]]=await c.execute('SELECT front_id FROM hydra_enterprise_workers WHERE resident_id=? FOR UPDATE',[r.id]);if(employment){await c.rollback();return fail(409,'release_enterprise_employment_first')}
  const [[old]]=await c.execute('SELECT * FROM hydra_resident_homes WHERE resident_id=? FOR UPDATE',[r.id]);
  const home=b.settlement_id==null?null:Number(b.settlement_id),facility=b.facility_id==null?null:Number(b.facility_id);
  if(home!==null){

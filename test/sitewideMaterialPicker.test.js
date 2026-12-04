@@ -21,7 +21,8 @@ test('material inventory picker opens a searchable accessible card catalog outsi
  assert.match(shared,/const categories=/);
  assert.match(shared,/quantity:item.quantity\?\?item.stock\?\?null/);
  assert.match(shared,/item\.id===String\(value\)/);
- assert.match(shared,/document\.addEventListener\('keydown',escape\)/);
+ assert.match(shared,/\.showModal\(\)/);
+ assert.match(shared,/onCancel=\{e=>\{e\.preventDefault\(\);e\.stopPropagation\(\);setOpen\(false\)\}\}/);
 });
 test('site-wide material inventory replaces legacy item selectors without rewriting unrelated controls',()=>{
  for(const file of pages){
@@ -35,7 +36,8 @@ test('site-wide material inventory replaces legacy item selectors without rewrit
 test('Workshop, Fronts and construction keep material-only options callbacks',()=>{
  for(const name of ['Workshop.jsx','Fronts.jsx','ConstructionProjects.jsx']){
   const source=read('src/'+name);
-  assert.doesNotMatch(source,/<SearchPicker\b/,name);
+  if(name!=='Fronts.jsx')assert.doesNotMatch(source,/<SearchPicker\b/,name);
+  else for(const match of source.matchAll(/<SearchPicker\b[^\n]*?\/>/g))assert.match(match[0],/ariaLabel="(?:Search player characters|Search available residents|Choose your character)"/,'SearchPicker is only for characters and residents, not materials');
   assert.match(source,/options=\{/);
  }
 });
