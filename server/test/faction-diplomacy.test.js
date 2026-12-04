@@ -32,3 +32,36 @@ test('migration is additive and registered; UI exposes tabs and review actions',
  assert.match(records,/showModal\(\)/);
  assert.match(records,/status:'approved'/);assert.match(records,/status:'rejected'/);
 });
+
+test('Hydra cannot be targeted by diplomacy records or generated proposals',async()=>{
+ const pool={execute:async()=>{throw Error('Unexpected database access')}};
+ for(const path of ['records','generate','restore'])
+ assert.equal((await factionRecordsRoute(pool,{method:'POST'},'/factions/eclipse-order/'+path,user,true,async()=>sample)).status,403);
+});
+test('player factions cannot generate NPC developments',async()=>{
+ const pool={execute:async(sql)=>{assert.match(sql,/SELECT id,name/);return [[{id:'example',control_type:'player',public_visible:1,archived_at:null}]]}};
+ assert.equal((await factionRecordsRoute(pool,{method:'POST'},'/factions/example/generate',user,true,async()=>null)).status,403);
+});
+test('NPC proposals persist without pending review instructions in their content',async()=>{
+ let inserted;
+ const pool={execute:async(sql,args)=>{
+ if(sql.startsWith('SELECT id,name'))return [[{name:'Example faction',control_type:'npc',public_visible:1,archived_at:null}]];
+ if(sql.startsWith('SELECT id FROM hydra_faction_records'))return [[]];
+ if(sql.startsWith('SELECT faction_view'))return [[{faction_view:50}]];
+ if(sql.startsWith('INSERT INTO hydra_faction_records')){inserted=args;return [{insertId:1}]}
+ throw Error('Unexpected SQL '+sql);
+ }};
+ assert.equal((await factionRecordsRoute(pool,{method:'POST'},'/factions/example/generate',user,true,async()=>null)).status,201);
+ assert.doesNotMatch(inserted[2],/Staff review/);
+});
+test('identity correction preserves keys and archives invalid self-proposals',()=>{
+ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+ const sql=read('../sql/174_hydra_faction_control.sql');
+ assert.match(sql,/name='Hydra',leader='The Sovereigns',control_type='household'/);
+ assert.match(sql,/status='archived' WHERE faction_id='eclipse-order'/);
+ assert.doesNotMatch(sql,/DELETE FROM|DROP TABLE/i);
+ assert.match(read('../src/setup-local.js'),/174_hydra_faction_control.sql/);
+ const ui=read('../../src/Factions.jsx');
+ assert.match(ui,/faction-header-actions/);assert.match(ui,/Watchful rivals/);assert.match(ui,/Faction control/);
+ assert.match(read('../../src/FactionRecords.jsx'),/faction.control_type==='npc'/);
+});
