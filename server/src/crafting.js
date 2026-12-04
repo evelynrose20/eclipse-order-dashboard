@@ -1,3 +1,4 @@
+import {tagQuality,withdrawalQualities,productionState} from './workshop-production.js';
 import {advancedState,advancedAction,advancedGate,recordCraftQuality} from './advanced-crafting.js';
 import {professionState,craftProfession,awardProfession} from './professions.js';
 import {geneticsAction,getGardenGenetics,harvestYield,gardenStage} from './garden-genetics.js';
@@ -63,6 +64,39 @@ const zonePayload=b=>{
  b.materials.some(x=>!validId(x.material_id)||!Number.isInteger(x.minimum_level)||x.minimum_level<b.minimum_level||x.minimum_level>100))return null;
  return b;
 };
+async function executeRecipe(conn,user,body,qty){
+   if(!await checkCharacter(conn,user,body.character_id,{wilderness:true}))return fail(403,'workshop_rank_required');
+   const [recipes]=await conn.execute('SELECT output_material,output_quantity,minimum_level FROM fc_recipes WHERE id=?',[body.recipe_id]);
+   if(!recipes.length)return fail(404,'recipe_not_found');
+   if(recipes[0].output_material==='blood-bag')return fail(403,'blood_production_required');
+   const characterCraftLevel=await characterLevel(conn,user,body.character_id);
+   if(characterCraftLevel===null)return fail(403,'character_owner_required');
+   const profession=await craftProfession(conn,'recipe',body.recipe_id,body.character_id,characterCraftLevel,recipes[0].minimum_level);
+   if(!profession.allowed)return fail(403,profession.rule?'profession_level_required':'crafting_level_too_low');
+   const advanced=await advancedGate(conn,'recipe',body.recipe_id,body.character_id);if(!advanced.allowed)return fail(403,advanced.error);
+   const [inputs]=await conn.execute('SELECT material_id,quantity FROM fc_recipe_inputs WHERE recipe_id=? ORDER BY material_id',[body.recipe_id]);
+   for(const i of inputs){
+    await conn.execute('INSERT IGNORE INTO fc_material_stock(material_id,quantity) VALUES(?,0)',[i.material_id]);
+    const [available]=await conn.execute('SELECT quantity FROM fc_material_stock WHERE material_id=? FOR UPDATE',[i.material_id]);
+    if(Number(available[0].quantity)<i.quantity*qty)return fail(409,'insufficient_materials');
+   }
+   for(const i of inputs)if(!await stockChange(conn,i.material_id,-i.quantity*qty,'craft_input',user.id,body.character_id,body.recipe_id))return fail(409,'insufficient_materials');
+   const produced=recipes[0].output_quantity*qty;
+   if((body.destination||'shared')==='reserved'){
+    await conn.execute('INSERT IGNORE INTO character_reserved_materials(character_id,material_id,quantity) VALUES(?,?,0)',[body.character_id,recipes[0].output_material]);
+    const [[owned]]=await conn.execute('SELECT quantity FROM character_reserved_materials WHERE character_id=? AND material_id=? FOR UPDATE',[body.character_id,recipes[0].output_material]);
+    const newQuantity=Number(owned.quantity)+produced;
+    if(!Number.isSafeInteger(newQuantity)||newQuantity>100000000)return fail(409,'reserved_stock_limit');
+    await conn.execute('UPDATE character_reserved_materials SET quantity=? WHERE character_id=? AND material_id=?',[newQuantity,body.character_id,recipes[0].output_material]);
+    await conn.execute('INSERT INTO character_reserved_material_ledger(character_id,material_id,action,quantity,balance_after) VALUES(?,?,"craft",?,?)',[body.character_id,recipes[0].output_material,produced,newQuantity]);
+   }else if(!await stockChange(conn,recipes[0].output_material,produced,'craft_output',user.id,body.character_id,body.recipe_id))return fail(409,'stock_limit');
+   const progression=await awardProfession(conn,body.character_id,profession.rule,qty);
+   const quality=await recordCraftQuality(conn,advanced,'recipe',body.recipe_id,body.character_id,produced,progression?.level||1);
+   await tagQuality(conn,recipes[0].output_material,produced,quality,(body.destination||'shared')==='reserved'?body.character_id:null);
+   return ok({status:'crafted',quantity:qty,produced,destination:body.destination||'shared',profession:progression,quality});
+
+}
+
 export async function craftingRoute(pool,req,path){
  if(!pool)return fail(503,'database_unavailable');
  const user=await resolveSession(pool,req);
@@ -384,46 +418,52 @@ export async function craftingRoute(pool,req,path){
    if(!await checkCharacter(conn,user,b.character_id))return fail(403,'character_not_owned');
    const [rows]=await conn.execute('SELECT quantity FROM character_reserved_materials WHERE character_id=? AND material_id=? FOR UPDATE',[b.character_id,b.material_id]);
    if(!rows.length||Number(rows[0].quantity)<b.quantity)return fail(409,'reserved_stock_insufficient');
+   const [qualityRows]=await conn.execute('SELECT quality,quantity FROM character_reserved_quality_stock WHERE character_id=? AND material_id=? FOR UPDATE',[b.character_id,b.material_id]);
+   const moved=withdrawalQualities(rows[0].quantity,qualityRows,b.quantity);
    if(!await stockChange(conn,b.material_id,b.quantity,'craft_output',user.id,b.character_id,'Released reserved goods to FC stores'))return fail(409,'fc_stock_limit');
    const remaining=Number(rows[0].quantity)-b.quantity;
    await conn.execute('UPDATE character_reserved_materials SET quantity=? WHERE character_id=? AND material_id=?',[remaining,b.character_id,b.material_id]);
    await conn.execute('INSERT INTO character_reserved_material_ledger(character_id,material_id,action,quantity,balance_after) VALUES(?,?,"release",?,?)',[b.character_id,b.material_id,b.quantity,remaining]);
+   for(const [quality,quantity] of Object.entries(moved))await tagQuality(conn,b.material_id,quantity,quality);
    return ok({status:'released',remaining});
   });
  }
  if(path==='/workshop/craft'&&req.method==='POST'){
   const body=await read(req),qty=amount(body?.quantity);
   if(!validId(body?.recipe_id)||!qty||!validUuid(body?.character_id)||!['shared','reserved'].includes(body.destination||'shared'))return fail(400,'invalid_craft');
+  return withTransaction(pool,conn=>executeRecipe(conn,user,body,qty));
+ }
+ if(path==='/workshop/production'&&req.method==='GET')return ok(await productionState(pool,user.id));
+ if(path==='/workshop/production/queue'&&req.method==='POST'){
+  const b=await read(req);
+  if(!validUuid(b?.character_id)||!label(b.title,100)||!Array.isArray(b.stages)||b.stages.length<2||b.stages.length>20||b.stages.some(x=>!validId(x?.recipe_id)||!amount(x.quantity)))return fail(400,'invalid_assembly');
   return withTransaction(pool,async conn=>{
-   if(!await checkCharacter(conn,user,body.character_id,{wilderness:true}))return fail(403,'workshop_rank_required');
-   const [recipes]=await conn.execute('SELECT output_material,output_quantity,minimum_level FROM fc_recipes WHERE id=?',[body.recipe_id]);
-   if(!recipes.length)return fail(404,'recipe_not_found');
-   if(recipes[0].output_material==='blood-bag')return fail(403,'blood_production_required');
-   const characterCraftLevel=await characterLevel(conn,user,body.character_id);
-   if(characterCraftLevel===null)return fail(403,'character_owner_required');
-   const profession=await craftProfession(conn,'recipe',body.recipe_id,body.character_id,characterCraftLevel,recipes[0].minimum_level);
-   if(!profession.allowed)return fail(403,profession.rule?'profession_level_required':'crafting_level_too_low');
-   const advanced=await advancedGate(conn,'recipe',body.recipe_id,body.character_id);if(!advanced.allowed)return fail(403,advanced.error);
-   const [inputs]=await conn.execute('SELECT material_id,quantity FROM fc_recipe_inputs WHERE recipe_id=? ORDER BY material_id',[body.recipe_id]);
-   for(const i of inputs){
-    await conn.execute('INSERT IGNORE INTO fc_material_stock(material_id,quantity) VALUES(?,0)',[i.material_id]);
-    const [available]=await conn.execute('SELECT quantity FROM fc_material_stock WHERE material_id=? FOR UPDATE',[i.material_id]);
-    if(Number(available[0].quantity)<i.quantity*qty)return fail(409,'insufficient_materials');
-   }
-   for(const i of inputs)if(!await stockChange(conn,i.material_id,-i.quantity*qty,'craft_input',user.id,body.character_id,body.recipe_id))return fail(409,'insufficient_materials');
-   const produced=recipes[0].output_quantity*qty;
-   if((body.destination||'shared')==='reserved'){
-    await conn.execute('INSERT IGNORE INTO character_reserved_materials(character_id,material_id,quantity) VALUES(?,?,0)',[body.character_id,recipes[0].output_material]);
-    const [[owned]]=await conn.execute('SELECT quantity FROM character_reserved_materials WHERE character_id=? AND material_id=? FOR UPDATE',[body.character_id,recipes[0].output_material]);
-    const newQuantity=Number(owned.quantity)+produced;
-    if(!Number.isSafeInteger(newQuantity)||newQuantity>100000000)return fail(409,'reserved_stock_limit');
-    await conn.execute('UPDATE character_reserved_materials SET quantity=? WHERE character_id=? AND material_id=?',[newQuantity,body.character_id,recipes[0].output_material]);
-    await conn.execute('INSERT INTO character_reserved_material_ledger(character_id,material_id,action,quantity,balance_after) VALUES(?,?,"craft",?,?)',[body.character_id,recipes[0].output_material,produced,newQuantity]);
-   }else if(!await stockChange(conn,recipes[0].output_material,produced,'craft_output',user.id,body.character_id,body.recipe_id))return fail(409,'stock_limit');
-   const progression=await awardProfession(conn,body.character_id,profession.rule,qty);
-   const quality=await recordCraftQuality(conn,advanced,'recipe',body.recipe_id,body.character_id,produced,progression?.level||1);
-   return ok({status:'crafted',quantity:qty,produced,destination:body.destination||'shared',profession:progression,quality});
+   if(!await checkCharacter(conn,user,b.character_id,{wilderness:true}))return fail(403,'workshop_rank_required');
+   for(const stage of b.stages){const [[recipe]]=await conn.execute('SELECT id FROM fc_recipes WHERE id=? AND output_material<>?',[stage.recipe_id,'blood-bag']);if(!recipe)return fail(404,'recipe_not_found')}
+   const [j]=await conn.execute('INSERT INTO fc_assembly_jobs(character_id,title) VALUES(?,?)',[b.character_id,b.title.trim()]);
+   for(const [index,stage] of b.stages.entries())await conn.execute('INSERT INTO fc_assembly_stages(job_id,stage_index,recipe_id,quantity) VALUES(?,?,?,?)',[j.insertId,index,stage.recipe_id,stage.quantity]);
+   return ok({status:'queued',id:j.insertId});
   });
+ }
+ if(path==='/workshop/production/advance'&&req.method==='POST'){
+  const b=await read(req);if(!Number.isSafeInteger(b?.id)||b.id<1||!Number.isInteger(b.stage)||b.stage<0)return fail(400,'invalid_assembly');
+  return withTransaction(pool,async conn=>{
+   const [[j]]=await conn.execute('SELECT j.* FROM fc_assembly_jobs j JOIN characters c ON c.id=j.character_id WHERE j.id=? AND c.player_account_id=? FOR UPDATE',[b.id,user.id]);
+   if(!j||j.state!=='queued'||Number(j.next_stage)!==b.stage)return fail(409,'assembly_changed');
+   const [[stage]]=await conn.execute('SELECT * FROM fc_assembly_stages WHERE job_id=? AND stage_index=? FOR UPDATE',[j.id,j.next_stage]);
+   if(!stage||stage.result_json)return fail(409,'assembly_changed');
+   const [[next]]=await conn.execute('SELECT stage_index FROM fc_assembly_stages WHERE job_id=? AND stage_index=?',[j.id,Number(j.next_stage)+1]);
+   const out=await executeRecipe(conn,user,{recipe_id:stage.recipe_id,character_id:j.character_id,destination:'shared'},Number(stage.quantity));
+   if(out.status!==200)return out;
+   await conn.execute('UPDATE fc_assembly_stages SET result_json=? WHERE job_id=? AND stage_index=?',[JSON.stringify(out.body),j.id,j.next_stage]);
+   await conn.execute('UPDATE fc_assembly_jobs SET next_stage=next_stage+1,state=? WHERE id=?',[next?'queued':'completed',j.id]);
+   return ok({...out.body,assembly_state:next?'queued':'completed'});
+  });
+ }
+ if(path==='/workshop/production/cancel'&&req.method==='POST'){
+  const b=await read(req);if(!Number.isSafeInteger(b?.id)||b.id<1)return fail(400,'invalid_assembly');
+  const [result]=await pool.execute("UPDATE fc_assembly_jobs j JOIN characters c ON c.id=j.character_id SET j.state='cancelled' WHERE j.id=? AND c.player_account_id=? AND j.state='queued'",[b.id,user.id]);
+  return result.affectedRows?ok({status:'cancelled'}):fail(409,'assembly_changed');
  }
  const replantPath=/^\/workshop\/garden\/(\d+)\/replant$/.exec(path);
  if(replantPath&&req.method==='POST'){
