@@ -35,10 +35,12 @@ export async function accountRoute(pool,req,path){
   const [rows]=await pool.query(
    'SELECT a.id AS user_id,a.email,a.display_name,l.discord_username,a.account_role AS role,a.standing,a.syndicate_rank,a.is_active,a.approval_status,a.created_at FROM accounts a LEFT JOIN account_discord_links l ON l.account_id=a.id ORDER BY (a.approval_status="pending") DESC,a.created_at DESC'
   );
+  const [standingRows]=await pool.query('SELECT account_id,clearance,rna_rank,thorn_rank FROM hydra_account_standing');
+  const standingById=new Map(standingRows.map(r=>[r.account_id,r]));
   const [rankRows]=await pool.query('SELECT account_id,track,rank_code FROM account_order_ranks');
   const assigned=new Map();
   for(const item of rankRows){if(!assigned.has(item.account_id))assigned.set(item.account_id,{});assigned.get(item.account_id)[item.track]=item.rank_code}
-  return {status:200,body:rows.map(row=>({...row,order_ranks:assigned.get(row.user_id)||{}}))};
+  return {status:200,body:rows.map(row=>({...row,order_ranks:assigned.get(row.user_id)||{},hydra_standing:standingById.get(row.user_id)||{clearance:1,rna_rank:0,thorn_rank:0}}))};
  }
  if(path==='/admin/order-ranks'&&req.method==='GET'){
   const [ranks]=await pool.query('SELECT code,track,title,sort_order FROM order_rank_catalog ORDER BY FIELD(track,"leadership","membership","snakes","fangs","golden_claws","household","servitude"),sort_order');
@@ -71,6 +73,20 @@ export async function accountRoute(pool,req,path){
    await db.commit();
    return {status:200,body:{status:'ok'}};
   }catch(e){await db.rollback().catch(()=>{});throw e}finally{db.release()}
+ }
+ const hydraChange=/^\/admin\/accounts\/([0-9a-f-]{36})\/hydra-standing$/.exec(path);
+ if(hydraChange&&req.method==='POST'){
+  const id=hydraChange[1],b=await bodyJSON(req);
+  if(id===actor.id)return error(403,'cannot_change_own_order_rank');
+  const ranges={clearance:[1,9],rna_rank:[0,3],thorn_rank:[0,3]};
+  if(!b||!Object.hasOwn(ranges,b.field)||!Number.isInteger(b.value)||b.value<ranges[b.field][0]||b.value>ranges[b.field][1])return error(400,'invalid_hydra_standing');
+  const db=await pool.getConnection();try{await db.beginTransaction();
+   const [[target]]=await db.execute('SELECT id FROM accounts WHERE id=? FOR UPDATE',[id]);if(!target){await db.rollback();return error(404,'account_not_found')}
+   await db.execute('INSERT IGNORE INTO hydra_account_standing(account_id) VALUES(?)',[id]);
+   await db.execute('UPDATE hydra_account_standing SET '+b.field+'=? WHERE account_id=?',[b.value,id]);
+   await db.execute('INSERT INTO audit_log(actor_account_id,action,entity_type,entity_id,details_json) VALUES(?,?,?,?,?)',[actor.id,'hydra_standing_changed','account',id,JSON.stringify(b)]);
+   await db.commit();return {status:200,body:{status:'ok'}};
+  }catch(e){await db.rollback();throw e}finally{db.release()}
  }
  const rankChange=/^\/admin\/accounts\/([0-9a-f-]{36})\/order-rank$/.exec(path);
  if(rankChange&&req.method==='POST'){
