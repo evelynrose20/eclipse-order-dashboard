@@ -48,3 +48,5 @@
 @media(max-width:380px){.gg-form-grid,.gg-facts{grid-template-columns:1fr}}
 
 .gg-bed-genetics{display:grid;gap:8px;padding:9px 0;border-top:1px solid var(--imperial-line,#563137);border-bottom:1px solid var(--imperial-line,#563137)}.gg-bed-genetics .gg-facts strong{text-transform:capitalize}.gg-bed-genetics .gg-facts>span{padding:6px}.garden-genetics .fc-scene-title h3{font-size:23px}.garden-genetics .fc-scene-title{gap:10px}
+
+.gg-quality-stock{display:flex;flex-wrap:wrap;gap:4px 8px}.gg-quality-stock small{text-transform:capitalize;letter-spacing:0}.gg-quality-stock .gg-quality-fine{color:#a9dfc3}.gg-quality-stock .gg-quality-superior,.gg-quality-stock .gg-quality-exceptional,.gg-quality-stock .gg-quality-masterwork{color:var(--imperial-brass,#c6a16a)}
