@@ -132,32 +132,44 @@ export async function reproductionRoute(pool,req,path){
   const db=await pool.getConnection();
   try{
    await db.beginTransaction();
+   const result=await recordApprovedConception(db,character,actor,b,lineageId);
+   if(result.status===200)await db.commit();else await db.rollback();return result;
+  }catch(error){await db.rollback().catch(()=>{});throw error}finally{db.release()}
+ }
+ return fail(404,'action_not_found');
+}
+
+// Caller owns the transaction; only the linked character owner may authorize a roll.
+export async function recordApprovedConception(db,character,actor,b,lineageId=null){
+ const id=character.id;
+ if(character.player_account_id!==actor.id)return fail(403,'character_owner_required');
+ if(!UUID.test(b?.event_key)||!validDate(b?.ic_event_date))return fail(400,'invalid_event');
    const [[existing]]=await db.execute('SELECT * FROM character_conception_rolls WHERE character_id=? AND event_key=?',[id,b.event_key]);
    if(existing){
     if((existing.lineage_case_id===null||existing.lineage_case_id===undefined?null:Number(existing.lineage_case_id))!==lineageId){
-     await db.rollback();return fail(409,'conception_event_type_conflict');
+     return fail(409,'conception_event_type_conflict');
     }
-    await db.commit();return ok({roll:existing,replayed:true})
+    return ok({roll:existing,replayed:true})
    }
    const [[current]]=await db.execute('SELECT * FROM character_reproductive_profiles WHERE character_id=? FOR UPDATE',[id]);
    if(lineageId!==null){
     const [[link]]=await db.execute(`SELECT lc.id FROM order_lineage_cases lc
       JOIN character_lineage_permissions perm ON perm.character_id=lc.character_id AND perm.allow_research=1
       WHERE lc.id=? AND lc.character_id=? AND lc.lineage_type='voidsent' AND lc.subject_role='carrier'`,[lineageId,id]);
-    if(!link){await db.rollback();return fail(403,'lineage_case_not_authorized')}
+    if(!link){return fail(403,'lineage_case_not_authorized')}
    }
    const [[afterLock]]=await db.execute('SELECT * FROM character_conception_rolls WHERE character_id=? AND event_key=?',[id,b.event_key]);
    if(afterLock){
     if((afterLock.lineage_case_id===null||afterLock.lineage_case_id===undefined?null:Number(afterLock.lineage_case_id))!==lineageId){
-     await db.rollback();return fail(409,'conception_event_type_conflict');
+     return fail(409,'conception_event_type_conflict');
     }
-    await db.commit();return ok({roll:afterLock,replayed:true})
+    return ok({roll:afterLock,replayed:true})
    }
    const [[sameDay]]=await db.execute('SELECT id FROM character_conception_rolls WHERE character_id=? AND ic_event_date=? LIMIT 1',[id,b.ic_event_date]);
-   if(sameDay){await db.rollback();return fail(409,'conception_event_already_recorded_today')}
-   if(!current?.conception_opt_in){await db.rollback();return fail(403,'conception_roll_not_approved')}
-   if(current.pregnancy_status==='active'){await db.rollback();return fail(409,'pregnancy_already_active')}
-   const settings=safeProfile(current),status=cycleStatus({...settings,cycle_anchor:settings.cycle_anchor||dateKey(character.created_at)},Boolean(character.collar_bound),character.rank_code);
+   if(sameDay){return fail(409,'conception_event_already_recorded_today')}
+   if(!current?.conception_opt_in){return fail(403,'conception_roll_not_approved')}
+   if(current.pregnancy_status==='active'){return fail(409,'pregnancy_already_active')}
+   const settings=safeProfile(current),status=cycleStatus({...settings,cycle_anchor:settings.cycle_anchor||dateKey(character.created_at)},Boolean(character.collar_bound),character.rank_code,new Date(b.ic_event_date+'T00:00:00Z'));
    const chance=conceptionChance(settings,status),value=randomInt(1,101),success=value<=chance;
    const [insert]=await db.execute(`INSERT INTO character_conception_rolls(character_id,event_key,actor_account_id,ic_event_date,roll_d100,chance,success,rank_code,cycle_phase,lineage_case_id)
     VALUES(?,?,?,?,?,?,?,?,?,?)`,[id,b.event_key,actor.id,b.ic_event_date,value,chance,success,character.rank_code||null,status.phase,lineageId]);
@@ -168,9 +180,7 @@ export async function reproductionRoute(pool,req,path){
    }
    await db.execute('INSERT INTO character_reproductive_events(character_id,actor_account_id,action,summary) VALUES(?,?,?,?)',
     [id,actor.id,'conception_roll',success?'Approved conception event established pregnancy':'Approved conception event recorded']);
-   await db.commit();
+   
    return ok({roll:{id:insert.insertId,event_key:b.event_key,roll_d100:value,chance,success,rank_code:character.rank_code||null,cycle_phase:status.phase,lineage_case_id:lineageId},replayed:false});
-  }catch(error){await db.rollback().catch(()=>{});throw error}finally{db.release()}
- }
- return fail(404,'action_not_found');
+
 }

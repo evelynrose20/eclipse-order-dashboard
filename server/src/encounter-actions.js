@@ -3,9 +3,10 @@ const parse=v=>typeof v==='string'?JSON.parse(v):v;
 export const actionTypes=['combat','damage','heal','status','item_check','consume','reward','trigger','staff'];
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
 const key=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(v);
+const flagKey=v=>key(v)&&!['last_combat','__proto__','constructor','prototype'].includes(v);
 export function validAction(n){
  if(['damage','heal'].includes(n.type))return integer(n.amount,1,999999);
- if(n.type==='status')return typeof n.condition==='string'&&n.condition.trim().length>0&&n.condition.length<=49;
+ if(['status','clear_status'].includes(n.type))return typeof n.condition==='string'&&n.condition.trim().length>0&&n.condition.length<=49;
  if(['item_check','consume','reward'].includes(n.type))return key(n.material_id)&&integer(n.amount,1,1000000);
  if(['combat','trigger'].includes(n.type))return /^[1-9][0-9]{0,15}$/.test(String(n.reference_id));
  return true;
@@ -40,11 +41,11 @@ export async function executeScene(db,r,n,actor){
   const won=!!player&&Number(player.hp)>0&&Number(enemies.n)===0;
   return {index:won?0:1,flags};
  }
- if(['damage','heal','status'].includes(n.type)){
+ if(['damage','heal','status','clear_status'].includes(n.type)){
   if(!flags.last_combat)return {error:'combat_required_for_character_effect'};
   const [[c]]=await db.execute('SELECT id,hp,max_hp,conditions FROM order_combatants WHERE encounter_id=? AND character_id=? FOR UPDATE',[flags.last_combat,character.id]);
   if(!c)return {error:'combatant_missing'};
-  if(n.type==='status'){const conditions=[...new Set([...(parse(c.conditions)||[]),n.condition])];if(conditions.length>30)return {error:'condition_limit'};await db.execute('UPDATE order_combatants SET conditions=? WHERE id=?',[JSON.stringify(conditions),c.id])}
+  if(['status','clear_status'].includes(n.type)){const old=parse(c.conditions)||[];const conditions=n.type==='clear_status'?old.filter(x=>x!==n.condition):[...new Set([...old,n.condition])];if(conditions.length>30)return {error:'condition_limit'};await db.execute('UPDATE order_combatants SET conditions=? WHERE id=?',[JSON.stringify(conditions),c.id])}
   else await db.execute('UPDATE order_combatants SET hp=? WHERE id=?',[boundedHp(Number(c.hp),Number(c.max_hp),n.type==='damage'?-n.amount:n.amount),c.id]);
  }
  if(['item_check','consume','reward'].includes(n.type)){
@@ -67,15 +68,15 @@ export async function executeScene(db,r,n,actor){
  flags[marker]=true;return {index:0,flags};
 }
 
-export const outcomeTypes=['damage','heal','status','consume','reward','trigger','flag'];
-export function validOutcome(a){return !!a&&outcomeTypes.includes(a.type)&&(a.type==='flag'?key(a.flag):validAction(a))}
+export const outcomeTypes=['damage','heal','status','clear_status','consume','reward','trigger','flag','clear_flag'];
+export function validOutcome(a){return !!a&&outcomeTypes.includes(a.type)&&(['flag','clear_flag'].includes(a.type)?flagKey(a.flag):validAction(a))}
 export async function executeOutcome(db,r,n,choiceIndex,flags,actor){
  const actions=n.choices[choiceIndex]?.actions||[];
  if(!Array.isArray(actions)||actions.length>12||!actions.every(validOutcome))return {error:'invalid_outcome'};
  for(let i=0;i<actions.length;i++){
   const a=actions[i],id='outcome-'+n.id+'-'+choiceIndex+'-'+i,marker='effect:'+id;
   if(flags[marker])continue;
-  if(a.type==='flag'){flags[a.flag]=true;flags[marker]=true;continue}
+  if(['flag','clear_flag'].includes(a.type)){if(a.type==='flag')flags[a.flag]=true;else delete flags[a.flag];flags[marker]=true;continue}
   const result=await executeScene(db,{...r,quest_flags:flags},{...a,id},actor);
   if(result.error||result.waiting)return {error:result.error||'outcome_unavailable'};
   flags=result.flags;
