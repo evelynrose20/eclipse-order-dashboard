@@ -12,9 +12,11 @@ test('shared workshop schema has transaction ledger, recipes, crops and unique d
  assert.match(schema,/PRIMARY KEY\(plot_id,account_id,care_date\)/);
  assert.doesNotMatch(schema,/\bDROP TABLE\b|\bTRUNCATE\b/);
 });
-test('wilderness eligibility is enforced for bound characters at Eclipse Attendant',()=>{
+test('wilderness eligibility is enforced for bound characters at Thrall Rank III',()=>{
  assert.equal(wildernessEligible({collar_bound:0}),true);
- assert.equal(wildernessEligible({collar_bound:1,servitude_rank:'bound_serpent'}),false);
+ assert.equal(wildernessEligible({collar_bound:1,servitude_rank:'unmarked'}),false);
+ assert.equal(wildernessEligible({collar_bound:1,servitude_rank:'marked_thrall'}),false);
+ assert.equal(wildernessEligible({collar_bound:1,servitude_rank:'bound_serpent'}),true);
  assert.equal(wildernessEligible({collar_bound:1,servitude_rank:'eclipse_attendant'}),true);
  assert.equal(wildernessEligible({collar_bound:1,servitude_rank:'silken_thrall'}),true);
  assert.equal(wildernessEligible({collar_bound:1,servitude_rank:null}),false);
