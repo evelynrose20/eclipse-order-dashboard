@@ -1,3 +1,4 @@
+import {useHouseholdConfirm} from './HouseholdConfirm.jsx';
 import ManorProvisions from './ManorProvisions.jsx';
 import AssemblyQueue,{QualityStock} from './AssemblyQueue.jsx';
 import AdvancedCrafting from './AdvancedCrafting.jsx';
@@ -21,13 +22,14 @@ const CATEGORIES=['ore','herb','botanical','refined','supply'];
 const initialMaterial={name:'',category:'herb',description:''};
 const initialRecipe={name:'',description:'',category_id:'alchemy',output_material:'',output_quantity:1,minimum_level:1,inputs:[{material_id:'',quantity:1}]};
 
-export default function Workshop({request,characters=[],canManage=false,readOnly=false}){
+export default function Workshop({request,characters=[],canManage=false,readOnly=false,initialTab='overview'}){
+ const [confirmAction,confirmationDialog]=useHouseholdConfirm();
  const [data,setData]=useState(null);
  const [production,setProduction]=useState({shared:[],reserved:[],jobs:[]});
  const [advanced,setAdvanced]=useState({stations:[],rules:[],knowledge:[],lessons:[],history:[]});
  const [professions,setProfessions]=useState({catalog:[],progress:[],requirements:[]}),[craftView,setCraftView]=useState('recipes');
  const [characterId,setCharacterId]=useState('');
- const [tab,setTab]=useState('overview'),[expeditionView,setExpeditionView]=useState('routes');
+ const [tab,setTab]=useState(initialTab),[expeditionView,setExpeditionView]=useState('routes');
  const [adminSearch,setAdminSearch]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
@@ -122,11 +124,11 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
  const createCategory=()=>{const id=slug(newCategory.name);run('/workshop/catalog/categories',{id,...newCategory,sort_order:Number(newCategory.sort_order)},'New crafting category created.',()=>{setNewCategory({name:'',description:'',sort_order:100});setCraftCategory(id);setCatalog(null)})};
  const changeRecipeCategory=()=>run('/workshop/catalog/recipes/'+recipeCategoryEditor.id+'/category',{category_id:recipeCategoryEditor.category_id},'Recipe moved to its new category.',()=>{setCraftCategory(recipeCategoryEditor.category_id);setSelectedRecipe(recipeCategoryEditor.id);setRecipeCategoryEditor(null)});
  const openCropEditor=plot=>{setCrop(plot?.crop_material||'');setReplantPlot(plot||null);setCatalog('plot')};
- const createPlot=()=>{
+ const createPlot=async()=>{
   const replacing=!!replantPlot;
   const discard=Number(replantPlot?.growth||0)>0;
   if(replacing&&crop===replantPlot.crop_material){setError('Choose a different crop for this bed.');return}
-  if(replacing&&discard&&!window.confirm('Replace this crop? Its current growth will be lost. Harvest it first if you want to keep the yield.'))return;
+  if(replacing&&discard&&!await confirmAction('Replace this crop? Its current growth will be lost. Harvest it first if you want to keep the yield.'))return;
   run(replacing?'/workshop/garden/'+replantPlot.id+'/replant':'/workshop/catalog/plots',
    replacing?{crop_material:crop,discard_growth:discard}:{crop_material:crop},
    replacing?'Garden bed replanted.':'A new garden plot has been planted.',
@@ -316,5 +318,6 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
    {catalog==='recipe'&&<div className="fc-catalog-fields"><label>Crafting category<select value={recipeDraft.category_id} onChange={e=>setRecipeDraft({...recipeDraft,category_id:e.target.value})}>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Recipe name<input value={recipeDraft.name} maxLength={110} onChange={e=>setRecipeDraft({...recipeDraft,name:e.target.value})}/></label><label>Description<textarea maxLength={450} value={recipeDraft.description} onChange={e=>setRecipeDraft({...recipeDraft,description:e.target.value})}/></label><label>Produces<MaterialPicker value={recipeDraft.output_material} onChange={value=>setRecipeDraft({...recipeDraft,output_material:value})} options={materials} placeholder="Choose output" ariaLabel="Choose output"/></label><label>Minimum crafting level<input type="number" min="1" max="100" value={recipeDraft.minimum_level} onChange={e=>setRecipeDraft({...recipeDraft,minimum_level:e.target.value})}/></label><label>Output amount<input type="number" min="1" max="100" value={recipeDraft.output_quantity} onChange={e=>setRecipeDraft({...recipeDraft,output_quantity:e.target.value})}/></label><h4>Ingredients</h4>{recipeDraft.inputs.map((i,index)=><div className="fc-catalog-input" key={index}><MaterialPicker value={i.material_id} onChange={value=>setRecipeDraft({...recipeDraft,inputs:recipeDraft.inputs.map((v,n)=>n===index?{...v,material_id:value}:v)})} options={materials} placeholder="Choose material" ariaLabel="Choose material"/><input type="number" min="1" max="100" value={i.quantity} onChange={e=>setRecipeDraft({...recipeDraft,inputs:recipeDraft.inputs.map((v,n)=>n===index?{...v,quantity:e.target.value}:v)})}/><button type="button" aria-label="Remove ingredient" onClick={()=>setRecipeDraft({...recipeDraft,inputs:recipeDraft.inputs.filter((_,n)=>n!==index)})}>×</button></div>)}<button type="button" onClick={()=>setRecipeDraft({...recipeDraft,inputs:[...recipeDraft.inputs,{material_id:'',quantity:1}]})}>+ Ingredient</button><button disabled={busy||!recipeDraft.name.trim()||!recipeDraft.output_material||recipeDraft.inputs.some(i=>!i.material_id)} onClick={createRecipe}>Create recipe</button></div>}
    {catalog==='plot'&&<div className="fc-catalog-fields"><p>Choose a herb or botanical crop. You can plant in an open bed or replace an existing crop. Replacing a growing crop discards its progress, but does not affect previous harvests.</p><label>Garden crop<MaterialPicker value={crop} onChange={value=>setCrop(value)} options={materials.filter(m=>['herb','botanical'].includes(m.category))} placeholder="Choose crop" ariaLabel="Choose crop"/></label><button disabled={busy||!crop||(replantPlot&&replantPlot.crop_material===crop)} onClick={createPlot}>{replantPlot?'Replace crop in bed '+replantPlot.id:'Plant garden bed'}</button></div>}
   </section></div>}
+ {confirmationDialog}
  </section>;
 }
