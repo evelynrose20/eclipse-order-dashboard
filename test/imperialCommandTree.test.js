@@ -8,6 +8,8 @@ const css=read('src/imperial-coc.css');
 const ranks=read('server/sql/136_garlean_ranks_and_senate_name.sql');
 const setup=read('server/src/setup-local.js');
 const admin=read('src/LocalWorkspace.jsx');
+const registry=read('src/HouseholdAccountRegistry.jsx');
+const household=read('src/HouseholdAffairs.jsx');
 const servitude=read('src/servitudeRanks.js');
 
 test('public command presentation uses two founding branches and clearance tiers',()=>{
@@ -17,9 +19,12 @@ test('public command presentation uses two founding branches and clearance tiers
  for(const cls of ['hydra-clearance-grid','hydra-branches','hydra-clearance-card'])assert.ok(site.includes(cls),cls);
  assert.match(site,/PLAYER-FOUNDED/);
  assert.match(site,/Vampire Thralls/);
- assert.match(admin,/ORDER_BRANCHES\.map/);
- assert.match(admin,/rna_rank/);
- assert.match(admin,/thorn_rank/);
+ assert.match(household,/ORDER_BRANCHES\.map/);
+ assert.match(admin,/<HouseholdAccountRegistry\s+members=\{active\}/);
+ assert.doesNotMatch(registry,/ORDER_BRANCHES|rna_rank|thorn_rank|The Thorn/);
+ assert.match(registry,/PAGE_SIZE=10/);
+ assert.match(registry,/type="search"/);
+ assert.match(registry,/remove-access/);
  assert.doesNotMatch(admin,/golden_claws:'House Enterprises'/);
 });
 test('imperial ranks preserve stable IDs and five specimen grades are a separate classification',()=>{

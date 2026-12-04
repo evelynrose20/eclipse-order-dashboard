@@ -81,10 +81,14 @@ test('legacy rank IDs remain stable while member pages use gothic titles',async(
  assert.equal(displayHydraRank('Tiro','freshscales','membership'),'Petitioner');
  assert.equal(displayHydraRank('Centurio','viper','fangs'),'Centurio');
  const workspace=read('src/LocalWorkspace.jsx');
- assert.match(workspace,/<label>Household membership<select/);
- assert.match(workspace,/HYDRA_CLEARANCES\.slice\(0,9\)/);
- assert.match(workspace,/value="freshscales">Petitioner/);
- assert.match(workspace,/value="voidscales">Nightsworn/);
+ const registry=read('src/HouseholdAccountRegistry.jsx');
+ assert.match(workspace,/<HouseholdAccountRegistry\s+members=\{active\}/);
+ assert.match(registry,/<label>Household membership<select/);
+ assert.match(registry,/HYDRA_CLEARANCES\.slice\(0,9\)/);
+ assert.match(registry,/value="freshscales">Petitioner/);
+ assert.match(registry,/value="voidscales">Nightsworn/);
+ assert.match(registry,/Number\(selected\.hydra_standing\?\.clearance\)===10/);
+ assert.match(registry,/m\.user_id===profile\.id/);
  assert.doesNotMatch(publicSite,/Peregrinus|Civis/);
 });
 
