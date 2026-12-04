@@ -1,3 +1,4 @@
+import {useHouseholdConfirm} from './HouseholdConfirm.jsx';
 import DiscordManagement from './DiscordManagement.jsx';
 import RecruitmentTickets from './RecruitmentTickets.jsx';
 import React,{useEffect,useState} from 'react';
@@ -50,7 +51,9 @@ const canManage=role=>role==='domina'||role==='high_command';
 const newSheet=()=>({name:'',player:'',owner:'',specialty:'',notes:'',rank:'Unbound: Free',collar_bound:false,
  hp:10,max_hp:10,armor_class:10,level:1,experience:0,class_id:'',class_name:'',species:'',str:10,dex:10,con:10,int:10,wis:10,cha:10});
 export default function LocalWorkspace({profile,request,onLogout}){
+ const [confirmAction,confirmationDialog]=useHouseholdConfirm();
  const [tab,setTab]=useState('overview');
+ const [workshopStart,setWorkshopStart]=useState('overview');
  const [constructionEventId,setConstructionEventId]=useState('');
  const [menuOpen,setMenuOpen]=useState(false);
  const [members,setMembers]=useState([]);
@@ -133,7 +136,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
  const changeArchive=async(c,archive)=>{
   if(!c||busy)return;
   const verb=archive?'Archive':'Restore';
-  if(!window.confirm(verb+' '+c.name+'? '+(archive?'This hides the dossier from active lists without deleting its history.':'This returns the dossier to active lists.')))return;
+  if(!await confirmAction(verb+' '+c.name+'? '+(archive?'This hides the dossier from active lists without deleting its history.':'This returns the dossier to active lists.')))return;
   setBusy(true);setMessage('');
   try{
    await request('/characters/'+c.id+'/'+(archive?'archive':'restore'),{method:'POST'});
@@ -163,7 +166,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   finally{setBusy(false)}
  };
  return <div className="app-shell eo-local">
-  <OrderNavigation items={navigation} active={tab} mode={playerPreview||!staff?'member':'staff'} open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setTab(id);setDraft(null);setMessage('')}} footer={<div className="side-bottom"><div className="monogram" aria-hidden="true">{memberMonogram(memberIdentity(profile))}</div><div className="side-identity"><strong title={memberIdentity(profile)}>{memberIdentity(profile)}</strong><small>{primaryOrderRank(profile)}</small></div></div>}/>
+  <OrderNavigation items={navigation} active={tab} mode={playerPreview||!staff?'member':'staff'} open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{if(id==='construction')setConstructionEventId('');if(id==='workshop')setWorkshopStart('overview');setTab(id);setDraft(null);setMessage('')}} footer={<div className="side-bottom"><div className="monogram" aria-hidden="true">{memberMonogram(memberIdentity(profile))}</div><div className="side-identity"><strong title={memberIdentity(profile)}>{memberIdentity(profile)}</strong><small>{primaryOrderRank(profile)}</small></div></div>}/>
   <main className="main">
    <header className="topbar"><button type="button" className="order-nav-menu" aria-label="Open navigation" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}>☰</button><div className="breadcrumb">{getNavSection(tab)} <span>/</span> {navigation.find(n=>n[0]===tab)?.[1]||'Household records'}</div><div className="top-actions">{staff&&<button type="button" className={'view-switch '+(playerPreview?'preview-active':'')} aria-pressed={playerPreview} onClick={changeView}>{playerPreview?'Return to staff view':'Preview player view'}</button>}<span className="local-status"><span className="pulse"/> Ledger available</span><button className="mini-btn" onClick={onLogout}>Sign out</button></div></header>
    <div className={"content"+(tab==='encounters'?" encounter-content":"")}>
@@ -177,12 +180,12 @@ export default function LocalWorkspace({profile,request,onLogout}){
     </>}
     {tab==='members'&&!playerPreview&&profile.role==='domina'&&<>
      <div className="eo-toolbar"><h2>Pending membership requests ({pending.length})</h2><button className="btn secondary" onClick={()=>load().catch(err=>setMessage(err.message))}>Refresh</button></div>
-     {!pending.length?<div className="panel"><p>No pending account requests.</p></div>:pending.map(m=><article className="eo-member" key={m.user_id}><div><strong>{m.display_name}</strong><small>{memberIdentity(m)}</small><span>Requested {new Date(m.created_at).toLocaleDateString()}</span></div><div className="eo-actions"><button className="eo-primary" disabled={busy} onClick={()=>act(m.user_id,'approve')}>Approve</button><button disabled={busy} onClick={()=>{if(window.confirm('Reject this membership request?'))act(m.user_id,'reject')}}>Reject</button></div></article>)}
+     {!pending.length?<div className="panel"><p>No pending account requests.</p></div>:pending.map(m=><article className="eo-member" key={m.user_id}><div><strong>{m.display_name}</strong><small>{memberIdentity(m)}</small><span>Requested {new Date(m.created_at).toLocaleDateString()}</span></div><div className="eo-actions"><button className="eo-primary" disabled={busy} onClick={()=>act(m.user_id,'approve')}>Approve</button><button disabled={busy} onClick={async()=>{if(await confirmAction('Reject this membership request?'))act(m.user_id,'reject')}}>Reject</button></div></article>)}
      <h2 className="eo-member-title">Approved accounts</h2><p className="muted">Family standing reflects a member's place in Hydra. Website access is managed separately from in-character household standing.</p>
-     {active.map(m=><article className="eo-member" key={m.user_id}><div><strong>{memberIdentity(m)}</strong><small>{m.role==='domina'?'Household leadership':'Family member'}</small></div><div className="eo-actions"><label>Website access<select value={m.role} disabled={busy||m.user_id===profile.id} onChange={e=>act(m.user_id,'role',{role:e.target.value})}>{ROLE_OPTIONS.map(role=><option value={role} key={role}>{ACCOUNT_ROLES[role]?.label||role}</option>)}</select></label>{['leadership','membership','snakes','fangs','golden_claws','household'].map(track=><label key={track}>{({leadership:'Household Council',membership:'Household Membership',snakes:'Intelligence Records',fangs:'House Guard Records',golden_claws:'House Enterprises',household:'Research & Alchemy'})[track]}<select value={m.order_ranks?.[track]||''} disabled={busy||m.user_id===profile.id} onChange={e=>act(m.user_id,'order-rank',{track,code:e.target.value})}><option value="">Not assigned</option>{rankCatalog.filter(r=>r.track===track).map(r=><option value={r.code} key={r.code}>{displayHydraRank(r.title,r.code,r.track)}</option>)}</select></label>)}<button type="button" className="eo-revoke-access" disabled={busy||m.user_id===profile.id} onClick={()=>{if(window.confirm('Remove '+memberIdentity(m)+' from Approved Accounts and revoke all active sessions? Their character records will be preserved.'))act(m.user_id,'remove-access')}}><i className="fa-solid fa-user-slash" aria-hidden="true"/> Remove access</button></div></article>)}
+     {active.map(m=><article className="eo-member" key={m.user_id}><div><strong>{memberIdentity(m)}</strong><small>{m.role==='domina'?'Household leadership':'Family member'}</small></div><div className="eo-actions"><label>Website access<select value={m.role} disabled={busy||m.user_id===profile.id} onChange={e=>act(m.user_id,'role',{role:e.target.value})}>{ROLE_OPTIONS.map(role=><option value={role} key={role}>{ACCOUNT_ROLES[role]?.label||role}</option>)}</select></label>{['leadership','membership','snakes','fangs','golden_claws','household'].map(track=><label key={track}>{({leadership:'Household Council',membership:'Household Membership',snakes:'Intelligence Records',fangs:'House Guard Records',golden_claws:'House Enterprises',household:'Research & Alchemy'})[track]}<select value={m.order_ranks?.[track]||''} disabled={busy||m.user_id===profile.id} onChange={e=>act(m.user_id,'order-rank',{track,code:e.target.value})}><option value="">Not assigned</option>{rankCatalog.filter(r=>r.track===track).map(r=><option value={r.code} key={r.code}>{displayHydraRank(r.title,r.code,r.track)}</option>)}</select></label>)}<button type="button" className="eo-revoke-access" disabled={busy||m.user_id===profile.id} onClick={async()=>{if(await confirmAction('Remove '+memberIdentity(m)+' from Approved Accounts and revoke all active sessions? Their character records will be preserved.'))act(m.user_id,'remove-access')}}><i className="fa-solid fa-user-slash" aria-hidden="true"/> Remove access</button></div></article>)}
      <details className="panel eo-revoked-accounts"><summary>Removed / rejected accounts ({removed.length})</summary>
       <p className="muted">These accounts cannot sign in. Their existing characters and historical records are preserved. Restoring access requires current Discord server membership.</p>
-      {removed.length?removed.map(m=><article className="eo-member" key={m.user_id}><div><strong>{memberIdentity(m)}</strong><small>Website access revoked</small></div><div className="eo-actions"><button type="button" disabled={busy||m.user_id===profile.id} onClick={()=>{if(window.confirm('Restore '+memberIdentity(m)+' to Approved Accounts? Discord membership will be checked first.'))act(m.user_id,'restore-access')}}>Restore access</button></div></article>):<p className="muted">No removed accounts.</p>}
+      {removed.length?removed.map(m=><article className="eo-member" key={m.user_id}><div><strong>{memberIdentity(m)}</strong><small>Website access revoked</small></div><div className="eo-actions"><button type="button" disabled={busy||m.user_id===profile.id} onClick={async()=>{if(await confirmAction('Restore '+memberIdentity(m)+' to Approved Accounts? Discord membership will be checked first.'))act(m.user_id,'restore-access')}}>Restore access</button></div></article>):<p className="muted">No removed accounts.</p>}
      </details>
     </>}
     {tab==='roster'&&<>
@@ -199,7 +202,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
      character?<CharacterDossier key={character.id} character={character} playerPreview={playerPreview} canEdit={!playerPreview&&!character.archived&&character.view_mode==='full'&&(admin||profile.role==='handler'||(!character.collar_bound&&character.player_user_id===profile.id))} onEdit={()=>setDraft({...character})} onOpenPreferences={()=>setTab('profile')} canCommand={admin} canChangeBoundRank={admin} canViewPregnancyStaff={!playerPreview&&staff&&(admin||character.handler_user_id===profile.id)} canViewChamberStaff={staff&&!playerPreview} servitudeRanks={servitudeRanks} request={request} onRefresh={load} classCatalog={classCatalog} userId={profile.id}/>:
      <section className="panel"><h3>No character selected</h3><p>Create a character to get started.</p>{!playerPreview&&<button className="btn primary" onClick={()=>setDraft(newSheet())}>Create your first character</button>}</section>}
     </>}
-    {tab==='lore'&&<LoreArchive request={request} admin={!playerPreview}/>}
+    {tab==='lore'&&<LoreArchive request={request} admin={admin}/>}
     {tab==='governance'&&!playerPreview&&<HouseholdAffairs request={request}/>}
     {tab==='treasury'&&<Treasury request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='chamber'&&chamberAccess&&<ThrallChamber request={request}/>}
@@ -210,8 +213,8 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='freight'&&admin&&<HouseholdSupply request={request} onNavigate={setTab}/>}
     {tab==='trade'&&<TradeWorkspace request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='household-residents'&&<HouseholdResidents request={request} readOnly={playerPreview}/>}
-    {tab==='blood-production'&&<BloodProduction request={request} readOnly={playerPreview}/>}
-    {tab==='workshop'&&<Workshop request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
+    {tab==='blood-production'&&<BloodProduction request={request} readOnly={playerPreview} onResidents={()=>setTab('household-residents')} onProvisions={()=>{setWorkshopStart('provisions');setTab('workshop')}}/>}
+    {tab==='workshop'&&<Workshop initialTab={workshopStart} request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='factions'&&<Factions request={request} canEdit={canManage(profile.role)} previewOnly={playerPreview}/>}
     {tab==='construction'&&<ConstructionProjects key={constructionEventId||'all'} request={request} characters={visibleCharacters} userId={profile.id} canManage={staff} readOnly={playerPreview} initialEventId={constructionEventId}/>}
     {tab==='events'&&<EventBoard key={playerPreview?'preview-events':'member-events'} request={request} onOpenConstruction={id=>{setConstructionEventId(id);setTab('construction')}} userId={profile.id} characters={visibleCharacters} onOpenProfile={()=>setTab('profile')} previewOnly={playerPreview} isStaff={staff}/>}
@@ -224,5 +227,6 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='settings'&&<FCSettings role={playerPreview?'member':profile.role} request={request}/>}
    </div>
   </main>
+ {confirmationDialog}
  </div>;
 }
