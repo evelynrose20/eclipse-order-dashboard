@@ -1,5 +1,4 @@
-import {visibleCombatant,fogContains,validRaster} from './battle-map-access.js';
-import {mapLibrary} from './battle-map-library.js';
+import {visibleCombatant} from './battle-map-access.js';
 import {validateTacticalState,tacticalView} from './tactical-state.js';
 import {randomUUID,randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
@@ -47,7 +46,7 @@ async function shape(pool,u,e){
  const eligible=movementEligibility(e,prefs[0],Boolean(pauses[0]?.paused));
  return {id:e.id,name:e.name,notes:gm(u,e)?e.notes:'',themes:unpack(e.themes),created_by:e.created_by,
   status:e.status,archived_at:e.archived_at||null,turn_index:e.turn_index,round_number:e.round_number,
-  tactical_state:tacticalView(e.tactical_state,gm(u,e)),map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:e.map_image_url,waymarks:unpack(e.waymarks)||{},
+  tactical_state:tacticalView(e.tactical_state,gm(u,e)),map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
   signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:combatants.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id),eligible&&!u.preview)).filter(Boolean)};
@@ -75,7 +74,7 @@ export async function encounterRoute(pool,req,path){
    [id,name,text(b.notes,5000),JSON.stringify(b.themes.filter(x=>typeof x==='string').slice(0,30)),u.id,text(b.notes,2400)]);
   return ok(id,201);
  }
- const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|maps|plan|state|check|pause|initiative|archive|restore))?$/.exec(path);
+ const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore))?$/.exec(path);
  if(route){
   const [,id,action]=route,e=await getEvent(pool,id);
   if(!e||!await hasAccess(pool,u,e))return err(404,'encounter_not_found');
@@ -96,7 +95,6 @@ export async function encounterRoute(pool,req,path){
    return ok({status:'saved'});
   }
   if(!director)return err(403,'director_required');
-  if(action==='maps')return mapLibrary(pool,e,u,req.method,req.method==='POST'?await read(req):null);
   if(!action&&req.method==='DELETE'){
    if(!e.archived_at)return err(409,'archive_before_delete');
    const [result]=await pool.execute('DELETE FROM order_encounters WHERE id=? AND archived_at IS NOT NULL',[id]);
@@ -115,7 +113,7 @@ export async function encounterRoute(pool,req,path){
    return ok({status:'restored'});
   }
   if(e.archived_at)return err(409,'encounter_archived');
-  const b=await read(req,action==='image'?2900000:24000);
+  const b=await read(req);
   if(action==='plan'){
    const name=text(b?.name,140),description=text(b?.description,2400),location=text(b?.location,160);
    const capacity=int(b?.capacity,1,60);
@@ -180,8 +178,8 @@ export async function encounterRoute(pool,req,path){
   }
   if(action==='image'){
    const image=b?.image_url||'';
-   if(typeof image!=='string'||(image.startsWith('data:')?!validRaster(image):image.length>1200))return err(400,'invalid_map_image');
-   if(image&&!image.startsWith('data:')&&!/^https:\/\/[^\s"'<>]+$/.test(image))return err(400,'https_image_required');
+   if(typeof image!=='string'||image.length>1200)return err(400,'invalid_map_image');
+   if(image&&!/^https:\/\/[^\s"'<>]+$/.test(image))return err(400,'https_image_required');
    await pool.execute('UPDATE order_encounters SET map_image_url=? WHERE id=?',[image||null,id]);
    return ok({status:'saved'});
   }
@@ -231,7 +229,7 @@ export async function encounterRoute(pool,req,path){
   if(action==='move'){
    const point=normalizedPosition(b?.x,b?.y);
    if(!point)return err(400,'invalid_coordinates');
-   if(!director&&(point.x===null||fogContains(tacticalView(playerEvent.tactical_state,true),point.x,point.y)))return err(403,'movement_not_permitted');
+   if(!director&&point.x===null)return err(403,'movement_not_permitted');
    await pool.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);
    return ok({status:'saved'});
   }

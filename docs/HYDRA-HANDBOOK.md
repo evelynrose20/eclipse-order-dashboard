@@ -1,6 +1,6 @@
 # Hydra — Player and Staff Handbook
 
-Reviewed against the active Windows/MySQL portal at commit `4a1ab117ff7b94f8e0b0376271db216f95883b55` on 4 December 2026. Repository implementation is not proof of live deployment. Staff instructions do not confer privileges.
+Current Windows/MySQL portal guide. Repository implementation is not proof of live deployment. Staff instructions do not confer privileges.
 
 ## Getting started (member)
 
@@ -70,11 +70,11 @@ Use Pan to drag the view, plus/minus to zoom, Reset to return to the initial vie
 
 ### Move your character
 
-When the GM allows player movement, select Move and drag your own eligible token or select it and tap a location. Movement is available only during active combat, requires ownership and eligibility, and cannot place a token in concealed fog. If denied, check your preferences, pause status and GM permission.
+When the GM allows player movement, select Move and drag your own eligible token or select it and tap a location. Movement is available only during active combat, requires ownership and eligibility. If denied, check your preferences, pause status and GM permission.
 
 ### Read the battlefield
 
-Waymarks A–D and 1–4 identify locations. Telegraphs are visual indications of an area, not automatic damage. Fog and hidden tokens restrict what is shown. Enemy exact HP is not displayed in the player map. The GM resolves attacks and effects.
+Waymarks A–D and 1–4 identify locations. Telegraphs are visual indications of an area, not automatic damage. Enemy exact HP is not displayed in the player map. The GM resolves attacks and effects.
 
 ### Live updates
 
@@ -190,23 +190,19 @@ Command roles may manage scenes; a handler's GM authority is limited to scenes t
 
 ### Prepare map settings
 
-Open the Map tab and Settings. Choose dungeon, woodland or parchment terrain; set columns (8–30), rows (6–20), measurement unit and units per square. Enable Snap to grid if desired. Apply a trusted HTTPS image URL or upload PNG, JPEG or WebP up to 2 MB. Backgrounds stretch to fit the grid; match aspect ratios for accurate calibration.
+Open the Map tab and Settings. Choose dungeon, woodland or parchment terrain; set columns (8–30), rows (6–20), measurement unit and units per square. Enable Snap to grid if desired. Apply a trusted HTTPS image URL. Backgrounds stretch to fit the grid; match aspect ratios for accurate calibration.
 
 ### Place and inspect tokens
 
-Choose a combatant from Off-map combatants and tap a location, or drag an existing token. Right-click or double-click a token for its context inspector: damage/heal, portrait HTTPS URL, size, facing, hidden status and return to reserves. Conditions are displayed here; edit them in the combatant workspace. Move undo/redo is local history, not a persistent audit trail.
+Choose a combatant from Off-map combatants and tap a location, or drag an existing token. Right-click or double-click a token for its context inspector: damage/heal, portrait HTTPS URL, size, facing and return to reserves. Conditions are displayed here; edit them in the combatant workspace. Move undo/redo is local history, not a persistent audit trail.
 
 ### Telegraphs and layers
 
-Choose circle, cone, line, rectangle, donut, draw or fog and drag from the origin to the desired endpoint. Draw is a straight annotation, not freehand. GM only hides ordinary overlays from member responses. Fog conceals token records based on their center but does not redact the original background image. Remove last overlay removes the most recently saved shape. Resolve damage manually.
+Choose circle, cone, line, rectangle, donut, draw and drag from the origin to the desired endpoint. Draw is a straight annotation, not freehand. GM only hides ordinary overlays from member responses. Remove last overlay removes the most recently saved shape. Resolve damage manually.
 
 ### Waymarks
 
 Open Settings, choose A–D or 1–4 and place on the board. Drag an existing marker to move it. Use the settings controls to remove a marker or confirm clearing them all.
-
-### Saved battlefields
-
-In Settings, enter a layout name and Save battlefield to snapshot the active map, positions, waymarks and tactical settings. Save reusable template stores a layout without combatant positions. New battlefield, Load and Use template automatically snapshot the current map before switching. These are snapshots, not independently updating live rooms. HP, initiative and roster are shared encounter state.
 
 ### Player control and synchronization
 
@@ -248,4 +244,4 @@ Use resident assignments for housing, schooling and appropriate duties; use kitc
 
 Confirm server and frontend versions match, back up before migrations, run the documented setup, and verify actions using separate staff/member sessions. Never use historical PostgreSQL scripts on Windows MySQL.
 
-See [implementation gap audit](HYDRA-HANDBOOK-GAPS.md) for engineering follow-up.
+See [implementation gap audit](HYDRA-HANDBOOK-GAPS.md).
