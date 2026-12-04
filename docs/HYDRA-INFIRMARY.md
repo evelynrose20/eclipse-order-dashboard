@@ -1,0 +1,45 @@
+# Hydra Infirmary — Phase One
+
+## Infirmary — medical records & checkups (member)
+
+### Create your dossier
+
+Open The Infirmary → Medical records. Select Create record beside one of your linked characters. Add personal history, intake information, allergies, past injuries, surgeries, medications, augmentations and other agreed fictional observations. Unknown, Not disclosed and Not applicable are valid answers. Do not enter real member health information.
+
+### Grant medical access
+
+Open your dossier and Grant access. Choose a registered practitioner and either General medical records or Sensitive clinical history. Sensitive sexual, reproductive and mental health history is separate. Staff status alone does not grant access. Revoke access whenever needed; prior entries remain in your record.
+
+### Arrange a checkup
+
+Open Checkups and Request checkup. Select your recorded character, a practitioner, appointment time and reason. Field / house calls are available before construction; the examination room is selectable after it is built. A practitioner accepts or declines the request. Appointments do not automatically share your history.
+
+### Review findings
+
+After an accepted checkup, an authorized practitioner can propose examination findings. Open your dossier to approve or decline the proposed entry. Approved notes retain their date, author, source and certainty. Add an amendment to correct a historical entry rather than replacing it. These entries do not yet apply combat, treatment or reproductive changes.
+
+## Infirmary — construction & practitioners (staff)
+
+### Establish the facility
+
+Command staff open The Infirmary → Development. Every room starts at level zero. Open Blueprint to configure base material quantities, construction hours and maximum level. The next level multiplies base quantities by its target level. Construct the examination room first; other rooms require it. Confirm construction to debit Household Stores. Refresh after the expected completion time; the server records the completed level and construction history.
+
+### Appoint clinicians
+
+Open Practitioners, Register practitioner, choose an approved linked character and record their specialty. This is a separate medical appointment, not an automatic permission from a character job or website role. Deactivating a practitioner removes clinical access. No medical qualification XP is awarded in this release.
+
+### Conduct checkups
+
+The patient requests an appointment and grants the appropriate record category. The practitioner accepts the checkup in Checkups, performs the RP scene, and selects Record examination. Choose a category, source or certainty, and enter agreed observations. Submit for the patient's approval. Complete the appointment when the scene ends. Accepted and completed appointments can receive follow-up findings while access remains active.
+
+### Construction versus clinical capabilities
+
+Only field and examination-room checkups are operational in this release. The other departments may be built and upgraded, but do not unlock treatment, surgery, laboratory automation, inpatient recovery or reproductive interventions yet. Medical entries are historical records, not mechanical changes to character health.
+
+## Deployment and checks
+
+Back up MySQL, run npm run setup:local from server, restart the Windows API and deploy the matching frontend. Migration 178 creates empty clinical tables and unbuilt room definitions. No existing reproduction or character records are modified. Verify construction stock deductions and rollback on shortage; attempt a second build while a room is in progress; refresh after due time. Verify with separate patient, practitioner, unrelated member and command sessions; revoke each access scope and confirm direct API reads/writes fail. Confirm an examination does not change HP or reproduction. Run root and server tests and configured MySQL integration. Do not roll back by deleting medical tables.
+
+## Later phases
+
+Persistent diagnoses, treatment proposals, medications, professional progression, equipment, recovery ticks, laboratory investigations and reproduction integrations remain outside this first release. Sensitive history is fictional and optional. Room costs are initial configurable game values; no real-world clinical advice is encoded.
