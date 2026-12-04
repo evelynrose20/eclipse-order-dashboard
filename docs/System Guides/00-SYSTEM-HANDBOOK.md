@@ -2,7 +2,9 @@
 aliases: [System Handbook, Dashboard Game Guide]
 tags: [systems, handbook, staff, guide]
 ---
-# Imperium Noctis — System Handbook
+# Imperium Noctis — Historical System Handbook
+
+> Historical reference. The active Hydra portal is documented in [Hydra Handbook](../HYDRA-HANDBOOK.md). World administration and several older systems are retired from the current navigation.
 
 **Purpose:** A practical guide to what the live dashboard does, how its systems connect, and where actions actually happen. These are operating instructions, not a proposed feature list. Verified from the repository on **13 November 2026**; the live Windows database may be on an older revision.
 
