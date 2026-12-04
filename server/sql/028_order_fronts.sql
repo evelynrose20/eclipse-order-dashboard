@@ -92,7 +92,12 @@ CREATE TABLE IF NOT EXISTS order_front_change_requests (
 SET @has_front_delivery := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fc_trade_deliveries' AND COLUMN_NAME='front_id');
 SET @front_delivery_sql := IF(@has_front_delivery=0,'ALTER TABLE fc_trade_deliveries ADD COLUMN front_id BIGINT UNSIGNED NULL','SELECT 1');
 PREPARE front_stmt FROM @front_delivery_sql; EXECUTE front_stmt; DEALLOCATE PREPARE front_stmt;
-ALTER TABLE order_treasury_ledger MODIFY COLUMN category ENUM('trade','daily_pay','mission','front_share') NOT NULL;
+-- Preserve later research categories when the historical setup is rerun.
+SET @front_share_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='order_treasury_ledger' AND COLUMN_NAME='category' AND LOCATE('''front_share''',COLUMN_TYPE)>0);
+SET @front_share_ddl := IF(@front_share_exists=0,'ALTER TABLE order_treasury_ledger MODIFY COLUMN category ENUM(''trade'',''daily_pay'',''mission'',''front_share'') NOT NULL','SELECT 1');
+PREPARE front_share_stmt FROM @front_share_ddl;
+EXECUTE front_share_stmt;
+DEALLOCATE PREPARE front_share_stmt;
 ALTER TABLE fc_material_ledger MODIFY COLUMN activity ENUM('gather','harvest','craft_input','craft_output','upgrade','trade','front_transfer','front_return') NOT NULL;
 INSERT INTO schema_migrations(version) VALUES('028_order_fronts')
  ON DUPLICATE KEY UPDATE version=VALUES(version);
