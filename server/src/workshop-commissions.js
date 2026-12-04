@@ -15,7 +15,8 @@ export async function workshopCommissionsRoute(pool,req,path){
   const [records]=await pool.query('SELECT id,title,description,state,created_at FROM hydra_workshop_commissions ORDER BY id DESC');
   const [items]=await pool.query('SELECT i.*,m.name FROM hydra_workshop_commission_items i JOIN fc_materials m ON m.id=i.material_id ORDER BY i.material_id');
   const [history]=await pool.query('SELECT c.id,c.commission_id,c.material_id,c.quantity,c.created_at,a.display_name FROM hydra_workshop_commission_contributions c JOIN accounts a ON a.id=c.account_id ORDER BY c.id DESC LIMIT 500');
-  return ok({manage,records:records.map(r=>({...r,items:items.filter(i=>String(i.commission_id)===String(r.id)),history:history.filter(h=>String(h.commission_id)===String(r.id))}))});
+  const [funding]=await pool.execute("SELECT f.record_id,f.commission_id,f.requested_gil,f.approved_gil,h.state FROM hydra_workshop_funding f JOIN hydra_household_records h ON h.id=f.record_id WHERE h.author_id=? OR ?=1",[actor.id,manage?1:0]);
+  return ok({manage,funding,records:records.map(r=>({...r,items:items.filter(i=>String(i.commission_id)===String(r.id)),history:history.filter(h=>String(h.commission_id)===String(r.id))}))});
  }
  if(req.method!=='POST')return fail(404,'not_found');
  const b=await read(req);if(!b)return fail(400,'invalid_request');
@@ -31,6 +32,15 @@ export async function workshopCommissionsRoute(pool,req,path){
     const [r]=await db.execute('INSERT INTO hydra_workshop_commissions(title,description,created_by) VALUES(?,?,?)',[b.title.trim(),b.description.trim(),actor.id]);
     for(const i of b.items)await db.execute('INSERT INTO hydra_workshop_commission_items(commission_id,material_id,required_quantity) VALUES(?,?,?)',[r.insertId,i.material_id,i.quantity]);
     return ok({id:r.insertId});
+   }
+   const fundMatch=/^\/workshop\/commissions\/(\d+)\/funding$/.exec(path);
+   if(fundMatch){
+    if(!manage)return fail(403,'command_required');
+    if(!Number.isInteger(b.gil)||b.gil<1||b.gil>100000000||!valid(b.detail,4000))return fail(400,'invalid_funding');
+    const [[commission]]=await db.execute('SELECT id,title,state FROM hydra_workshop_commissions WHERE id=? FOR UPDATE',[fundMatch[1]]);
+    if(!commission||commission.state!=='open')return fail(409,'commission_not_open');
+    const [record]=await db.execute("INSERT INTO hydra_household_records(kind,title,detail,category,state,author_id) VALUES('petition',?,?,'funding','submitted',?)",['Workshop commission #'+commission.id+' funding','Requested gil: '+b.gil+'\n'+b.detail.trim(),actor.id]);
+    await db.execute('INSERT INTO hydra_workshop_funding(record_id,commission_id,requested_gil) VALUES(?,?,?)',[record.insertId,commission.id,b.gil]);return ok({id:record.insertId});
    }
    const match=/^\/workshop\/commissions\/(\d+)\/(contribute|close)$/.exec(path);
    if(!match)return fail(404,'not_found');

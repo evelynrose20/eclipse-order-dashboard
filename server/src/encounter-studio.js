@@ -86,6 +86,10 @@ export async function encounterStudioRoute(pool,req,path){
   for(const [k,[min,max,initial]] of Object.entries(bounds)){const v=p[k]??initial;if(!Number.isInteger(v)||v<min||v>max)return fail(400,'invalid_npc_stat');profileData[k]=v}
   if(typeof (p.race??'')!=='string'||(p.race??'').length>120)return fail(400,'invalid_race');profileData.race=p.race??'';
   const attacks=p.attacks??[];if(!Array.isArray(attacks)||attacks.length>20||attacks.some(a=>!a||!valid(a.name,120)||!Number.isInteger(a.bonus)||a.bonus< -30||a.bonus>50||typeof a.damage!=='string'||!/^\d{1,2}d\d{1,3}(?:[+-]\d{1,3})?$/i.test(a.damage)||typeof a.description!=='string'||a.description.length>500))return fail(400,'invalid_attack');profileData.attacks=attacks.map(({name,bonus,damage,description})=>({name,bonus,damage,description}));
+  const loot=p.loot??[];
+  if(!Array.isArray(loot)||loot.length>20||new Set(loot.map(x=>x?.material_id)).size!==loot.length||loot.some(x=>!x||typeof x.material_id!=='string'||!Number.isInteger(x.chance)||x.chance<1||x.chance>100||!Number.isInteger(x.min)||!Number.isInteger(x.max)||x.min<1||x.max<x.min||x.max>100))return fail(400,'invalid_loot');
+  for(const item of loot){const [[m]]=await pool.execute('SELECT id FROM fc_materials WHERE id=?',[item.material_id]);if(!m)return fail(400,'unknown_loot_material')}
+  profileData.loot=loot.map(({material_id,chance,min,max})=>({material_id,chance,min,max}));
   const profile=JSON.stringify(profileData);
   if(numeric(b.id)){await pool.execute('UPDATE hydra_studio_npcs SET name=?,profile=? WHERE id=?',[b.name.trim(),profile,b.id]);return ok({id:b.id})}
   const [r]=await pool.execute('INSERT INTO hydra_studio_npcs(name,profile) VALUES(?,?)',[b.name.trim(),profile]);return ok({id:r.insertId});

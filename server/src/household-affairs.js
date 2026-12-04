@@ -65,6 +65,19 @@ export async function householdAffairsRoute(pool,req,path){
   if(action==='decision'){
    if(r.kind!=='petition'||!householdDecisionAllowed(actor,r))return fail(403,'decision_not_allowed');
    if(!['approved','rejected'].includes(b.state)||!valid(b.note,4000))return fail(400,'decision_note_required');
+   if(b.state==='approved'&&r.category==='funding'){
+    const [[fund]]=await conn.execute('SELECT f.*,c.state AS commission_state FROM hydra_workshop_funding f JOIN hydra_workshop_commissions c ON c.id=f.commission_id WHERE f.record_id=? FOR UPDATE',[r.id]);
+    if(fund){
+     if(fund.commission_state!=='open'||Number(fund.approved_gil)>0)return fail(409,'funding_unavailable');
+     const amount=Number(fund.requested_gil);
+     const [[cash]]=await conn.execute('SELECT balance FROM order_treasury WHERE id=1 FOR UPDATE');
+     if(!cash||Number(cash.balance)<amount)return fail(409,'insufficient_household_funds');
+     const after=Number(cash.balance)-amount;
+     await conn.execute('UPDATE order_treasury SET balance=? WHERE id=1',[after]);
+     await conn.execute("INSERT INTO order_treasury_ledger(direction,category,amount,balance_after,account_id,source_id,note) VALUES('expense','research',?,?,?,?,?)",[amount,after,actor.id,'workshop:'+r.id,'Workshop procurement grant #'+r.id]);
+     await conn.execute('UPDATE hydra_workshop_funding SET approved_gil=? WHERE record_id=?',[amount,r.id]);
+    }
+   }
    if(b.state==='approved'&&r.category==='research'){
     const [[grant]]=await conn.execute('SELECT p.requested_gil,g.record_id AS funded FROM hydra_rna_petitions p LEFT JOIN hydra_rna_grants g ON g.record_id=p.record_id WHERE p.record_id=?',[r.id]);
     if(grant&&!grant.funded&&Number(grant.requested_gil)>0){
