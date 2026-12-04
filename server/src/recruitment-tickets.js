@@ -5,7 +5,13 @@ const questions={
  thrall:['Why would you like to join HYDRA?','Why are you interested in thrall RP?','Tell us about your character.','What are you looking for from thrall RP?','Have you read the thrall hierarchy?','How would you like to be introduced into HYDRA?'],
  member:['Why would you like to join HYDRA?','Why would you be a good fit?','Tell us about your character.','What would you like to contribute?','What RP are you looking for?','How would you like to be introduced into HYDRA?']
 };
-const defaults={questions,days:14,tickets:'',trial:'',welcome:'',staff:'',trialRole:'',memberRole:'',panel:'',panelMessage:'',welcomeText:'Welcome to HYDRA, {member}! Your trial ends {end}.'};
+const welcomeTemplates={"thrall":"# Welcome to HYDRA!\n\nGlad to have you joining us, {member}! Before we get your introduction and binding RP started, there's a little setup to take care of.\n\nHead over to https://rosefires.com/?portal= and create an account. Leadership will approve it once it's submitted.\n\nPlease create a character sheet. **It doesn't need to be filled out completely yet. Don't submit it until you're ready, as submitting locks it in.**\n\nYou'll also need to submit a **Binding Request** and fill out your **Kink Sheet & Preferences** on the dashboard. Your OOC boundaries remain yours to set.\n\n**Your trial period:** {days} days\n**Trial starts:** {start}\n**Trial ends:** {end}\n\nOnce that's taken care of, we can arrange your introduction and binding RP.\n\n**Welcome to the household!**","member":"# Welcome to HYDRA!\n\nGlad to have you joining us, {member}! Before we arrange your introduction to the household, there's a little setup to take care of.\n\nHead over to https://rosefires.com/?portal= and create an account. Leadership will approve it once it's submitted.\n\nPlease create a character sheet. **It doesn't need to be filled out completely yet. Don't submit it until you're ready, as submitting locks it in.**\n\nPlease review our household rules and fill out your **Kink Sheet & Preferences** on the dashboard according to your own OOC boundaries.\n\n**Your trial period:** {days} days\n**Trial starts:** {start}\n**Trial ends:** {end}\n\nOnce that's taken care of, we can arrange your introduction into HYDRA. If you have any questions, just ask here in your ticket.\n\n**Welcome to the household!**"};
+export function renderWelcome(c,t,start,end){
+ const template=c.welcomeTemplates?.[t.kind]||welcomeTemplates[t.kind]||welcomeTemplates.member;
+ const values={member:'<@'+t.applicant+'>',start:timestamp(start),end:timestamp(end),days:String(Math.ceil((Number(end)-Number(start))/DAY))};
+ return template.replace(/\{(member|start|end|days)\}/g,(_,key)=>values[key]);
+}
+const defaults={questions,welcomeTemplates,days:14,tickets:'',trial:'',welcome:'',staff:'',trialRole:'',memberRole:'',panel:'',panelMessage:'',welcomeText:'Welcome to HYDRA, {member}! Your trial ends {end}.'};
 const parse=v=>typeof v==='string'?JSON.parse(v):v;
 const config=async db=>({...defaults,...parse((await db.query('SELECT config FROM hydra_ticket_settings WHERE id=1'))[0][0]?.config||{})});
 const rest=()=>new REST({version:'10'}).setToken(process.env.DISCORD_BOT_TOKEN||'');
@@ -50,10 +56,13 @@ export async function ticketAction(pool,n,actor,action,body={}){
  if(id(c.trialRole))await r.put(Routes.guildMemberRole(guild(),t.applicant,c.trialRole));
  const end=now+days*DAY;
  await db.execute("UPDATE hydra_tickets SET status='trial',trial_start=?,trial_end=?,notified=0 WHERE id=?",[now,end,n]);
- if(id(c.welcome)){const m=await msg(r,c.welcome,{content:c.welcomeText.replaceAll('{member}','<@'+t.applicant+'>').replaceAll('{end}',timestamp(end)).replaceAll('{start}',timestamp(now)),nonce:'welcome-'+n,enforce_nonce:true,allowed_mentions:{parse:[],users:[t.applicant]}});await db.execute('UPDATE hydra_tickets SET welcome_id=? WHERE id=?',[m.id,n]);}
+ const m=await msg(r,t.channel_id,{content:renderWelcome(c,t,now,end),nonce:'welcome-'+n,enforce_nonce:true,allowed_mentions:{parse:[],users:[t.applicant]}});await db.execute('UPDATE hydra_tickets SET welcome_id=? WHERE id=?',[m.id,n]);
  }else if(action==='extend'){
  if(!['trial','final_review'].includes(t.status))throw Error('No active trial.');
- await db.execute("UPDATE hydra_tickets SET status='trial',trial_end=?,notified=0 WHERE id=?",[Math.max(now,Number(t.trial_end))+days*DAY,n]);
+ const end=Math.max(now,Number(t.trial_end))+days*DAY;
+ await db.execute("UPDATE hydra_tickets SET status='trial',trial_end=?,notified=0 WHERE id=?",[end,n]);
+ if(t.welcome_id){try{await r.patch(Routes.channelMessage(t.channel_id,t.welcome_id),{body:{content:renderWelcome(c,t,t.trial_start,end),allowed_mentions:noMentions}})}catch(e){if(Number(e.code)!==10008)console.warn('Welcome update unavailable',n,e.code||e.name);}}
+ await msg(r,t.channel_id,{content:'Your trial has been extended. New trial end: '+timestamp(end)});
  }else if(action==='move'){await move(r,t.channel_id,body.destination==='trial'?c.trial:c.tickets);}
  else if(action==='accept'){
  if(t.status!=='final_review')throw Error('Complete the trial first.');
@@ -138,17 +147,19 @@ export async function ticketRoute(pool,req,path){
  let raw='';for await(const part of req){raw+=part;if(raw.length>64000)return fail(413,'Request too large');}const body=JSON.parse(raw||'{}');
  if(path==='/admin/tickets/settings'){
  const old=await config(pool);const c={...old};for(const k of Object.keys(defaults))if(k!=='panelMessage'&&Object.hasOwn(body,k))c[k]=body[k];if(c.panel!==old.panel)c.panelMessage='';for(const k of ['tickets','trial','welcome','staff','trialRole','memberRole','panel'])if(c[k]&&!id(c[k]))throw Error('Invalid Discord ID: '+k);
+ for(const k of ['thrall','member'])if(typeof c.welcomeTemplates?.[k]!=='string'||!c.welcomeTemplates[k].trim()||c.welcomeTemplates[k].length>1800)throw Error('Welcome templates must contain 1–1800 characters.');
  if(!Number.isInteger(Number(c.days))||c.days<1||c.days>365)throw Error('Invalid trial duration');
  for(const k of ['thrall','member'])if(!Array.isArray(c.questions[k])||c.questions[k].length<1||c.questions[k].length>25||c.questions[k].some(q=>typeof q!=='string'||!q.trim()||q.length>100))throw Error('Invalid questions');
  await pool.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
  }else if(path==='/admin/tickets/publish'){
- await locked(pool,'panel',async db=>{const c=await config(db),r=rest();if(!id(c.panel)||!id(c.staff)||!id(c.tickets)||!id(c.trial))throw Error('Configure channels and staff first.');
- const ch=await r.get(Routes.channel(c.panel));if(ch.guild_id!==guild())throw Error('Invalid panel channel');
+ await locked(pool,'panel',async db=>{const c=await config(db),r=rest();const missing=[['panel','application panel channel'],['staff','recruitment staff role'],['tickets','Tickets category'],['trial','Trial category']].filter(([key])=>!id(c[key])).map(([,label])=>label);if(missing.length)throw Error('Configure: '+missing.join(', '));
+ const ch=await r.get(Routes.channel(c.panel));if(ch.guild_id!==guild()||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(ch.type))throw Error('Choose a text channel in the configured Discord server.');
  const payload={content:'**Joining HYDRA**\nChoose your application. Your answers and ticket conversation may be logged.',components:[new ActionRowBuilder().addComponents(button('apply:thrall','New Thrall',ButtonStyle.Primary),button('apply:member','New Member',ButtonStyle.Primary)).toJSON()],allowed_mentions:noMentions};
- if(c.panelMessage)await r.patch(Routes.channelMessage(c.panel,c.panelMessage),{body:payload});else{const m=await msg(r,c.panel,payload);c.panelMessage=m.id;await db.execute('UPDATE hydra_ticket_settings SET config=? WHERE id=1',[JSON.stringify(c)]);}
+ if(c.panelMessage){try{await r.patch(Routes.channelMessage(c.panel,c.panelMessage),{body:payload});return;}catch(e){if(Number(e.code)!==10008)throw e;}}
+ const m=await msg(r,c.panel,payload);c.panelMessage=m.id;await db.execute('UPDATE hydra_ticket_settings SET config=? WHERE id=1',[JSON.stringify(c)]);
  });
  }else if(match)await ticketAction(pool,match[1],actor.id,body.action,body);
  else return fail(404,'Not found');
  return {status:200,body:{ok:true}};
- }catch(e){return fail(400,e.code?'Ticket operation failed. Check bot permissions and configuration.':String(e.message).slice(0,200));}
+ }catch(e){const hints={50001:'Discord bot cannot access the selected channel.',50013:'Discord bot lacks permission to view or send messages in the selected channel.',10003:'The selected Discord channel no longer exists.',50035:'Discord rejected the message or channel configuration.'};return fail(400,hints[e.code]||(e.code?'Ticket operation failed. Check bot permissions and configuration.':String(e.message).slice(0,200)));}
 }
