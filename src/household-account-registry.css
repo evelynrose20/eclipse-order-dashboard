@@ -1,0 +1,38 @@
+.hydra-account-registry{margin-top:24px;min-width:0}
+.hydra-account-registry__heading h2{margin:0;font-family:var(--imperial-heading,serif);font-size:27px;color:#f0e5dc}
+.hydra-account-registry__heading p{margin:5px 0 15px;font-size:12px}
+.hydra-account-count{display:inline-block;vertical-align:middle;padding:2px 9px;margin-left:5px;border:1px solid #60313a;font:600 12px var(--imperial-ui,sans-serif);color:#dfc4a5}
+.hydra-account-registry__toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.hydra-account-registry__search{display:flex;align-items:center;gap:9px;flex:1;min-width:220px;max-width:440px;background:#0e0c0d;border:1px solid #563137;padding:0 12px;color:#b9a8ad}
+.hydra-account-registry__search input{width:100%;min-width:0;background:transparent;color:#f0e5dc;border:0;padding:11px 0;outline:none;font:inherit;font-size:13px}
+.hydra-account-registry__search:focus-within{outline:2px solid #c6a16a;outline-offset:1px}
+.hydra-account-registry__filter select,.hydra-account-registry__fields select{background:#0e0c0d;border:1px solid #60313a;color:#f0e5dc;border-radius:3px;padding:10px 12px;font:inherit;font-size:13px}
+.hydra-account-registry__shown{margin-left:auto;color:#b6a4ad;font-size:12px}
+.hydra-account-registry__table-wrap{width:100%;overflow-x:auto;border:1px solid #563137;background:#100e0f}
+.hydra-account-registry__table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;color:#f0e5dc}
+.hydra-account-registry__table th{padding:11px 15px;background:#211316;color:#dfc4a5;font-size:11px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
+.hydra-account-registry__table td{padding:10px 15px;border-top:1px solid #39252a;vertical-align:middle}
+.hydra-account-registry__table tbody tr:hover{background:#211316}
+.hydra-account-registry__table td strong{display:block;font-size:13px}
+.hydra-account-registry__table td small{display:block;color:#b6a4ad;font-size:11px;margin-top:3px}
+.hydra-account-registry__action{text-align:right;white-space:nowrap}
+.hydra-account-registry__action button{padding:7px 12px;font-size:12px}
+.hydra-account-registry__action i{margin-right:5px}
+.hydra-account-registry__empty{padding:22px;color:#b6a4ad;text-align:center}
+.hydra-account-registry__pagination{display:flex;align-items:center;justify-content:flex-end;gap:13px;margin:10px 0;color:#b6a4ad;font-size:12px}
+.hydra-account-registry__pagination button{padding:7px 12px}
+.hydra-account-registry__overlay{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:#000b;padding:18px;overflow-y:auto}
+.hydra-account-registry__dialog{width:min(100%,540px);max-height:calc(100vh - 36px);overflow-y:auto;background:#171214;border:1px solid #69343d;box-shadow:0 24px 70px #000c;padding:22px;color:#f0e5dc;border-radius:3px}
+.hydra-account-registry__dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;border-bottom:1px solid #563137;padding-bottom:12px}
+.hydra-account-registry__dialog header small{color:#c6a16a;font-family:var(--imperial-display,serif);letter-spacing:.1em}
+.hydra-account-registry__dialog header h3{font-family:var(--imperial-heading,serif);font-size:27px;margin:3px 0 0}
+.hydra-account-registry__dialog .hydra-account-registry__close{padding:6px 11px}
+.hydra-account-registry__dialog>p{font-size:12px;line-height:1.5}
+.hydra-account-registry__fields{display:grid;gap:14px;margin:19px 0 26px}
+.hydra-account-registry__fields label{display:grid;gap:7px;color:#d5c9c9;font-size:12px}
+.hydra-account-registry__fields select{width:100%}
+.hydra-account-registry__dialog footer{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #563137;padding-top:15px}
+.hydra-account-registry__dialog .eo-revoke-access{background:#42272e;color:#f3cdd0;border:1px solid #a95e69}
+.hydra-account-registry__dialog .eo-revoke-access i{margin-right:5px}
+.hydra-account-registry__dialog button:focus-visible,.hydra-account-registry__dialog select:focus-visible{outline:2px solid #c6a16a;outline-offset:2px}
+@media(max-width:700px){.hydra-account-registry__table thead{display:none}.hydra-account-registry__table,.hydra-account-registry__table tbody,.hydra-account-registry__table tr,.hydra-account-registry__table td{display:block}.hydra-account-registry__table tr{padding:8px 12px;border-top:1px solid #563137}.hydra-account-registry__table td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;text-align:right}.hydra-account-registry__table td:before{content:attr(data-label);font-size:11px;color:#b9a8ad;text-align:left}.hydra-account-registry__table td:first-child{font-size:14px;text-align:left}.hydra-account-registry__table td:first-child:before,.hydra-account-registry__action:before{content:none!important}.hydra-account-registry__action button{width:100%}.hydra-account-registry__shown{margin-left:0}}
