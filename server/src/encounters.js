@@ -1,3 +1,4 @@
+import {visibleCombatant,fogContains,validRaster} from './battle-map-access.js';
 import {mapLibrary} from './battle-map-library.js';
 import {validateTacticalState,tacticalView} from './tactical-state.js';
 import {randomUUID,randomInt} from 'node:crypto';
@@ -10,9 +11,9 @@ export const ok=(body,status=200)=>({status,body});
 export const unpack=v=>typeof v==='string'?JSON.parse(v):v;
 export const command=u=>['domina','high_command'].includes(u.account_role);
 export const gm=(u,e)=>command(u)||(u.account_role==='handler'&&e.created_by===u.id);
-export async function read(req){
+export async function read(req,limit=24000){
  let n=0;const chunks=[];
- for await(const c of req){n+=c.length;if(n>24000)throw Object.assign(new Error('request_too_large'),{status:413});chunks.push(c)}
+ for await(const c of req){n+=c.length;if(n>limit)throw Object.assign(new Error('request_too_large'),{status:413});chunks.push(c)}
  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{throw Object.assign(new Error('invalid_json'),{status:400})}
 }
 export const uuid=s=>/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(s||'');
@@ -35,12 +36,14 @@ async function shape(pool,u,e){
  const [combatants]=await pool.execute('SELECT * FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[e.id]);
  const [approved]=await pool.execute('SELECT COUNT(*) AS n FROM order_event_signups WHERE encounter_id=? AND status="approved"',[e.id]);
  const [pending]=gm(u,e)?await pool.execute('SELECT COUNT(*) AS n FROM order_event_signups WHERE encounter_id=? AND status="requested"',[e.id]):[[{n:0}]];
+ const director=gm(u,e);
+ const owned=(!director&&tacticalView(e.tactical_state,true).playerMove)?new Set((await pool.execute('SELECT b.id FROM order_combatants b JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? AND c.player_account_id=?',[e.id,u.id]))[0].map(r=>r.id)):new Set();
  return {id:e.id,name:e.name,notes:gm(u,e)?e.notes:'',themes:unpack(e.themes),created_by:e.created_by,
   status:e.status,archived_at:e.archived_at||null,turn_index:e.turn_index,round_number:e.round_number,
   tactical_state:tacticalView(e.tactical_state,gm(u,e)),map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:e.map_image_url,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
-  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:combatants.map(c=>({...c,conditions:unpack(c.conditions),notes:gm(u,e)?c.notes:null}))};
+  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:combatants.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id))).filter(Boolean)};
 }
 export async function encounterRoute(pool,req,path){
  if(!pool)return err(503,'database_unavailable');
@@ -102,7 +105,7 @@ export async function encounterRoute(pool,req,path){
    return ok({status:'restored'});
   }
   if(e.archived_at)return err(409,'encounter_archived');
-  const b=await read(req);
+  const b=await read(req,action==='image'?2900000:24000);
   if(action==='plan'){
    const name=text(b?.name,140),description=text(b?.description,2400),location=text(b?.location,160);
    const capacity=int(b?.capacity,1,60);
@@ -166,8 +169,9 @@ export async function encounterRoute(pool,req,path){
    return ok({waymarks});
   }
   if(action==='image'){
-   const image=text(b?.image_url,1200);
-   if(image&&!/^https:\/\/[^\s"'<>]+$/.test(image))return err(400,'https_image_required');
+   const image=b?.image_url||'';
+   if(typeof image!=='string'||(image.startsWith('data:')?!validRaster(image):image.length>1200))return err(400,'invalid_map_image');
+   if(image&&!image.startsWith('data:')&&!/^https:\/\/[^\s"'<>]+$/.test(image))return err(400,'https_image_required');
    await pool.execute('UPDATE order_encounters SET map_image_url=? WHERE id=?',[image||null,id]);
    return ok({status:'saved'});
   }
@@ -199,7 +203,17 @@ export async function encounterRoute(pool,req,path){
  if(combat){
   const [,id,action]=combat;
   const [rows]=await pool.execute('SELECT c.*,e.created_by,e.archived_at FROM order_combatants c JOIN order_encounters e ON e.id=c.encounter_id WHERE c.id=?',[id]);
-  const c=rows[0];if(!c||!gm(u,c))return err(403,'director_required');
+  const c=rows[0];if(!c)return err(403,'director_required');
+  const director=gm(u,c);let playerEvent=null;
+  if(!director){
+   if(action!=='move'||req.method!=='POST'||c.kind!=='player')return err(403,'director_required');
+   playerEvent=await getEvent(pool,c.encounter_id);
+   if(!playerEvent||playerEvent.archived_at||playerEvent.status!=='active'||!tacticalView(playerEvent.tactical_state,true).playerMove)return err(403,'player_movement_disabled');
+   const [owners]=await pool.execute('SELECT id FROM characters WHERE id=? AND player_account_id=?',[c.character_id,u.id]);
+   const [pauses]=await pool.execute('SELECT paused FROM order_encounter_pauses WHERE encounter_id=? AND user_id=?',[c.encounter_id,u.id]);
+   const [prefs]=await pool.execute('SELECT adult_declaration,content_preferences FROM order_profile_preferences WHERE user_id=?',[u.id]);
+   if(!owners.length||pauses[0]?.paused||!prefs[0]?.adult_declaration||(unpack(playerEvent.themes)||[]).some(t=>unpack(prefs[0].content_preferences)?.[t]!==true))return err(403,'participant_required');
+  }
   if(c.archived_at)return err(409,'encounter_archived');
   if(req.method!=='POST'&&req.method!=='DELETE')return err(405,'method_not_allowed');
   if(req.method==='DELETE'){await pool.execute('DELETE FROM order_combatants WHERE id=?',[id]);return ok({status:'deleted'})}
@@ -207,6 +221,7 @@ export async function encounterRoute(pool,req,path){
   if(action==='move'){
    const point=normalizedPosition(b?.x,b?.y);
    if(!point)return err(400,'invalid_coordinates');
+   if(!director&&(point.x===null||fogContains(tacticalView(playerEvent.tactical_state,true),point.x,point.y)))return err(403,'movement_not_permitted');
    await pool.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);
    return ok({status:'saved'});
   }

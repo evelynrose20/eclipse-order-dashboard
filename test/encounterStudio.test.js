@@ -81,3 +81,5 @@ test('Combatants workspace is a dedicated DM roster instead of a packed form',()
  assert.doesNotMatch(dm,/<select multiple/);
  assert.match(read('combatant-workspace.css'),/@media\(max-width:760px\)/);
 });
+
+test('both battlefield views subscribe to authenticated live updates',()=>{assert.match(player,/useBattleLive\(/);assert.match(dm,/useBattleLive\(/);assert.match(read('useBattleLive.js'),/Authorization:'Bearer '\+token/);});

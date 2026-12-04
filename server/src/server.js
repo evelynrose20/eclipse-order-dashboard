@@ -4,7 +4,8 @@ import {ticketRoute} from './recruitment-tickets.js';
 import {syncWorkshopBuyOrders} from './workshop-exchange.js';
 import http from 'node:http';
 import {createPool} from 'mysql2/promise';
-import {authRoute} from './auth.js';
+import {authRoute,resolveSession} from './auth.js';
+import {createBattleLive,isBattleMutation} from './battle-live.js';
 import {thrallsRoute} from './thralls.js';
 import {stimulationRoute} from './chamber-stimulation.js';
 import {recruitmentRoute} from './recruitment.js';
@@ -89,6 +90,7 @@ export async function readiness(){
   }
 }
 
+const battleLive=createBattleLive({authorize:resolveSession});
 const server=http.createServer(async(req,res)=>{
  const pathname=(req.url||'').split('?')[0];
  const origin=req.headers.origin;
@@ -125,7 +127,8 @@ const server=http.createServer(async(req,res)=>{
  }
  let result;
  try{
-  if(pathname==='/faq'||pathname.startsWith('/faq/'))result=await faqRoute(pool,req,pathname);
+  if(pathname==='/encounters/live'&&req.method==='GET'){result=await battleLive.connect(pool,req,res,cors);if(!result)return;}
+  else if(pathname==='/faq'||pathname.startsWith('/faq/'))result=await faqRoute(pool,req,pathname);
   else if(pathname==='/lore'||pathname==='/lore/public'||pathname.startsWith('/lore/'))result=await loreRoute(pool,req,pathname);
   else if(pathname==='/recruitment')result=await recruitmentRoute(pool,req,pathname);
   else if(pathname==='/venue/public'||pathname==='/venue/manage'||pathname==='/venue/upload'||pathname.startsWith('/venue/images/'))result=await venueRoute(pool,req,pathname);
@@ -190,6 +193,7 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(302,{'Location':result.redirect,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff'});
   res.end();return;
  }
+ if(isBattleMutation(req.method,pathname,result.status))battleLive.publish();
  if(result.rawBody){
   res.writeHead(result.status,{...cors,'Content-Type':result.contentType||'application/octet-stream','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'});
   res.end(result.rawBody);return;
@@ -204,6 +208,7 @@ const server=http.createServer(async(req,res)=>{
  });
  res.end(result.body===null?'':JSON.stringify(result.body));
 });
+server.on('close',()=>battleLive.close());
 server.requestTimeout=5000;
 server.headersTimeout=5000;
 server.listen(port,host,()=>{
