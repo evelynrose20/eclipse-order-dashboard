@@ -1,5 +1,5 @@
 import {actionTypes,validAction,validOutcome} from './encounter-actions.js';
-export const types=['narrative','dialogue','choice','roll','random','condition','consent','end',...actionTypes];
+export const types=['narrative','dialogue','choice','roll','random','condition','consent','family_planning','end',...actionTypes];
 const text=(v,n)=>typeof v==='string'&&v.length<=n;
 const key=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(v);
 export function graphErrors(graph,{publish=false}={}){
@@ -11,12 +11,15 @@ export function graphErrors(graph,{publish=false}={}){
  if(nodes.some(n=>!validAction(n)||n.position&&(!Number.isFinite(n.position.x)||!Number.isFinite(n.position.y)||n.position.x<0||n.position.y<0||n.position.x>30000||n.position.y>30000)))return ['Invalid action settings.'];
  if(nodes.some(n=>n.choices.some(c=>c.actions!==undefined&&(!Array.isArray(c.actions)||c.actions.length>12||!c.actions.every(validOutcome)))))return ['Invalid outcome actions.'];
  if(nodes.some(n=>n.type==='consent'&&n.choices[1]?.actions?.length))return ['Declining a consent checkpoint cannot apply outcome actions.'];
+ if(nodes.some(n=>n.type==='family_planning'&&n.choices.some(c=>c.actions?.length)))return ['Family planning decisions cannot carry additional outcome actions.'];
  if(!publish)return [];
  const errors=[];
  for(const n of nodes){
   if(!n.title.trim()||!n.text.trim())errors.push('Complete the title and text of '+n.id);
   if(['roll','condition','consent','combat','item_check'].includes(n.type)&&n.choices.length!==2)errors.push('Two branches are required for '+n.title);
   if(actionTypes.includes(n.type)&&!['combat','item_check'].includes(n.type)&&n.choices.length!==1)errors.push('One continuation required for '+n.title);
+  if(n.type==='family_planning'&&n.choices.length!==3)errors.push('Connect successful, unsuccessful and declined outcomes for '+n.title);
+  if(n.type==='family_planning'&&n.choices[2]&&nodes.find(x=>x.id===n.choices[2].target)?.type!=='end')errors.push('Declining family planning must lead directly to an ending.');
   if(n.type==='end'&&n.choices.length)errors.push('Ending nodes cannot have outgoing choices.');
   if(n.type!=='end'&&!n.choices.length)errors.push('Connect '+n.title+' to a next scene.');
   if(n.choices.some(c=>!c.label.trim()||!ids.has(c.target)))errors.push('Repair a choice in '+n.title);
@@ -30,11 +33,11 @@ export function graphErrors(graph,{publish=false}={}){
 }
 export function playerScene(graph,id){
  const n=graph.nodes.find(n=>n.id===id);if(!n)return null;
- return {title:n.title,text:n.text,speaker:n.speaker||'',type:n.type,choices:['roll','random','condition',...actionTypes].includes(n.type)?[{index:0,label:n.type==='roll'?'Roll D20':n.type==='combat'?'Open / check combat':n.type==='staff'?'Await staff':'Continue'}]:n.choices.map((c,index)=>({index,label:n.type==='consent'?(index===0?'Accept':'Decline'):c.label}))};
+ return {title:n.title,text:n.text,speaker:n.speaker||'',type:n.type,choices:n.type==='family_planning'?[{index:0,label:'Approve optional family planning roll'},{index:1,label:'Decline and finish'}]:['roll','random','condition',...actionTypes].includes(n.type)?[{index:0,label:n.type==='roll'?'Roll D20':n.type==='combat'?'Open / check combat':n.type==='staff'?'Await staff':'Continue'}]:n.choices.map((c,index)=>({index,label:n.type==='consent'?(index===0?'Accept':'Decline'):c.label}))};
 }
 
 export function resolveChoice(n,index,flags={},random=Math.random){
- if(!Number.isInteger(index))return null;
+ if(!Number.isInteger(index)||n.type==='family_planning')return null;
  if(['roll','random','condition'].includes(n.type)&&index!==0)return null;
  if(n.type==='roll'){const roll=1+Math.floor(random()*20);return {choice:n.choices[roll>=n.dc?0:1],roll}}
  if(n.type==='condition'){const yes=(Object.hasOwn(flags,n.flag)&&flags[n.flag]===true)===(n.operator==='flag');return {choice:n.choices[yes?0:1]}}
