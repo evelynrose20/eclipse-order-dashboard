@@ -1,6 +1,5 @@
 import {resolveSession} from './auth.js';
 import {mayEnterThralls,mayConfigureChamberFluids,availableChamberChannels,dailyBalance,canMixLowerMaterial,canCollectForSource,lowerMaterialForAnatomy,chamberCycleDate,settleChamberProduction} from './thralls.js';
-import {chamberPower} from './world-power.js';
 
 const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
 const INTERVAL=30000,POINTS_PER_ASSEMBLY=2,BONUS=0.5;
@@ -17,14 +16,13 @@ const safeLabel=value=>String(value||'').trim();
 async function readBody(req){const chunks=[];let n=0;for await(const chunk of req){n+=chunk.length;if(n>3000)return null;chunks.push(chunk)}try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return null}}
 async function transaction(pool,fn){const db=await pool.getConnection();try{await db.beginTransaction();const response=await fn(db);if(response.status===200)await db.commit();else await db.rollback();return response}catch(e){await db.rollback().catch(()=>{});throw e}finally{db.release()}}
 export async function settleStimulation(pool){
- const power=await chamberPower(pool);
  return transaction(pool,async db=>{
   const [[machine]]=await db.execute('SELECT machine_status,upper_status,lower_status FROM order_thrall_chamber WHERE id=1 FOR UPDATE');
   const [[seat]]=await db.execute("SELECT s.character_id,s.stimulation_points,DATE_FORMAT(s.stimulation_last_at,'%Y-%m-%d %H:%i:%s.%f') AS last_utc FROM order_thrall_seat s WHERE s.id=1 FOR UPDATE");
   if(!seat?.character_id||machine?.machine_status!=='running')return ok({settled:false});
   const [[prefs]]=await db.execute('SELECT allow_seating,lactation_state,lower_anatomy FROM order_thrall_contribution_preferences WHERE character_id=?',[seat.character_id]);
   const available=availableChamberChannels(prefs);
-  const active=prefs?.allow_seating&&power.rate.amount>0?['upper','lower'].filter(ch=>machine[ch+'_status']==='active'&&available[ch]).length:0;
+  const active=prefs?.allow_seating?['upper','lower'].filter(ch=>machine[ch+'_status']==='active'&&available[ch]).length:0;
   const [[clock]]=await db.execute("SELECT DATE_FORMAT(UTC_TIMESTAMP(3),'%Y-%m-%d %H:%i:%s.%f') AS now_utc");
   const now=new Date(clock.now_utc.replace(' ','T')+'Z');
   const next=advanceStimulation(seat.stimulation_points,seat.last_utc,now,active);
@@ -54,7 +52,6 @@ export async function stimulationRoute(pool,req,path){
  if(body.action!=='trigger'||req.method!=='POST')return fail(404,'not_found');
  await settleChamberProduction(pool);
  await settleStimulation(pool);
- const power=await chamberPower(pool);
  return transaction(pool,async db=>{
   const [[machine]]=await db.execute('SELECT * FROM order_thrall_chamber WHERE id=1 FOR UPDATE');
   const [[seat]]=await db.execute('SELECT * FROM order_thrall_seat WHERE id=1 FOR UPDATE');
@@ -62,7 +59,6 @@ export async function stimulationRoute(pool,req,path){
   const [[owner]]=await db.execute('SELECT player_account_id FROM characters WHERE id=?',[seat.character_id]);
   if(owner?.player_account_id!==actor.id)return fail(403,'seated_character_required');
   if(machine.machine_status!=='running'||Number(seat.stimulation_points)<100)return fail(409,'stimulation_not_ready');
-  if(power.rate.amount<=0)return fail(409,'insufficient_power');
   const [[prefs]]=await db.execute('SELECT * FROM order_thrall_contribution_preferences WHERE character_id=? FOR UPDATE',[seat.character_id]);
   if(!prefs?.allow_seating)return fail(403,'collection_not_available');
   const [[clock]]=await db.execute("SELECT DATE_FORMAT(UTC_TIMESTAMP(3),'%Y-%m-%d %H:%i:%s.%f') AS now_utc");

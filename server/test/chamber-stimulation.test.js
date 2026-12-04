@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {advanceStimulation,validStimulationLabel} from '../src/chamber-stimulation.js';
 
-test('stimulation meter charges only while powered assembly channels are active',()=>{
+test('stimulation meter charges while assembly channels are active',()=>{
  const now='2026-11-13T12:02:00.000Z',last='2026-11-13 12:00:00.000';
  assert.equal(advanceStimulation(10,last,now,0).points,10);
  assert.equal(advanceStimulation(10,last,now,1).points,18);

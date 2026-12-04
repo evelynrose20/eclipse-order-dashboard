@@ -58,7 +58,8 @@ export async function settlePowerGrid(pool){
 export async function powerSnapshot(pool){
  await settlePowerGrid(pool);
  const [plants]=await pool.execute('SELECT p.*,s.name AS settlement_name FROM world_power_plants p JOIN world_settlements s ON s.id=p.settlement_id ORDER BY s.name,p.id');
- const [consumers]=await pool.execute('SELECT consumer_key,settlement_id,load_units FROM world_power_consumers');
+ const [consumerRows]=await pool.execute('SELECT consumer_key,settlement_id,load_units FROM world_power_consumers');
+ const consumers=consumerRows.filter(c=>c.consumer_key!=='aetheric-chamber');
  const [settlements]=await pool.execute('SELECT id,population,name FROM world_settlements');
  const grades=new Map();
  for(const s of settlements){
@@ -71,12 +72,9 @@ export async function powerSnapshot(pool){
  }
  return {plants:plants.map(p=>({...p,fuel_days:Number(p.fuel_per_day)>0?Number(p.fuel_units)/Number(p.fuel_per_day):0,grade:grades.get(Number(p.settlement_id))})),consumers,grades};
 }
-export async function chamberPower(pool){
- const [[link]]=await pool.execute("SELECT settlement_id FROM world_power_consumers WHERE consumer_key='aetheric-chamber'");
- if(!link?.settlement_id)return {grade:'legacy',settlement_id:null,rate:powerRate('legacy')};
- const snapshot=await powerSnapshot(pool);
- const grade=snapshot.grades.get(Number(link.settlement_id))||'outage';
- return {grade:grade==='unconfigured'?'outage':grade,settlement_id:link.settlement_id,rate:powerRate(grade)};
+export async function chamberPower(){
+ // Chamber operation is independent of settlement generators and fuel.
+ return {grade:'independent',settlement_id:null,rate:{amount:.1,interval_ms:30000}};
 }
 export async function worldPowerRoute(pool,req,path,actor){
  if(!['domina','high_command'].includes(actor.account_role))return fail(403,'command_required');
@@ -133,11 +131,6 @@ export async function worldPowerRoute(pool,req,path,actor){
    await db.commit();return ok({saved:true});
   }catch(e){await db.rollback().catch(()=>{});throw e}finally{db.release()}
  }
- if(path==='/world-admin/power/chamber'){
-  if(!(b.settlement_id===null||Number.isSafeInteger(b.settlement_id)))return fail(400,'invalid_settlement');
-  if(b.settlement_id!==null){const [found]=await pool.execute('SELECT id FROM world_settlements WHERE id=?',[b.settlement_id]);if(!found.length)return fail(404,'settlement_not_found')}
-  await pool.execute("UPDATE world_power_consumers SET settlement_id=? WHERE consumer_key='aetheric-chamber'",[b.settlement_id]);
-  return ok({saved:true});
- }
+ if(path==='/world-admin/power/chamber')return fail(410,'chamber_power_link_retired');
  return fail(404,'not_found');
 }
