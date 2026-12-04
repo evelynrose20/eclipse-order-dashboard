@@ -40,7 +40,7 @@ export async function advancedState(pool,accountId){
   pool.execute('SELECT k.* FROM character_blueprint_knowledge k JOIN characters c ON c.id=k.character_id WHERE c.player_account_id=?',[accountId]),
   pool.execute('SELECT l.*,m.character_name AS mentor_name,s.character_name AS student_name FROM fc_crafting_lessons l JOIN characters m ON m.id=l.mentor_id JOIN characters s ON s.id=l.student_id WHERE m.player_account_id=? OR s.player_account_id=? ORDER BY l.id DESC LIMIT 100',[accountId,accountId]),
   pool.execute('SELECT q.* FROM fc_craft_quality_log q JOIN characters c ON c.id=q.character_id WHERE c.player_account_id=? ORDER BY q.id DESC LIMIT 100',[accountId]),
-  pool.query('SELECT id,character_name AS name FROM characters WHERE player_account_id IS NOT NULL ORDER BY character_name'),
+  pool.query('SELECT id,character_name AS name,collar_bound FROM characters WHERE player_account_id IS NOT NULL ORDER BY character_name'),
   pool.query("SELECT b.kind,b.blueprint_id,CASE WHEN v.state='approved' THEN 1 ELSE 0 END AS unlocked FROM fc_research_blueprints b LEFT JOIN hydra_rna_reviews v ON v.project_id=b.project_id"),
   pool.execute("SELECT l.*,m.character_name AS mentor_name,s.character_name AS student_name FROM fc_profession_apprenticeships l JOIN characters m ON m.id=l.mentor_id JOIN characters s ON s.id=l.student_id WHERE m.player_account_id=? OR s.player_account_id=? ORDER BY l.id DESC",[accountId,accountId]),
   pool.execute("SELECT DISTINCT p.id,p.title FROM hydra_rna_projects p LEFT JOIN hydra_rna_team t ON t.project_id=p.id WHERE p.owner_id=? OR p.visibility='household' OR t.account_id=? OR EXISTS(SELECT 1 FROM accounts a WHERE a.id=? AND a.account_role='domina') ORDER BY p.title",[accountId,accountId,accountId])
