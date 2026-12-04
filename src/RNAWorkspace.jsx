@@ -6,13 +6,14 @@ const cap=s=>String(s||'').replace(/^./,c=>c.toUpperCase());
 export default function RNAWorkspace({request,readOnly=false}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[tab,setTab]=useState('overview'),[selected,setSelected]=useState(null),[search,setSearch]=useState(''),[modal,setModal]=useState(''),[form,setForm]=useState({}),[result,setResult]=useState('');
  const dialog=useRef(null);
+ const [expandedPhase,setExpandedPhase]=useState(0);
  async function load(){setData(await request('/rna'))}
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  useEffect(()=>{if(modal&&dialog.current&&!dialog.current.open)dialog.current.showModal()},[modal]);
  async function act(action,extra={}){if(busy||readOnly)return;setBusy(true);setError('');try{const r=await request('/rna',{method:'POST',body:{action,...extra}});if(action==='objective')setResult(r.roll==null?'Objective completed.':'D20: '+r.roll+' · '+(r.success?'Progress':'Setback — retry tomorrow'));await load();if(r.id){setSelected(r.id);setTab('projects')}setModal('')}catch(e){setError(e.message)}finally{setBusy(false)}}
  const p=data?.projects.find(x=>String(x.id)===String(selected)),phase=p?.plan[p.phase_index],findings=data?.findings.filter(f=>String(f.project_id)===String(p?.id)&&Number(f.phase_index)===Number(p?.phase_index))||[],done=i=>findings.some(f=>Number(f.objective_index)===i&&Number(f.success)===1);
  const editable=!!p?.own&&data?.rna&&!readOnly;
- function open(kind){setError('');setForm(kind==='create'?{title:'',description:'',visibility:'private',phases:[newPhase()]}:kind==='petition'?{gil:0,detail:''}:{title:'',detail:''});setModal(kind)}
+ function open(kind){setExpandedPhase(0);setError('');setForm(kind==='create'?{title:'',description:'',visibility:'private',phases:[newPhase()]}:kind==='petition'?{gil:0,detail:''}:{title:'',detail:''});setModal(kind)}
  function field(k,v){setForm(f=>({...f,[k]:v}))}
  function phaseField(i,k,v){setForm(f=>({...f,phases:f.phases.map((x,j)=>i===j?{...x,[k]:v}:x)}))}
  function submit(e){e.preventDefault();if(modal==='create')act('create',{title:form.title,description:form.description,visibility:form.visibility,plan:form.phases.map(x=>({title:x.title,days:Number(x.days),rolls:x.rolls,objectives:x.objectivesText.split('\n').map(s=>s.trim()).filter(Boolean)}))});else if(modal==='petition')act('petition',{project_id:p.id,gil:Number(form.gil),detail:form.detail});else act('note',{project_id:modal==='project-note'?p.id:null,title:form.title,detail:form.detail})}
@@ -32,7 +33,38 @@ export default function RNAWorkspace({request,readOnly=false}){
  {tab==='journals'&&<section className="panel"><div className="rna-row"><h2>Personal journal</h2>{data.rna&&!readOnly&&<button onClick={()=>open('note')}>New note</button>}</div>{notes.map(n=><article className="rna-journal" key={n.id}><strong>{n.title}</strong><small>{new Date(n.created_at).toLocaleDateString()}</small><p className="rna-note">{n.detail}</p></article>)}{!notes.length&&<p>No personal notes yet.</p>}</section>}
  {tab==='petitions'&&<section className="panel"><h2>Resource petitions</h2>{data.petitions.map(x=><article key={x.record_id} className="rna-journal"><strong>{x.title} · {cap(x.state)}</strong><p className="rna-note">{x.detail}</p>{x.decision_note&&<p>{x.decision_note}</p>}</article>)}{!data.petitions.length&&<p>Open one of your projects to request resources from the Court.</p>}</section>}
  {modal&&<dialog ref={dialog} className="rna-dialog" onCancel={e=>{e.preventDefault();if(!busy)setModal('')}}><form onSubmit={submit}><div className="rna-row"><h2>{modal==='create'?'Create research project':modal==='petition'?'Resource petition':'Journal entry'}</h2><button type="button" disabled={busy} onClick={()=>setModal('')}>Close</button></div>{error&&<p role="alert" className="lineage-error">{error.replaceAll('_',' ')}</p>}
- {modal==='create'?<><label>Project designation<input required maxLength={160} value={form.title} onChange={e=>field('title',e.target.value)}/></label><label>Description<textarea required maxLength={12000} value={form.description} onChange={e=>field('description',e.target.value)}/></label><label>Visibility<select value={form.visibility} onChange={e=>field('visibility',e.target.value)}><option value="private">Private</option><option value="rna">RNA internal</option><option value="household">Household</option></select></label>{form.phases.map((x,i)=><fieldset key={i}><legend>Phase {i+1}</legend><label>Title<input required maxLength={160} value={x.title} onChange={e=>phaseField(i,'title',e.target.value)}/></label><label>Minimum days<input type="number" min="0" max="365" required value={x.days} onChange={e=>phaseField(i,'days',e.target.value)}/></label><label>Objectives (one per line)<textarea value={x.objectivesText} onChange={e=>phaseField(i,'objectivesText',e.target.value)}/></label><label className="rna-check"><input type="checkbox" checked={x.rolls} onChange={e=>phaseField(i,'rolls',e.target.checked)}/> D20 investigations</label>{form.phases.length>1&&<button type="button" onClick={()=>field('phases',form.phases.filter((_,j)=>j!==i))}>Remove phase</button>}</fieldset>)}<button type="button" disabled={form.phases.length>=30} onClick={()=>field('phases',[...form.phases,newPhase()])}>Add phase</button></>:modal==='petition'?<><label>Requested gil<input type="number" min="0" max="100000000" required value={form.gil} onChange={e=>field('gil',e.target.value)}/></label><label>Purpose, materials and equipment requested<textarea required maxLength={4000} value={form.detail} onChange={e=>field('detail',e.target.value)}/></label></>:<><label>Title<input required maxLength={160} value={form.title} onChange={e=>field('title',e.target.value)}/></label><label>Notes<textarea required maxLength={12000} value={form.detail} onChange={e=>field('detail',e.target.value)}/></label></>}
+ {modal==='create'?<div className="rna-create">
+ <div className="rna-create-fields">
+  <label>Project designation<input required maxLength={160} placeholder="Project name" value={form.title} onChange={e=>field('title',e.target.value)}/></label>
+  <label>Research description<textarea required maxLength={12000} placeholder="Describe the aim of this research" value={form.description} onChange={e=>field('description',e.target.value)}/></label>
+  <label>Classification<select value={form.visibility} onChange={e=>field('visibility',e.target.value)}><option value="private">Private</option><option value="rna">RNA Internal</option><option value="household">Household</option></select></label>
+ </div>
+ <section className="rna-phase-editor" aria-label="Research phases">
+  <h3>Research phases</h3>
+  <div className="rna-phase-list">{form.phases.map((x,i)=><div key={i} className={'rna-phase-item '+(expandedPhase===i?'is-expanded':'')}>
+   <div className="rna-phase-summary">
+    <span className="rna-phase-number">{i+1}</span>
+    <button type="button" className="rna-phase-toggle" aria-expanded={expandedPhase===i} onClick={()=>setExpandedPhase(expandedPhase===i?-1:i)}><strong>{x.title.trim()||'Untitled phase'}</strong><small>{Number(x.days)||0} days · {x.objectivesText.split('\n').filter(v=>v.trim()).length} objectives{x.rolls?' · D20 investigations':''}</small></button>
+    <div className="rna-phase-controls">
+     <button type="button" aria-label={'Move phase '+(i+1)+' up'} title="Move up" disabled={i===0} onClick={()=>{const next=[...form.phases];[next[i-1],next[i]]=[next[i],next[i-1]];field('phases',next);setExpandedPhase(i-1)}}><i className="fa-solid fa-arrow-up"/></button>
+     <button type="button" aria-label={'Move phase '+(i+1)+' down'} title="Move down" disabled={i===form.phases.length-1} onClick={()=>{const next=[...form.phases];[next[i+1],next[i]]=[next[i],next[i+1]];field('phases',next);setExpandedPhase(i+1)}}><i className="fa-solid fa-arrow-down"/></button>
+     {form.phases.length>1&&<button type="button" aria-label={'Remove phase '+(i+1)} title="Remove phase" onClick={()=>{field('phases',form.phases.filter((_,j)=>j!==i));setExpandedPhase(Math.min(i,form.phases.length-2))}}><i className="fa-solid fa-trash-can"/></button>}
+    </div>
+   </div>
+   {expandedPhase===i&&<div className="rna-phase-details">
+    <label>Phase title<input required maxLength={160} value={x.title} onChange={e=>phaseField(i,'title',e.target.value)}/></label>
+    <label>Minimum days<input type="number" min="0" max="365" required value={x.days} onChange={e=>phaseField(i,'days',e.target.value)}/></label>
+    <label>Objectives (one per line)<textarea value={x.objectivesText} onChange={e=>phaseField(i,'objectivesText',e.target.value)}/></label>
+    <label className="rna-check"><input type="checkbox" checked={x.rolls} onChange={e=>phaseField(i,'rolls',e.target.checked)}/> D20 investigations</label>
+   </div>}
+  </div>)}</div>
+  <button className="rna-add-phase" type="button" disabled={form.phases.length>=30} onClick={()=>{field('phases',[...form.phases,newPhase()]);setExpandedPhase(form.phases.length)}}><i className="fa-solid fa-plus"/> Add phase</button>
+ </section>
+ <div className="rna-create-totals">
+  <div><span>Minimum research duration</span><strong>{form.phases.reduce((n,x)=>n+(Number(x.days)||0),0)} days</strong></div>
+  <div><span>Total objectives</span><strong>{form.phases.reduce((n,x)=>n+x.objectivesText.split('\n').filter(v=>v.trim()).length,0)}</strong></div>
+ </div>
+ </div>:modal==='petition'?<><label>Requested gil<input type="number" min="0" max="100000000" required value={form.gil} onChange={e=>field('gil',e.target.value)}/></label><label>Purpose, materials and equipment requested<textarea required maxLength={4000} value={form.detail} onChange={e=>field('detail',e.target.value)}/></label></>:<><label>Title<input required maxLength={160} value={form.title} onChange={e=>field('title',e.target.value)}/></label><label>Notes<textarea required maxLength={12000} value={form.detail} onChange={e=>field('detail',e.target.value)}/></label></>}
  <button type="submit" disabled={busy}>{busy?'Saving…':'Save'}</button></form></dialog>}
  </section>
 }
