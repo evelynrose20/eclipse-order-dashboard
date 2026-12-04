@@ -58,7 +58,7 @@ export async function discordManagementRoute(pool,req,path){
   for(const k of ['welcomeTitle','leaveTitle','welcomeText','leaveText'])if(typeof c[k]!=='string'||!c[k].trim()||c[k].length>(k.endsWith('Title')?256:3500))throw Error('Check announcement text length.');
   const previous=await discordConfig(pool);
   if(c.honeypotEnabled&&(!previous.honeypotEnabled||previous.honeypotChannel!==c.honeypotChannel)&&body.confirmHoneypot!==true)throw Error('Confirm that this dedicated channel may be cleared and posting may cause bans.');
-  if(c.honeypotEnabled){const [tickets]=await pool.execute('SELECT id FROM hydra_tickets WHERE channel_id=? LIMIT 1',[c.honeypotChannel]);if(tickets.length)throw Error('A ticket channel cannot be used as a honeypot.');}
+  if(c.honeypotEnabled){const [tickets]=await pool.execute('SELECT id FROM hydra_tickets WHERE channel_id=? LIMIT 1',[c.honeypotChannel]);if(tickets.length)throw Error('A ticket channel cannot be used as a honeypot.');const [[settings]]=await pool.query('SELECT config FROM hydra_ticket_settings WHERE id=1');const tc=typeof settings?.config==='string'?JSON.parse(settings.config):settings?.config||{};if([tc.panel,tc.welcome,...(tc.panels||[]).flatMap(p=>[p.channel,p.publishedChannel])].includes(c.honeypotChannel))throw Error('A ticket panel channel cannot be used as a honeypot.');}
   await pool.execute('INSERT INTO hydra_discord_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
   return result(200,{ok:true});
  }
