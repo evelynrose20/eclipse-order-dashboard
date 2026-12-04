@@ -1,4 +1,4 @@
-import {actionTypes,executeScene} from './encounter-actions.js';
+import {actionTypes,executeScene,executeOutcome} from './encounter-actions.js';
 import {randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {graphErrors,playerScene,resolveChoice} from './encounter-graph.js';
@@ -43,7 +43,7 @@ export async function encounterStudioRoute(pool,req,path){
      if(b.index!==0)out=fail(400,'invalid_choice');
      else{const effect=await executeScene(c,r,n,actor);if(effect.error)out=fail(409,effect.error);else{flags=effect.flags;if(effect.waiting){await c.execute('UPDATE hydra_studio_assignments SET quest_flags=?,revision=revision+1 WHERE id=?',[JSON.stringify(flags),r.id]);out=ok({waiting:true,combat_id:effect.combat})}else resolved={choice:n.choices[effect.index]}}}
     }else resolved=resolveChoice(n,b.index,flags,()=>randomInt(0,1000000)/1000000);
-    if(!out){const next=resolved?.choice&&g.nodes.find(n=>n.id===resolved.choice.target);if(!next)out=fail(400,'invalid_choice');else{await c.execute('UPDATE hydra_studio_assignments SET node_id=?,state=?,quest_flags=?,revision=revision+1 WHERE id=?',[next.id,next.type==='end'?'completed':'active',JSON.stringify(flags),r.id]);await c.execute('INSERT INTO hydra_studio_history(assignment_id,from_node,to_node,roll) VALUES(?,?,?,?)',[r.id,n.id,next.id,resolved.roll??null]);out=ok({saved:true,roll:resolved.roll??null})}}
+    if(!out){const next=resolved?.choice&&g.nodes.find(n=>n.id===resolved.choice.target);if(!next)out=fail(400,'invalid_choice');else{const outcome=await executeOutcome(c,r,n,n.choices.indexOf(resolved.choice),flags,actor);if(outcome.error)out=fail(409,outcome.error);else{flags=outcome.flags;await c.execute('UPDATE hydra_studio_assignments SET node_id=?,state=?,quest_flags=?,revision=revision+1 WHERE id=?',[next.id,next.type==='end'?'completed':'active',JSON.stringify(flags),r.id]);await c.execute('INSERT INTO hydra_studio_history(assignment_id,from_node,to_node,roll) VALUES(?,?,?,?)',[r.id,n.id,next.id,resolved.roll??null]);out=ok({saved:true,roll:resolved.roll??null})}}}
    }
    else out=fail(409,'action_not_available');
    if(out.status===200)await c.commit();else await c.rollback();return out;
@@ -55,7 +55,8 @@ export async function encounterStudioRoute(pool,req,path){
   if(!numeric(b.assignment_id)||!Number.isInteger(b.revision))return fail(400,'invalid_assignment');
   const db=await pool.getConnection();try{await db.beginTransaction();const [[a]]=await db.execute('SELECT * FROM hydra_studio_assignments WHERE id=? FOR UPDATE',[b.assignment_id]);const g=a&&parse(a.graph),n=g?.nodes.find(n=>n.id===a.node_id),next=n?.type==='staff'&&g.nodes.find(x=>x.id===n.choices[0]?.target);
   if(!next||a.state!=='active'||Number(a.revision)!==b.revision){await db.rollback();return fail(409,'assignment_changed')}
-  await db.execute('UPDATE hydra_studio_assignments SET node_id=?,state=?,revision=revision+1 WHERE id=?',[next.id,next.type==='end'?'completed':'active',a.id]);await db.execute('INSERT INTO hydra_studio_history(assignment_id,from_node,to_node,roll) VALUES(?,?,?,NULL)',[a.id,n.id,next.id]);await db.commit();return ok({saved:true})}catch(e){await db.rollback();throw e}finally{db.release()}
+  const effect=await executeOutcome(db,a,n,0,parse(a.quest_flags||'{}'),{id:a.account_id});if(effect.error){await db.rollback();return fail(409,effect.error)}
+  await db.execute('UPDATE hydra_studio_assignments SET node_id=?,state=?,quest_flags=?,revision=revision+1 WHERE id=?',[next.id,next.type==='end'?'completed':'active',JSON.stringify(effect.flags),a.id]);await db.execute('INSERT INTO hydra_studio_history(assignment_id,from_node,to_node,roll) VALUES(?,?,?,NULL)',[a.id,n.id,next.id]);await db.commit();return ok({saved:true})}catch(e){await db.rollback();throw e}finally{db.release()}
  }
  if(b.action==='set_flag'){
   if(!numeric(b.assignment_id)||typeof b.flag!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(b.flag)||typeof b.value!=='boolean')return fail(400,'invalid_flag');

@@ -66,3 +66,19 @@ export async function executeScene(db,r,n,actor){
  }
  flags[marker]=true;return {index:0,flags};
 }
+
+export const outcomeTypes=['damage','heal','status','consume','reward','trigger','flag'];
+export function validOutcome(a){return !!a&&outcomeTypes.includes(a.type)&&(a.type==='flag'?key(a.flag):validAction(a))}
+export async function executeOutcome(db,r,n,choiceIndex,flags,actor){
+ const actions=n.choices[choiceIndex]?.actions||[];
+ if(!Array.isArray(actions)||actions.length>12||!actions.every(validOutcome))return {error:'invalid_outcome'};
+ for(let i=0;i<actions.length;i++){
+  const a=actions[i],id='outcome-'+n.id+'-'+choiceIndex+'-'+i,marker='effect:'+id;
+  if(flags[marker])continue;
+  if(a.type==='flag'){flags[a.flag]=true;flags[marker]=true;continue}
+  const result=await executeScene(db,{...r,quest_flags:flags},{...a,id},actor);
+  if(result.error||result.waiting)return {error:result.error||'outcome_unavailable'};
+  flags=result.flags;
+ }
+ return {flags};
+}
