@@ -1,3 +1,4 @@
+import {geneticsAction,getGardenGenetics,harvestYield,gardenStage} from './garden-genetics.js';
 import {workshopEligible,workshopCharacterAllowed} from './workshop-eligibility.js';
 import {randomInt,randomUUID} from 'node:crypto';
 import {resolveSession} from './auth.js';
@@ -29,8 +30,9 @@ async function stockChange(conn,materialId,delta,activity,actor,characterId=null
 // Growth advances in durable six-hour UTC intervals, never on the browser clock.
 // A single atomic UPDATE prevents refreshes or concurrent gardeners from doubling growth.
 export async function advanceGardenGrowth(conn,plotId=null){
- const where=plotId===null?'':' WHERE id=?';
- const sql='UPDATE fc_garden_plots SET growth=LEAST(100,growth+LEAST(100,GREATEST(0,TIMESTAMPDIFF(MINUTE,last_growth_at,UTC_TIMESTAMP()) DIV 360)*5)),last_growth_at=DATE_ADD(last_growth_at,INTERVAL ((GREATEST(0,TIMESTAMPDIFF(MINUTE,last_growth_at,UTC_TIMESTAMP())) DIV 360)*360) MINUTE)'+where;
+ const where=plotId===null?'':' WHERE p.id=?';
+ const rate="CASE WHEN c.id IS NULL THEN 5 WHEN c.environment=b.environment THEN c.growth_rate ELSE GREATEST(1,FLOOR(c.growth_rate*(50+c.hardiness/2)/100)) END";
+ const sql='UPDATE fc_garden_plots p LEFT JOIN fc_garden_bed_genetics b ON b.plot_id=p.id LEFT JOIN fc_garden_cultivars c ON c.id=b.cultivar_id SET p.growth=LEAST(100,p.growth+LEAST(100,GREATEST(0,TIMESTAMPDIFF(MINUTE,p.last_growth_at,UTC_TIMESTAMP()) DIV 360)*('+rate+'))),p.last_growth_at=DATE_ADD(p.last_growth_at,INTERVAL ((GREATEST(0,TIMESTAMPDIFF(MINUTE,p.last_growth_at,UTC_TIMESTAMP())) DIV 360)*360) MINUTE)'+where;
  await conn.execute(sql,plotId===null?[]:[plotId]);
 }
 const withTransaction=async(pool,fn)=>{
@@ -64,6 +66,8 @@ export async function craftingRoute(pool,req,path){
  const user=await resolveSession(pool,req);
  if(!user)return fail(401,'not_authenticated');
  const command=isCommand(user);
+ if(path==='/workshop/garden/genetics'&&req.method==='GET')return ok(await getGardenGenetics(pool));
+ if(path.startsWith('/workshop/garden/genetics/')&&req.method==='POST'){const b=await read(req);return withTransaction(pool,conn=>geneticsAction(conn,user,path,b,{stockChange,advanceGardenGrowth}))}
  if(path==='/workshop/zones'&&req.method==='GET'){
   const [zones]=await pool.query('SELECT id,name,description,minimum_level,danger,enabled,sort_order FROM fc_expedition_zones ORDER BY sort_order,name');
   const [resources]=await pool.query('SELECT zone_id,material_id,minimum_level FROM fc_expedition_zone_materials ORDER BY zone_id,material_id');
@@ -389,6 +393,7 @@ export async function craftingRoute(pool,req,path){
    if(!materials.length)return fail(400,'not_a_garden_crop');
    if(plots[0].crop_material===b.crop_material)return fail(409,'already_planted');
    if(Number(plots[0].growth)>0&&!b.discard_growth)return fail(409,'crop_still_growing');
+   await conn.execute('DELETE FROM fc_garden_bed_genetics WHERE plot_id=?',[plotId]);
    await conn.execute('UPDATE fc_garden_plots SET crop_material=?,growth=0,health=80,last_growth_at=UTC_TIMESTAMP() WHERE id=?',[b.crop_material,plotId]);
    return ok({status:'replanted',plot_id:plotId,crop_material:b.crop_material});
   });
@@ -416,10 +421,12 @@ export async function craftingRoute(pool,req,path){
    }
    if(Number(plot.growth)<100||Number(plot.health)<40)return fail(409,'crop_not_ready');
    const [garden]=await conn.execute('SELECT level FROM fc_garden WHERE id=1');
-   const yieldCount=2+Number(garden[0].level)+Math.floor(Number(plot.health)/30);
+   const [[cultivar]]=await conn.execute('SELECT c.*,b.environment AS bed_environment FROM fc_garden_bed_genetics b JOIN fc_garden_cultivars c ON c.id=b.cultivar_id WHERE b.plot_id=?',[plotId]);
+   const yieldCount=harvestYield(Number(garden[0].level),Number(plot.health),cultivar);
    if(!await stockChange(conn,plot.crop_material,yieldCount,'harvest',user.id,body.character_id,'Garden plot '+plotId))return fail(409,'stock_limit');
    await conn.execute('UPDATE fc_garden_plots SET growth=0,health=GREATEST(40,health-15),harvests=harvests+1,last_growth_at=UTC_TIMESTAMP() WHERE id=?',[plotId]);
-   return ok({status:'harvested',material_id:plot.crop_material,quantity:yieldCount});
+   let seeds=0;if(cultivar){seeds=1+Math.floor(Number(cultivar.fertility)/50);await conn.execute('INSERT INTO fc_garden_seed_bank(cultivar_id,quantity) VALUES(?,?) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity)',[cultivar.id,seeds])}
+   return ok({status:'harvested',material_id:plot.crop_material,quantity:yieldCount,seeds});
   });
  }
  if(path==='/workshop/garden/upgrade'&&req.method==='POST'){
