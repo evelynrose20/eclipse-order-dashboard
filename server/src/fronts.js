@@ -183,7 +183,7 @@ export async function frontsRoute(pool,req,path){
   if(!isCommand)return fail(403,'household_authority_required');const b=await read(req);
   return atomic(pool,async conn=>{const [[p]]=await conn.execute('SELECT * FROM hydra_enterprise_properties WHERE id=? FOR UPDATE',[propertyEdit[1]]);if(!p||p.front_id)return fail(409,'property_already_allocated');
    if(!b||!str(b.name,120)||!str(b.location,150)||!['rent','purchase','build'].includes(b.tenure)||!Number.isSafeInteger(b.price)||b.price<0||b.price>100000000||!Number.isSafeInteger(b.daily_rent)||b.daily_rent<0||b.daily_rent>100000||!Number.isInteger(b.initial_level)||!Number.isInteger(b.max_level)||b.initial_level<1||b.max_level>5||b.max_level<b.initial_level||typeof b.furnishings_allowed!=='boolean'||!Number.isSafeInteger(b.world_quantity)||b.world_quantity<0||b.world_quantity>100000||!Number.isSafeInteger(b.workshop_quantity)||b.workshop_quantity<0||b.workshop_quantity>100000)return fail(400,'invalid_property');
-   if((b.tenure==='build'||b.max_level>b.initial_level)&&!b.world_quantity)return fail(400,'world_construction_recipe_required');
+   if((b.tenure==='build'||b.max_level>b.initial_level)&&!b.world_quantity&&!b.workshop_quantity)return fail(400,'construction_material_required');
    if(b.world_quantity){const [[source]]=await conn.execute('SELECT 1 AS found FROM world_logistics_warehouse_stock WHERE warehouse_id=? AND item_id=?',[b.warehouse_id,b.world_item_id]);if(!source)return fail(400,'invalid_world_supply_source')}
    if(b.workshop_quantity){const [[m]]=await conn.execute('SELECT id FROM fc_materials WHERE id=?',[b.workshop_item_id]);if(!m)return fail(400,'invalid_workshop_supply')}
    await conn.execute('UPDATE hydra_enterprise_properties SET name=?,location=?,tenure=?,price=?,daily_rent=?,initial_level=?,max_level=?,furnishings_allowed=?,warehouse_id=?,world_item_id=?,world_quantity=?,workshop_item_id=?,workshop_quantity=? WHERE id=?',[b.name.trim(),b.location.trim(),b.tenure,b.price,b.daily_rent,b.initial_level,b.max_level,b.furnishings_allowed?1:0,b.warehouse_id||null,b.world_item_id||null,b.world_quantity,b.workshop_item_id||null,b.workshop_quantity,p.id]);return ok({saved:true})})
@@ -198,7 +198,7 @@ export async function frontsRoute(pool,req,path){
  }
  if(req.method==='GET'&&action==='npc_candidates'){
   if(!isCommand)return fail(403,'household_authority_required');
-  const [workers]=await pool.execute("SELECT r.id,r.name,r.occupation,s.name AS settlement FROM hydra_household_residents r JOIN hydra_resident_homes h ON h.resident_id=r.id JOIN world_settlements s ON s.id=h.settlement_id LEFT JOIN hydra_enterprise_workers w ON w.resident_id=r.id WHERE r.assignment='unassigned' AND w.resident_id IS NULL ORDER BY r.name");return ok({workers});
+  const [workers]=await pool.execute("SELECT r.id,r.name,r.occupation,'Hydra Manor' AS settlement FROM hydra_household_residents r JOIN hydra_manor_residents h ON h.resident_id=r.id AND h.housed=1 AND h.pupil=0 LEFT JOIN hydra_enterprise_workers w ON w.resident_id=r.id WHERE r.assignment='unassigned' AND w.resident_id IS NULL ORDER BY r.name");return ok({workers});
  }
  if(req.method==='POST'&&action==='requests'){
   const b=await read(req);if(!id(b?.offering_id)||!str(b.note,900)||!uuid(b.character_id))return fail(400,'invalid_customer_request');

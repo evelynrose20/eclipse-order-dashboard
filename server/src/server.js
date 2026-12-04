@@ -1,6 +1,6 @@
+import {manorRoute} from './manor.js';
 import {discordManagementRoute} from './discord-management.js';
 import {ticketRoute} from './recruitment-tickets.js';
-import {runOrderCityResidents} from './world-order-city.js';
 import {syncWorkshopBuyOrders} from './workshop-exchange.js';
 import http from 'node:http';
 import {createPool} from 'mysql2/promise';
@@ -34,11 +34,6 @@ import {diceRoute} from './dice.js';
 import {POINT_BUDGET,SCORE_COST} from './progression.js';
 import {classRoute} from './class-catalog.js';
 import {factionRoute} from './factions.js';
-import {worldAdministrationRoute} from './world-administration.js';
-import {runSettlementSimulation} from './world-settlement-simulation.js';
-import {runIndustryAutomation} from './world-industry-engine.js';
-import {runLogisticsAutomation,runNpcTradeAutomation} from './world-logistics.js';
-import {internalRailRoute} from './internal-rail.js';
 import {craftingRoute} from './crafting.js';
 import {encounterStudioRoute} from './encounter-studio.js';
 import {workshopCommissionsRoute} from './workshop-commissions.js';
@@ -157,11 +152,12 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/workshop/studio'||pathname.startsWith('/workshop/studio/'))result=await encounterStudioRoute(pool,req,pathname);
   else if(pathname==='/workshop/commissions'||pathname.startsWith('/workshop/commissions/'))result=await workshopCommissionsRoute(pool,req,pathname);
   else if(pathname==='/workshop'||pathname.startsWith('/workshop/'))result=await craftingRoute(pool,req,pathname);
-  else if(pathname==='/world-admin'||pathname.startsWith('/world-admin/'))result=await worldAdministrationRoute(pool,req,pathname);
-  else if(pathname==='/internal-rail'||pathname.startsWith('/internal-rail/'))result=await internalRailRoute(pool,req,pathname);
+  else if(pathname==='/world-admin'||pathname.startsWith('/world-admin/'))result={status:410,body:{error:'world_administration_retired'}};
+  else if(pathname==='/internal-rail'||pathname.startsWith('/internal-rail/'))result={status:410,body:{error:'world_administration_retired'}};
   else if(pathname==='/factions'||pathname.startsWith('/factions/'))result=await factionRoute(pool,req,pathname);
   else if(/^\/characters\/[0-9a-f-]{36}\/reproduction(?:\/(?:settings|pregnancy|complete|roll))?$/.test(pathname))result=await reproductionRoute(pool,req,pathname);
   else if(pathname==='/second-birth'||pathname.startsWith('/second-birth/'))result=await secondBirthRoute(pool,req,pathname);
+  else if(pathname==='/manor'||pathname.startsWith('/manor/'))result=await manorRoute(pool,req,pathname);
   else if(pathname==='/household-residents')result=await residentsRoute(pool,req);
   else if(pathname==='/blood-production')result=await bloodProductionRoute(pool,req,pathname);
   else if(/^\/characters\/[0-9a-f-]{36}\/blood-feeding$/.test(pathname))result=await bloodFeedingRoute(pool,req,pathname);
@@ -222,26 +218,6 @@ server.listen(port,host,()=>{
 // Daily fictional payroll is processed by the Windows API, with a persisted cycle key.
  // A restart cannot create duplicate salary, and a brief downtime catches up at most one reset.
 let payrollTickRunning=false;
-let settlementTickRunning=false;
-const settlementTick=async()=>{
- if(!pool||settlementTickRunning||process.env.LEGACY_WORLD_SIMULATION_ENABLED!=='true')return;
- settlementTickRunning=true;
- try{
-  const result=await runSettlementSimulation(pool,new Date());
-  const residential=await runOrderCityResidents(pool,new Date());
-  if(residential.arrivals)console.log('[Order cities] New residents:',residential.arrivals);
-  const industry=await runIndustryAutomation(pool,new Date());
-  // Historical freight remains available for review; autonomous dispatch is opt-in.
-  const legacyFreightEnabled=process.env.LEGACY_WORLD_FREIGHT_ENABLED==='true';
-  const freight=legacyFreightEnabled?await runLogisticsAutomation(pool):{};
-  const npcRelief=legacyFreightEnabled?await runNpcTradeAutomation(pool):{};
-  if(npcRelief.dispatched||npcRelief.delivered||npcRelief.held)console.log('[NPC relief] Dispatched:',npcRelief.dispatched,'delivered:',npcRelief.delivered,'held:',npcRelief.held);
-  if(freight.arrived||freight.disrupted||freight.dispatched)console.log('[World freight] Dispatched:',freight.dispatched,'arrived:',freight.arrived,'awaiting review:',freight.disrupted);
-  if(industry.production||industry.construction)console.log('[P3 Industry] Production cycles:',industry.production,'construction:',industry.construction);
-  if(result.processed)console.log('[World simulation] Processed',result.processed,'autonomous settlement cycles');
- }catch(error){console.warn('[World simulation] Check unavailable:',error?.code||error?.name||'database_unavailable')}
- finally{settlementTickRunning=false}
-};
 const payrollTick=async()=>{
  if(!pool||payrollTickRunning)return;
  payrollTickRunning=true;
@@ -277,15 +253,12 @@ membershipTimer.unref();
 const exchangeTimer=setInterval(()=>void exchangeTick(),15*60*1000);
 exchangeTimer.unref();
 const payrollTimer=setInterval(()=>void payrollTick(),60000);
-const settlementTimer=setInterval(()=>void settlementTick(),60000);
-settlementTimer.unref();
 payrollTimer.unref();
-if(pool){void payrollTick();void settlementTick();void exchangeTick();void membershipSync()}
+if(pool){void payrollTick();void exchangeTick();void membershipSync()}
 const close=async()=>{
   clearInterval(membershipTimer);
   clearInterval(exchangeTimer);
   clearInterval(payrollTimer);
-  clearInterval(settlementTimer);
   server.close();
   if(pool) await pool.end().catch(()=>{});
 };

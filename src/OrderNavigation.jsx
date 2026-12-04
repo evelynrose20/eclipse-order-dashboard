@@ -2,12 +2,12 @@ import React,{useEffect,useMemo,useState} from 'react';
 import './order-navigation.css';
 import OrderEmblem from './OrderEmblem.jsx';
 
-const FA_NAV={'discord-management':'shield-halved',tickets:'ticket',overview:'house',roster:'users','household-residents':'people-group',sheet:'scroll',scenes:'dice-d20',encounters:'shield-halved',events:'calendar-days',construction:'hammer',factions:'flag',world:'earth-europe',workshop:'screwdriver-wrench',trade:'truck-fast',freight:'truck-ramp-box',fronts:'store',treasury:'coins',chamber:'flask-vial','rna-research':'flask','lineage-research':'dna','blood-production':'droplet',profile:'user-gear',directory:'address-book',transitions:'right-left',members:'user-group',governance:'landmark',lore:'book-open',settings:'gears'};
+const FA_NAV={'discord-management':'shield-halved',tickets:'ticket',overview:'house',roster:'users','household-residents':'people-group',sheet:'scroll',scenes:'dice-d20',encounters:'shield-halved',events:'calendar-days',construction:'hammer',factions:'flag',workshop:'screwdriver-wrench',trade:'truck-fast',freight:'truck-ramp-box',fronts:'store',treasury:'coins',chamber:'flask-vial','rna-research':'flask','lineage-research':'dna','blood-production':'droplet',profile:'user-gear',directory:'address-book',transitions:'right-left',members:'user-group',governance:'landmark',lore:'book-open',settings:'gears'};
 const navIcon=id=>'fa-solid fa-'+(FA_NAV[id]||'circle');
 const SECTION_MAP={'discord-management':'administration',tickets:'administration',
  overview:'home',
  roster:'characters','household-residents':'characters',sheet:'characters',
- scenes:'activities',encounters:'activities',events:'activities',construction:'world',factions:'world',world:'world',workshop:'economy',trade:'economy',freight:'economy',fronts:'economy',treasury:'economy',
+ scenes:'activities',encounters:'activities',events:'activities',construction:'activities',factions:'administration',workshop:'economy',trade:'economy',freight:'economy',fronts:'economy',treasury:'economy',
  chamber:'thralls','rna-research':'thralls','lineage-research':'thralls','blood-production':'thralls',
  profile:'community',directory:'community',transitions:'community',
  members:'administration',governance:'administration',lore:'administration',
@@ -17,8 +17,7 @@ const GROUPS=[
  {id:'home',name:'YOUR SPACE',hint:'Start here'},
  {id:'characters',name:'CHARACTERS',hint:'Rosters and dossiers'},
  {id:'activities',name:'OPERATIONS',hint:'Events and encounters'},
- {id:'world',name:'WORLD & TERRITORY',hint:'Regions and settlements'},
- {id:'economy',name:'INDUSTRY & LOGISTICS',hint:'Trade and production'},
+ {id:'economy',name:'COMMERCE & SUPPLIES',hint:'Trade and production'},
  {id:'thralls',name:'HOUSE RESEARCH',hint:'Restricted R&D facilities'},
  {id:'community',name:'COMMUNITY',hint:'Profiles and connections'},
  {id:'administration',name:'HOUSE ADMINISTRATION',hint:'Staff and records'}
@@ -34,7 +33,7 @@ const DESCRIPTIONS={'discord-management':'Members, moderation and announcements'
  profile:'Preferences and boundaries',directory:'Member introductions',
  transitions:'Character requests',members:'Roles and applications',
  governance:'Petitions, branches, appointments and household decisions',
- settings:'Rules and records',lore:'The Hydra’s history, figures and places',world:'Territories, climate, civilians and supplies'
+ settings:'Rules and records',lore:'The Hydra’s history, figures and places'
 };
 
 export const getNavSection=(id)=>GROUPS.find(g=>g.id===SECTION_MAP[id])?.name||'WORKSPACE';
