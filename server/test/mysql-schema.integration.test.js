@@ -705,6 +705,30 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   assert.equal(smith.level,2);
   assert.equal(Number(smith.total_xp),50,'failed crafts must not award XP');
   await admin.query("DELETE FROM fc_profession_blueprints WHERE kind='recipe' AND blueprint_id='smelt-iron'");
+  // Test quality reconciliation without disturbing subsequent stock assertions.
+  await admin.query("UPDATE fc_material_stock SET quantity=10 WHERE material_id='iron-ingot'");
+  await admin.query("INSERT INTO fc_material_quality_stock(material_id,quality,quantity) VALUES('iron-ingot','fine',3),('iron-ingot','masterwork',2)");
+  await admin.query("UPDATE fc_material_stock SET quantity=3 WHERE material_id='iron-ingot'");
+  const [qualityRows]=await admin.query("SELECT quality,quantity FROM fc_material_quality_stock WHERE material_id='iron-ingot' AND quantity>0 ORDER BY quality");
+  assert.deepEqual(qualityRows.map(q=>[q.quality,Number(q.quantity)]),[['fine',1],['masterwork',2]]);
+  await admin.query("DELETE FROM fc_material_quality_stock WHERE material_id='iron-ingot'");
+  await admin.query("UPDATE fc_material_stock SET quantity=1 WHERE material_id='iron-ingot'");
+  const assembly=await craftingRoute(admin,request('POST',{title:'Integration assembly',character_id:char.body.id,stages:[{recipe_id:'smelt-iron',quantity:1},{recipe_id:'smelt-iron',quantity:1}]}),'/workshop/production/queue');
+  assert.equal(assembly.status,200);
+  const assemblyId=Number(assembly.body.id);
+  const originalOre=Number(oreStock.quantity);
+  await admin.query("UPDATE fc_material_stock SET quantity=6 WHERE material_id='iron-ore'");
+  const firstStage=await craftingRoute(admin,request('POST',{id:assemblyId,stage:0}),'/workshop/production/advance');
+  assert.equal(firstStage.status,200,JSON.stringify(firstStage.body));
+  const duplicateStage=await craftingRoute(admin,request('POST',{id:assemblyId,stage:0}),'/workshop/production/advance');
+  assert.equal(duplicateStage.status,409);
+  const secondStage=await craftingRoute(admin,request('POST',{id:assemblyId,stage:1}),'/workshop/production/advance');
+  assert.equal(secondStage.body.assembly_state,'completed');
+  const [[afterAssembly]]=await admin.query("SELECT quantity FROM fc_material_stock WHERE material_id='iron-ore'");
+  assert.equal(Number(afterAssembly.quantity),0);
+  await admin.execute("UPDATE fc_material_stock SET quantity=? WHERE material_id='iron-ore'",[originalOre]);
+  await admin.query("UPDATE fc_material_stock SET quantity=1 WHERE material_id='iron-ingot'");
+
 
   const noCharacterCare=await craftingRoute(admin,request('POST',{action:'water'}),'/workshop/garden/1/care');
   assert.equal(noCharacterCare.status,400,'garden requires a character sheet');
