@@ -1,3 +1,4 @@
+import {actionTypes,executeScene} from './encounter-actions.js';
 import {randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {graphErrors,playerScene,resolveChoice} from './encounter-graph.js';
@@ -7,7 +8,7 @@ const parse=v=>typeof v==='string'?JSON.parse(v):v;
 const valid=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.length<=n;
 const numeric=v=>Number.isSafeInteger(Number(v))&&Number(v)>0;
 async function read(req){let s='';for await(const c of req){s+=c;if(s.length>800000)return null}try{return JSON.parse(s)}catch{return null}}
-const view=r=>({id:r.id,title:r.title,character_id:r.character_id,state:r.state,revision:r.revision,scene:['active','completed'].includes(r.state)?playerScene(parse(r.graph),r.node_id):null});
+const view=r=>({id:r.id,title:r.title,character_id:r.character_id,state:r.state,revision:r.revision,combat_id:parse(r.quest_flags||'{}')['combat:'+r.node_id]||null,scene:['active','completed'].includes(r.state)?playerScene(parse(r.graph),r.node_id):null});
 export async function encounterStudioRoute(pool,req,path){
  if(!pool)return fail(503,'database_unavailable');
  const actor=await resolveSession(pool,req);if(!actor)return fail(401,'not_authenticated');
@@ -21,8 +22,9 @@ export async function encounterStudioRoute(pool,req,path){
   const [encounters]=await pool.query('SELECT * FROM hydra_studio_encounters ORDER BY id DESC');
   const [npcs]=await pool.query('SELECT * FROM hydra_studio_npcs ORDER BY name');
   const [characters]=await pool.query("SELECT c.id,a.display_name FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status='approved' ORDER BY a.display_name,c.id");
-  const [assignments]=await pool.query('SELECT id,encounter_id,character_id,state,title,quest_flags FROM hydra_studio_assignments ORDER BY id DESC LIMIT 200');
-  return ok({encounters:encounters.map(r=>({...r,graph:parse(r.graph)})),npcs:npcs.map(r=>({...r,profile:parse(r.profile)})),characters,assignments});
+  const [materials]=await pool.query('SELECT m.id,m.name,m.category,m.description,COALESCE(s.quantity,0) AS quantity FROM fc_materials m LEFT JOIN fc_material_stock s ON s.material_id=m.id ORDER BY m.name');
+  const [assignments]=await pool.query('SELECT id,encounter_id,character_id,state,title,quest_flags,node_id,revision FROM hydra_studio_assignments ORDER BY id DESC LIMIT 200');
+  return ok({materials,encounters:encounters.map(r=>({...r,graph:parse(r.graph)})),npcs:npcs.map(r=>({...r,profile:parse(r.profile)})),characters,assignments});
  }
  if(req.method!=='POST')return fail(404,'not_found');
  const b=await read(req);if(!b)return fail(400,'invalid_request');
@@ -33,13 +35,28 @@ export async function encounterStudioRoute(pool,req,path){
    else if(b.action==='withdraw'&&['offered','active'].includes(r.state)){await c.execute("UPDATE hydra_studio_assignments SET state='withdrawn',revision=revision+1 WHERE id=?",[r.id]);out=ok({saved:true})}
    else if(b.action==='decline'&&r.state==='offered'){await c.execute("UPDATE hydra_studio_assignments SET state='declined',revision=revision+1 WHERE id=?",[r.id]);out=ok({saved:true})}
    else if(b.action==='accept'&&r.state==='offered'&&await workshopCharacterAllowed(c,actor,r.character_id)){const n=playerScene(parse(r.graph),r.node_id);await c.execute('UPDATE hydra_studio_assignments SET state=?,revision=revision+1 WHERE id=?',[n.type==='end'?'completed':'active',r.id]);out=ok({saved:true})}
-   else if(b.action==='choose'&&r.state==='active'&&Number(r.revision)===b.revision&&await workshopCharacterAllowed(c,actor,r.character_id)){const g=parse(r.graph),n=g.nodes.find(n=>n.id===r.node_id),flags=parse(r.quest_flags||'{}'),resolved=resolveChoice(n,b.index,flags,()=>randomInt(0,1000000)/1000000),choice=resolved?.choice;const next=choice&&g.nodes.find(n=>n.id===choice.target);if(!next)out=fail(400,'invalid_choice');else{await c.execute('UPDATE hydra_studio_assignments SET node_id=?,state=?,revision=revision+1 WHERE id=?',[next.id,next.type==='end'?'completed':'active',r.id]);await c.execute('INSERT INTO hydra_studio_history(assignment_id,from_node,to_node,roll) VALUES(?,?,?,?)',[r.id,n.id,next.id,resolved.roll??null]);out=ok({saved:true,roll:resolved.roll??null})}}
+   else if(b.action==='choose'&&r.state==='active'&&Number(r.revision)===b.revision&&await workshopCharacterAllowed(c,actor,r.character_id)){
+    const g=parse(r.graph),n=g.nodes.find(n=>n.id===r.node_id);
+    let flags=parse(r.quest_flags||'{}'),resolved;
+    if(!n)out=fail(409,'scene_missing');
+    else if(actionTypes.includes(n.type)){
+     if(b.index!==0)out=fail(400,'invalid_choice');
+     else{const effect=await executeScene(c,r,n,actor);if(effect.error)out=fail(409,effect.error);else{flags=effect.flags;if(effect.waiting){await c.execute('UPDATE hydra_studio_assignments SET quest_flags=?,revision=revision+1 WHERE id=?',[JSON.stringify(flags),r.id]);out=ok({waiting:true,combat_id:effect.combat})}else resolved={choice:n.choices[effect.index]}}}
+    }else resolved=resolveChoice(n,b.index,flags,()=>randomInt(0,1000000)/1000000);
+    if(!out){const next=resolved?.choice&&g.nodes.find(n=>n.id===resolved.choice.target);if(!next)out=fail(400,'invalid_choice');else{await c.execute('UPDATE hydra_studio_assignments SET node_id=?,state=?,quest_flags=?,revision=revision+1 WHERE id=?',[next.id,next.type==='end'?'completed':'active',JSON.stringify(flags),r.id]);await c.execute('INSERT INTO hydra_studio_history(assignment_id,from_node,to_node,roll) VALUES(?,?,?,?)',[r.id,n.id,next.id,resolved.roll??null]);out=ok({saved:true,roll:resolved.roll??null})}}
+   }
    else out=fail(409,'action_not_available');
    if(out.status===200)await c.commit();else await c.rollback();return out;
   }catch(e){await c.rollback();throw e}finally{c.release()}
  }
  if(!staff)return fail(403,'command_required');
  if(path!=='/workshop/studio')return fail(404,'not_found');
+ if(b.action==='release_staff'){
+  if(!numeric(b.assignment_id)||!Number.isInteger(b.revision))return fail(400,'invalid_assignment');
+  const db=await pool.getConnection();try{await db.beginTransaction();const [[a]]=await db.execute('SELECT * FROM hydra_studio_assignments WHERE id=? FOR UPDATE',[b.assignment_id]);const g=a&&parse(a.graph),n=g?.nodes.find(n=>n.id===a.node_id),next=n?.type==='staff'&&g.nodes.find(x=>x.id===n.choices[0]?.target);
+  if(!next||a.state!=='active'||Number(a.revision)!==b.revision){await db.rollback();return fail(409,'assignment_changed')}
+  await db.execute('UPDATE hydra_studio_assignments SET node_id=?,state=?,revision=revision+1 WHERE id=?',[next.id,next.type==='end'?'completed':'active',a.id]);await db.execute('INSERT INTO hydra_studio_history(assignment_id,from_node,to_node,roll) VALUES(?,?,?,NULL)',[a.id,n.id,next.id]);await db.commit();return ok({saved:true})}catch(e){await db.rollback();throw e}finally{db.release()}
+ }
  if(b.action==='set_flag'){
   if(!numeric(b.assignment_id)||typeof b.flag!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(b.flag)||typeof b.value!=='boolean')return fail(400,'invalid_flag');
   const db=await pool.getConnection();try{await db.beginTransaction();const [[a]]=await db.execute('SELECT quest_flags FROM hydra_studio_assignments WHERE id=? FOR UPDATE',[b.assignment_id]);if(!a){await db.rollback();return fail(404,'not_found')}const flags=Object.assign(Object.create(null),parse(a.quest_flags||'{}'));if(b.value)flags[b.flag]=true;else delete flags[b.flag];if(Object.keys(flags).length>100){await db.rollback();return fail(400,'too_many_flags')}await db.execute('UPDATE hydra_studio_assignments SET quest_flags=?,revision=revision+1 WHERE id=?',[JSON.stringify(flags),b.assignment_id]);await db.commit();return ok({saved:true})}catch(e){await db.rollback();throw e}finally{db.release()}
@@ -68,7 +85,7 @@ export async function encounterStudioRoute(pool,req,path){
  else if(b.action==='assign'&&r.state==='published'){
   const [[target]]=await c.execute("SELECT c.id,c.player_account_id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE c.id=? AND a.is_active=1 AND a.approval_status='approved'",[String(b.character_id||'')]);
   if(!target||!await workshopCharacterAllowed(c,{id:target.player_account_id},target.id))out=fail(400,'character_not_eligible');
-  else{const g=parse(r.graph);await c.execute('INSERT INTO hydra_studio_assignments(encounter_id,account_id,character_id,graph,title,node_id) VALUES(?,?,?,?,?,?)',[r.id,target.player_account_id,target.id,JSON.stringify(g),r.title,g.start]);out=ok({id:r.id})}
+  else{const g=parse(r.graph);await c.execute('INSERT INTO hydra_studio_assignments(encounter_id,account_id,character_id,graph,title,node_id,director_id) VALUES(?,?,?,?,?,?,?)',[r.id,target.player_account_id,target.id,JSON.stringify(g),r.title,g.start,actor.id]);out=ok({id:r.id})}
  }else out=fail(409,'action_not_available');
  if(out.status===200)await c.commit();else await c.rollback();return out;
  }catch(e){await c.rollback();throw e}finally{c.release()}
