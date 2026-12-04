@@ -1,3 +1,4 @@
+import {advancedState,advancedAction,advancedGate,recordCraftQuality} from './advanced-crafting.js';
 import {professionState,craftProfession,awardProfession} from './professions.js';
 import {geneticsAction,getGardenGenetics,harvestYield,gardenStage} from './garden-genetics.js';
 import {workshopEligible,workshopCharacterAllowed} from './workshop-eligibility.js';
@@ -67,6 +68,9 @@ export async function craftingRoute(pool,req,path){
  const user=await resolveSession(pool,req);
  if(!user)return fail(401,'not_authenticated');
  const command=isCommand(user);
+ if(path==='/workshop/advanced'&&req.method==='GET')return ok(await advancedState(pool,user.id));
+ if(path.startsWith('/workshop/advanced/')&&req.method==='POST'){const b=await read(req);return withTransaction(pool,conn=>advancedAction(conn,user,command,path.split('/').pop(),b,checkCharacter))}
+
  if(path==='/workshop/professions'&&req.method==='GET')return ok(await professionState(pool,user.id));
  if(path==='/workshop/professions/learn'&&req.method==='POST'){
   const b=await read(req);
@@ -397,6 +401,7 @@ export async function craftingRoute(pool,req,path){
    if(characterCraftLevel===null)return fail(403,'character_owner_required');
    const profession=await craftProfession(conn,'recipe',body.recipe_id,body.character_id,characterCraftLevel,recipes[0].minimum_level);
    if(!profession.allowed)return fail(403,profession.rule?'profession_level_required':'crafting_level_too_low');
+   const advanced=await advancedGate(conn,'recipe',body.recipe_id,body.character_id);if(!advanced.allowed)return fail(403,advanced.error);
    const [inputs]=await conn.execute('SELECT material_id,quantity FROM fc_recipe_inputs WHERE recipe_id=? ORDER BY material_id',[body.recipe_id]);
    for(const i of inputs){
     await conn.execute('INSERT IGNORE INTO fc_material_stock(material_id,quantity) VALUES(?,0)',[i.material_id]);
@@ -414,7 +419,8 @@ export async function craftingRoute(pool,req,path){
     await conn.execute('INSERT INTO character_reserved_material_ledger(character_id,material_id,action,quantity,balance_after) VALUES(?,?,"craft",?,?)',[body.character_id,recipes[0].output_material,produced,newQuantity]);
    }else if(!await stockChange(conn,recipes[0].output_material,produced,'craft_output',user.id,body.character_id,body.recipe_id))return fail(409,'stock_limit');
    const progression=await awardProfession(conn,body.character_id,profession.rule,qty);
-   return ok({status:'crafted',quantity:qty,produced,destination:body.destination||'shared',profession:progression});
+   const quality=await recordCraftQuality(conn,advanced,'recipe',body.recipe_id,body.character_id,produced,progression?.level||1);
+   return ok({status:'crafted',quantity:qty,produced,destination:body.destination||'shared',profession:progression,quality});
   });
  }
  const replantPath=/^\/workshop\/garden\/(\d+)\/replant$/.exec(path);
