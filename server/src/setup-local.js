@@ -337,6 +337,7 @@ async function main(){
   await pool.query(await readFile(new URL('../sql/147_hydra_genesis_trials.sql',import.meta.url),'utf8'));
   await pool.query(await readFile(new URL('../sql/148_hydra_genesis_founders.sql',import.meta.url),'utf8'));
   await pool.query(await readFile(new URL('../sql/149_hydra_enterprise_development.sql',import.meta.url),'utf8'));
+  await pool.query(await readFile(new URL('../sql/150_hydra_enterprise_property_catalog.sql',import.meta.url),'utf8'));
   const [[count]]=await pool.query('SELECT COUNT(*) AS n FROM accounts');
   if(Number(count.n)>0){console.log('Schema ready. Existing accounts were not changed.');return;}
   console.log('Database schema ready. First authenticate with Discord and use the local owner promotion command.');
