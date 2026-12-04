@@ -1,3 +1,5 @@
+import {createPool} from 'mysql2/promise';
+import {attachTickets,ticketTick} from './recruitment-tickets.js';
 // Free, self-hosted announcements for Discord Scheduled Events.
 // For weekly recurring events each upcoming occurrence has independent RSVP data.
 import {Client,GatewayIntentBits,Events,ActionRowBuilder,ButtonBuilder,ButtonStyle,EmbedBuilder,PermissionsBitField} from 'discord.js';
@@ -28,6 +30,11 @@ function persist(){
  fs.renameSync(temp,statePath);
 }
 const client=new Client({intents:[GatewayIntentBits.Guilds]});
+if(process.env.DB_USER&&process.env.DB_PASSWORD!==undefined){
+ const ticketPool=createPool({host:'127.0.0.1',port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME||'eclipse_order',connectionLimit:4});
+ attachTickets(client,ticketPool);
+ client.once(Events.ClientReady,()=>{const tick=()=>ticketTick(ticketPool).catch(e=>console.error('Ticket scheduler unavailable',e.code||e.name));void tick();setInterval(tick,60000).unref();});
+}
 const operations=new Map();
 function serialized(key,work){
  const prior=operations.get(key)||Promise.resolve();
