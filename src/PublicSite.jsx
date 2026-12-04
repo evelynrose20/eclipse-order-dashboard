@@ -92,7 +92,7 @@ export default function PublicSite(){
   return()=>{active=false;controller.abort();document.removeEventListener('visibilitychange',onVisible)};
  },[]);
  useEffect(()=>{
-  document.title='Hydra — A Final Fantasy XIV Roleplay Free Company';
+  document.title='Hydra | FFXIV Vampire Family Roleplay';
   const handleEscape=e=>{if(e.key==='Escape'){setLetterOpen(false);setMenuOpen(false)}};
   window.addEventListener('keydown',handleEscape);
   return()=>window.removeEventListener('keydown',handleEscape);
