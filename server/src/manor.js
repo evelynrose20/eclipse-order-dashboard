@@ -1,6 +1,7 @@
 import {resolveSession} from './auth.js';
 const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
 const whole=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+export const farmYield=(level,workers)=>10*Number(level)+2*Math.min(Number(level),Math.max(0,Number(workers)||0));
 export const manorExpansionCost=(capacity)=>Math.max(5,Math.ceil(Number(capacity)/10)*5);
 async function stock(db,id,delta,actor,note){
  await db.execute('INSERT IGNORE INTO fc_material_stock(material_id,quantity) VALUES(?,0)',[id]);
@@ -15,10 +16,11 @@ export async function manorRoute(pool,req,path){
  if(req.method==='GET'&&path==='/manor'){
   const [[manor]]=await pool.query('SELECT * FROM hydra_manor WHERE id=1');
   const [food]=await pool.query('SELECT f.*,m.name,m.category,COALESCE(s.quantity,0) AS quantity FROM hydra_manor_food f JOIN fc_materials m ON m.id=f.material_id LEFT JOIN fc_material_stock s ON s.material_id=f.material_id ORDER BY f.kind,m.name');
+  const [[workers]]=await pool.query("SELECT COUNT(*) AS n FROM hydra_manor_residents h JOIN hydra_household_residents r ON r.id=h.resident_id WHERE h.housed=1 AND h.pupil=0 AND h.fed_day=UTC_DATE() AND r.assignment='agriculture'");
   const [farms]=await pool.query('SELECT f.*,m.name AS crop_name, f.ready_at<=UTC_TIMESTAMP() AS ready FROM hydra_manor_farms f JOIN fc_materials m ON m.id=f.crop_id ORDER BY f.id');
   const [menu]=await pool.query('SELECT p.*,m.name AS meal_name FROM hydra_manor_menu p JOIN fc_materials m ON m.id=p.material_id ORDER BY p.meal_day DESC,p.id DESC LIMIT 90');
   const [[population]]=await pool.query('SELECT COUNT(*) AS housed,COALESCE(SUM(fed_day=UTC_DATE()),0) AS fed,COALESCE(SUM(pupil),0) AS pupils FROM hydra_manor_residents WHERE housed=1');
-  return ok({manage,manor,population,food,farms,menu,expansion_cost:manorExpansionCost(manor.housing_capacity)});
+  return ok({manage,manor,population,food,farms:farms.map(f=>({...f,harvest_quantity:farmYield(f.level,workers.n)})),menu,expansion_cost:manorExpansionCost(manor.housing_capacity)});
  }
  if(req.method!=='POST'||!manage)return fail(403,'command_required');
  let raw='';for await(const c of req){raw+=c;if(raw.length>12000)return fail(413,'request_too_large')}let b;try{b=JSON.parse(raw)}catch{return fail(400,'invalid_request')}if(!b)return fail(400,'invalid_request');
@@ -57,8 +59,10 @@ export async function manorRoute(pool,req,path){
    const [[farm]]=await db.execute('SELECT *,ready_at<=UTC_TIMESTAMP() AS ready FROM hydra_manor_farms WHERE id=? FOR UPDATE',[b.id]);if(!farm)return fail(404,'farm_not_found');
    if(action==='farm_upgrade'){if(Number(farm.level)>=5)return fail(409,'expansion_limit');if(!await stock(db,'iron-ingot',-10*Number(farm.level),a.id,'Manor farm upgrade'))return fail(409,'insufficient_materials');await db.execute('UPDATE hydra_manor_farms SET level=level+1 WHERE id=?',[farm.id]);return ok({saved:true})}
    if(!farm.ready)return fail(409,'harvest_not_ready');
-   if(!await stock(db,farm.crop_id,10*Number(farm.level),a.id,'Manor farm harvest'))return fail(409,'stock_limit');
-   await db.execute('UPDATE hydra_manor_farms SET ready_at=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 1 DAY) WHERE id=?',[farm.id]);return ok({quantity:10*Number(farm.level)});
+   const [[workers]]=await db.query("SELECT COUNT(*) AS n FROM hydra_manor_residents h JOIN hydra_household_residents r ON r.id=h.resident_id WHERE h.housed=1 AND h.pupil=0 AND h.fed_day=UTC_DATE() AND r.assignment='agriculture'");
+   const quantity=farmYield(farm.level,workers.n);
+   if(!await stock(db,farm.crop_id,quantity,a.id,'Manor farm harvest'))return fail(409,'stock_limit');
+   await db.execute('UPDATE hydra_manor_farms SET ready_at=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 1 DAY) WHERE id=?',[farm.id]);return ok({quantity});
   }
   if(action==='plan'){
    if(typeof b.title!=='string'||!b.title.trim()||b.title.length>120||typeof b.material_id!=='string'||!whole(b.servings,1,10000)||typeof b.meal_day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.meal_day)||!Number.isFinite(Date.parse(b.meal_day))||new Date(b.meal_day).toISOString().slice(0,10)!==b.meal_day)return fail(400,'invalid_menu');
