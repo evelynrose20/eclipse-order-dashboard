@@ -5,9 +5,10 @@ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('World Administration is retired while factions and household supply remain reachable',async()=>{
  const workspace=await read('src/LocalWorkspace.jsx'),nav=await read('src/OrderNavigation.jsx'),server=await read('server/src/server.js');
  assert.doesNotMatch(workspace,/WorldAdministration|\['world','World Administration'/);
- assert.match(workspace,/\['factions','Factions & diplomacy'/);
+ assert.match(workspace,/\['factions','Factions of the realm'/);
  assert.match(workspace,/\['freight','Supply & Procurement'/);
  assert.match(nav,/COMMERCE & SUPPLIES/);
+ assert.match(nav,/factions:'economy'/);
  assert.doesNotMatch(nav,/WORLD & TERRITORY/);
  assert.doesNotMatch(server,/settlementTick|runSettlementSimulation|runIndustryAutomation/);
  assert.match(server,/world_administration_retired/);

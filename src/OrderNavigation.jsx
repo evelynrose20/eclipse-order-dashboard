@@ -7,7 +7,7 @@ const navIcon=id=>'fa-solid fa-'+(FA_NAV[id]||'circle');
 const SECTION_MAP={'discord-management':'administration',tickets:'administration',
  overview:'home',
  roster:'characters','household-residents':'characters',sheet:'characters',family:'characters',
- scenes:'activities',encounters:'activities',events:'activities',construction:'activities',factions:'administration',workshop:'economy',trade:'economy',freight:'economy',fronts:'economy',treasury:'economy',
+ scenes:'activities',encounters:'activities',events:'activities',construction:'activities',factions:'economy',workshop:'economy',trade:'economy',freight:'economy',fronts:'economy',treasury:'economy',
  chamber:'thralls','rna-research':'thralls','lineage-research':'thralls','blood-production':'thralls',
  profile:'community',directory:'community',transitions:'community',
  members:'administration',governance:'administration',lore:'administration',

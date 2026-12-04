@@ -5,6 +5,7 @@ import {ORDER_BRANCHES} from '../src/hydraBranches.js';
 
 const get=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const app=get('App.jsx'),site=get('src/PublicSite.jsx'),style=get('src/public-site.css');
+const clearances=get('src/hydraClearances.js');
 
 test('public homepage is the default and existing member portal remains separate',()=>{
  assert.match(app,/return <PublicSite\/>/);
@@ -21,7 +22,7 @@ test('public website includes Doman household identity, sections, and accessible
  assert.deepEqual(ORDER_BRANCHES.map(b=>[b.name,b.lead]),[['RNA','Master Researcher'],['The Thorn','Thornkeeper']]);
  assert.match(site,/ORDER_BRANCHES\.map/);
  for(const rank of ['The Two Sovereigns','Vampire Thralls']){
-  assert.ok(site.includes(rank),rank);
+  assert.ok((site+clearances).includes(rank),rank);
  }
  assert.match(site,/Vampire Thralls/);
  assert.match(site,/CLEARANCES/);
@@ -68,7 +69,7 @@ test('public site exposes two founding branches and ten clearances without displ
  assert.match(site,/ORDER_BRANCHES/);
  assert.deepEqual(ORDER_BRANCHES.map(b=>b.name),['RNA','The Thorn']);
  assert.match(site,/ORDER_BRANCHES\.map/);
- for(const name of ['The Two Sovereigns','Vampire Thralls'])assert.ok(site.includes(name),name);
+ for(const name of ['The Two Sovereigns','Vampire Thralls'])assert.ok((site+clearances).includes(name),name);
  assert.match(site,/hydra-clearance-grid/);
  assert.match(site,/hydra-branches/);
  assert.match(site,/Vampire Thralls/);

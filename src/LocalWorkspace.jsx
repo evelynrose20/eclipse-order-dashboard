@@ -1,9 +1,10 @@
+import {ORDER_BRANCHES} from './hydraBranches.js';
+import {HYDRA_CLEARANCES} from './hydraClearances.js';
 import {useHouseholdConfirm} from './HouseholdConfirm.jsx';
 import DiscordManagement from './DiscordManagement.jsx';
 import RecruitmentTickets from './RecruitmentTickets.jsx';
 import React,{useEffect,useState} from 'react';
 import {ACCOUNT_ROLES} from './OrderSheets.jsx';
-import {displayHydraRank} from './hydraMembershipTitles.js';
 import Encounters from './Encounters.jsx';
 import PlayerBattleView from './PlayerBattleView.jsx';
 import EventBoard from './EventBoard.jsx';
@@ -43,8 +44,7 @@ const memberIdentity=member=>{
  return label&&!/^discord-\d+@members\.eclipse\.invalid$/i.test(label)?label:'Family member';
 };
 const memberMonogram=memberIdentityValue=>memberIdentityValue.trim().split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()||'').join('')||'EO';
-const primaryOrderRank=profile=>['leadership','snakes','fangs','golden_claws','household','membership']
- .map(track=>displayHydraRank(profile?.order_rank_titles?.[track],profile?.order_ranks?.[track],track)).find(Boolean)||'Family member';
+const primaryOrderRank=profile=>{const n=Number(profile.hydra_standing?.clearance||1);return String(n).padStart(3,'0')+' · '+(HYDRA_CLEARANCES[n-1]?.[1]||'Guest')};
 const ROLE_OPTIONS=['member','handler','high_command','domina'];
 const field=(label,value,update)=> <label className="field"><span>{label}</span><input value={value??''} onChange={e=>update(e.target.value)}/></label>;
 const canManage=role=>role==='domina'||role==='high_command';
@@ -57,7 +57,6 @@ export default function LocalWorkspace({profile,request,onLogout}){
  const [constructionEventId,setConstructionEventId]=useState('');
  const [menuOpen,setMenuOpen]=useState(false);
  const [members,setMembers]=useState([]);
- const [rankCatalog,setRankCatalog]=useState([]);
  const [servitudeRanks,setServitudeRanks]=useState([]);
  const [characters,setCharacters]=useState([]);
  const [selected,setSelected]=useState('');
@@ -77,8 +76,8 @@ export default function LocalWorkspace({profile,request,onLogout}){
   setCharacters(roster);
   setSelected(old=>old&&roster.some(c=>c.id===old)?old:roster[0]?.id||'');
   if(profile.role==='domina'){
-   const [accounts,catalog]=await Promise.all([request('/admin/accounts'),request('/admin/order-ranks')]);
-   setMembers(accounts);setRankCatalog(catalog.ranks||[]);
+   const accounts=await request('/admin/accounts');
+   setMembers(accounts);
   }
  };
  useEffect(()=>{load().catch(err=>setMessage(err.message));reloadClasses().catch(err=>setMessage(err.message));request('/characters/servitude-ranks').then(data=>setServitudeRanks(data.ranks||[])).catch(err=>setMessage(err.message))},[profile.id]);
@@ -109,7 +108,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   ['encounters','Encounters & dice','⚄'],
   ['events','Events & signups','◷'],
   // Existing event-linked construction campaigns remain accessible from Events.
-  ['factions','Factions & diplomacy','✧'],
+  ['factions','Factions of the realm','✧'],
   ['construction','Construction & Restoration','◇'],
   ['lore','House Chronicles','✦'],
   ['workshop','Workshop & Garden','♧'],
@@ -125,7 +124,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   ['profile','My RP preferences','♡'],
   ['directory','Member RP profiles','♧'],
   ['transitions','Binding requests','◇'],
-  ['settings','Household regulations','⚙']
+  ...(admin?[['settings','Household regulations','⚙']]:[])
  ];
  const act=async(id,action,payload={})=>{
   setBusy(true);setMessage('');
@@ -182,7 +181,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
      <div className="eo-toolbar"><h2>Pending membership requests ({pending.length})</h2><button className="btn secondary" onClick={()=>load().catch(err=>setMessage(err.message))}>Refresh</button></div>
      {!pending.length?<div className="panel"><p>No pending account requests.</p></div>:pending.map(m=><article className="eo-member" key={m.user_id}><div><strong>{m.display_name}</strong><small>{memberIdentity(m)}</small><span>Requested {new Date(m.created_at).toLocaleDateString()}</span></div><div className="eo-actions"><button className="eo-primary" disabled={busy} onClick={()=>act(m.user_id,'approve')}>Approve</button><button disabled={busy} onClick={async()=>{if(await confirmAction('Reject this membership request?'))act(m.user_id,'reject')}}>Reject</button></div></article>)}
      <h2 className="eo-member-title">Approved accounts</h2><p className="muted">Family standing reflects a member's place in Hydra. Website access is managed separately from in-character household standing.</p>
-     {active.map(m=><article className="eo-member" key={m.user_id}><div><strong>{memberIdentity(m)}</strong><small>{m.role==='domina'?'Household leadership':'Family member'}</small></div><div className="eo-actions"><label>Website access<select value={m.role} disabled={busy||m.user_id===profile.id} onChange={e=>act(m.user_id,'role',{role:e.target.value})}>{ROLE_OPTIONS.map(role=><option value={role} key={role}>{ACCOUNT_ROLES[role]?.label||role}</option>)}</select></label>{['leadership','membership','snakes','fangs','golden_claws','household'].map(track=><label key={track}>{({leadership:'Household Council',membership:'Household Membership',snakes:'Intelligence Records',fangs:'House Guard Records',golden_claws:'House Enterprises',household:'Research & Alchemy'})[track]}<select value={m.order_ranks?.[track]||''} disabled={busy||m.user_id===profile.id} onChange={e=>act(m.user_id,'order-rank',{track,code:e.target.value})}><option value="">Not assigned</option>{rankCatalog.filter(r=>r.track===track).map(r=><option value={r.code} key={r.code}>{displayHydraRank(r.title,r.code,r.track)}</option>)}</select></label>)}<button type="button" className="eo-revoke-access" disabled={busy||m.user_id===profile.id} onClick={async()=>{if(await confirmAction('Remove '+memberIdentity(m)+' from Approved Accounts and revoke all active sessions? Their character records will be preserved.'))act(m.user_id,'remove-access')}}><i className="fa-solid fa-user-slash" aria-hidden="true"/> Remove access</button></div></article>)}
+     {active.map(m=><article className="eo-member" key={m.user_id}><div><strong>{memberIdentity(m)}</strong><small>{m.role==='domina'?'Household leadership':'Family member'}</small></div><div className="eo-actions"><label>Website access<select value={m.role} disabled={busy||m.user_id===profile.id} onChange={e=>act(m.user_id,'role',{role:e.target.value})}>{ROLE_OPTIONS.map(role=><option value={role} key={role}>{ACCOUNT_ROLES[role]?.label||role}</option>)}</select></label><label>Household clearance<select value={m.hydra_standing?.clearance||1} disabled={busy||m.user_id===profile.id||Number(m.hydra_standing?.clearance)===10} onChange={e=>act(m.user_id,'hydra-standing',{field:'clearance',value:Number(e.target.value)})}>{Number(m.hydra_standing?.clearance)===10&&<option value={10}>010 · Sovereign</option>}{HYDRA_CLEARANCES.slice(0,9).map(([code,title])=><option key={code} value={Number(code)}>{code} · {title}</option>)}</select></label><label>Household membership<select value={m.order_ranks?.membership||'freshscales'} disabled={busy||m.user_id===profile.id} onChange={e=>act(m.user_id,'order-rank',{track:'membership',code:e.target.value})}><option value="freshscales">Petitioner</option><option value="voidscales">Nightsworn</option></select></label>{ORDER_BRANCHES.map((branch,index)=>{const field=index===0?'rna_rank':'thorn_rank';return <label key={field}>{branch.name}<select value={m.hydra_standing?.[field]||0} disabled={busy||m.user_id===profile.id} onChange={e=>act(m.user_id,'hydra-standing',{field,value:Number(e.target.value)})}><option value={0}>Not assigned</option>{branch.ranks.map((rank,i)=><option key={rank} value={i+1}>{rank}</option>)}</select></label>})}<button type="button" className="eo-revoke-access" disabled={busy||m.user_id===profile.id} onClick={async()=>{if(await confirmAction('Remove '+memberIdentity(m)+' from Approved Accounts and revoke all active sessions? Their character records will be preserved.'))act(m.user_id,'remove-access')}}><i className="fa-solid fa-user-slash" aria-hidden="true"/> Remove access</button></div></article>)}
      <details className="panel eo-revoked-accounts"><summary>Removed / rejected accounts ({removed.length})</summary>
       <p className="muted">These accounts cannot sign in. Their existing characters and historical records are preserved. Restoring access requires current Discord server membership.</p>
       {removed.length?removed.map(m=><article className="eo-member" key={m.user_id}><div><strong>{memberIdentity(m)}</strong><small>Website access revoked</small></div><div className="eo-actions"><button type="button" disabled={busy||m.user_id===profile.id} onClick={async()=>{if(await confirmAction('Restore '+memberIdentity(m)+' to Approved Accounts? Discord membership will be checked first.'))act(m.user_id,'restore-access')}}>Restore access</button></div></article>):<p className="muted">No removed accounts.</p>}
@@ -224,7 +223,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='profile'&&<><DiscordAccountConnection request={request} readOnly={playerPreview}/><ProfileConsent readOnly={playerPreview}/></>}
     {tab==='directory'&&<MemberRPDirectory/>}
     {tab==='transitions'&&<CharacterTransitions key={playerPreview?'player':'staff'} readOnly={playerPreview} characters={visibleCharacters} role={playerPreview?'member':profile.role} userId={profile.id} onRefresh={load}/>}
-    {tab==='settings'&&<FCSettings role={playerPreview?'member':profile.role} request={request}/>}
+    {tab==='settings'&&admin&&<FCSettings role={playerPreview?'member':profile.role} request={request}/>}
    </div>
   </main>
  {confirmationDialog}
