@@ -74,6 +74,13 @@ Rules:
 - Confirmation is for destructive/irreversible actions; avoid repetitive confirmation dialogs for routine navigation.
 - Preserve histories, archived records, previous achievements, and restoration options. No destructive data migration merely to simplify UI.
 
+### Mandatory shared item and inventory picker
+
+- Use `src/MaterialPicker.jsx` whenever users choose materials, resources, cargo, inventory goods, equipment items or item-catalog entries. Do not replace it with native dropdowns, raw ID fields, or new independently implemented item pickers.
+- Pass existing catalogue records through `options` (including names, categories, quantities and descriptions where available), and use the component's `value`, `onChange`, `ariaLabel`, `disabled`, and `required` props. Preserve duplicate-item restrictions and other eligibility constraints.
+- This applies equally to player screens, staff administration, commission requirements, crafting recipes, warehouses, logistics, research, and nested editing dialogs. Verify search, category filters, stock display, selection, keyboard focus, and opening/closing inside another modal.
+- For other searchable entity fields, reuse the existing `SearchPicker` when appropriate. Native selects remain suitable for short fixed enums, such as status or difficulty, not item catalogues.
+
 ## 6. Game systems must feel connected
 
 - A facility or installation is part of the **same world**, with actual map location, controlling faction, conditions, troops/resources, supply routes, and other existing systems.
@@ -111,6 +118,7 @@ Before committing or merging a new screen:
 
 - [ ] Read the CSS/components immediately surrounding the feature and identify its native design patterns.
 - [ ] Confirm colors, typography, icon style, corner radius, spacing, form controls, and tabs match existing World Administration / dashboard styles.
+- [ ] All material, cargo and inventory item selections use the shared MaterialPicker, including nested dialogs; no native item dropdowns or raw item IDs.
 - [ ] No isolated purple/fantasy/modern-SaaS rebrand; no giant duplicate hero or KPI block.
 - [ ] The first desktop viewport shows useful working content, not excessive decoration or empty states.
 - [ ] Empty, populated, loading, error, selected, damaged, and archived/rebuilding states are all coherent.

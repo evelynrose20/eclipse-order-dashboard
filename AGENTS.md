@@ -10,6 +10,8 @@ Server routes and authorization live in `server/src/`; additive SQL migrations l
 
 **Before adding or changing any authenticated dashboard UI, read and follow [docs/DASHBOARD-DESIGN-RULES.md](docs/DASHBOARD-DESIGN-RULES.md).** It defines the required Hydra gothic-aristocratic vampire-family visual language, dense strategy-game layouts, native controls, accessible popups, meaningful empty states, and screenshot comparison checks. Never introduce an independent theme or repeat giant headers/KPI rows inside an existing tab. The original disconnected Military Installations panel is an anti-reference. Preserve dense functional workflows while applying the Hydra family design system. Treat visual consistency and player-facing language as release requirements, not optional polish.
 
+**Mandatory shared item picker:** Use `src/MaterialPicker.jsx` for all material, resource, inventory item, cargo and item-catalog selection. Do not use native `<select>` elements, raw item-ID inputs or new custom pickers for these fields. This applies to all forms and modals, including staff tools. For other searchable entity selection, reuse `SearchPicker` where appropriate. Verify this in every UI review.
+
 ## Non-negotiable rules
 
 1. Verify private-record access on the server, not by hiding UI elements. Bound players cannot receive sealed sheet details through API responses.
