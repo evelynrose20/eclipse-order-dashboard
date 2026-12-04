@@ -23,5 +23,5 @@ CREATE TABLE IF NOT EXISTS hydra_rna_grants (
  record_id BIGINT UNSIGNED PRIMARY KEY, amount INT UNSIGNED NOT NULL, granted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
  FOREIGN KEY(record_id) REFERENCES hydra_rna_petitions(record_id)
 ) ENGINE=InnoDB;
-ALTER TABLE order_treasury_ledger MODIFY COLUMN category ENUM('trade','daily_pay','mission','research') NOT NULL;
+ALTER TABLE order_treasury_ledger MODIFY COLUMN category ENUM('trade','daily_pay','mission','front_share','research') NOT NULL;
 INSERT IGNORE INTO schema_migrations(version) VALUES('153_hydra_rna_collaboration');
