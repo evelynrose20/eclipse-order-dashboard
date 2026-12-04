@@ -11,6 +11,8 @@ export function craftQuality(level,stationLevel,roll){
  return score>=120?'masterwork':score>=100?'exceptional':score>=80?'superior':score>=55?'fine':'normal';
 }
 export async function advancedGate(conn,kind,id,characterId){
+ const [[research]]=await conn.execute("SELECT v.state FROM fc_research_blueprints b LEFT JOIN hydra_rna_reviews v ON v.project_id=b.project_id WHERE b.kind=? AND b.blueprint_id=?",[kind,id]);
+ if(research&&research.state!=='approved')return {allowed:false,error:'research_not_approved'};
  const [[rule]]=await conn.execute('SELECT discovery,station_id,station_level,quality_enabled FROM fc_advanced_blueprints WHERE kind=? AND blueprint_id=? FOR UPDATE',[kind,id]);
  if(!rule)return {allowed:true,rule:null,stationLevel:1};
  if(rule.discovery!=='public'){
@@ -32,15 +34,18 @@ export async function recordCraftQuality(conn,gate,kind,id,characterId,quantity,
  return quality;
 }
 export async function advancedState(pool,accountId){
- const [[stations],[rules],[knowledge],[lessons],[history],[recipients]]=await Promise.all([
+ const [[stations],[rules],[knowledge],[lessons],[history],[recipients],[research],[apprenticeships],[projects]]=await Promise.all([
   pool.query('SELECT id,name,level,enabled FROM fc_crafting_stations ORDER BY name'),
   pool.query('SELECT kind,blueprint_id,discovery,station_id,station_level,quality_enabled FROM fc_advanced_blueprints'),
   pool.execute('SELECT k.* FROM character_blueprint_knowledge k JOIN characters c ON c.id=k.character_id WHERE c.player_account_id=?',[accountId]),
   pool.execute('SELECT l.*,m.character_name AS mentor_name,s.character_name AS student_name FROM fc_crafting_lessons l JOIN characters m ON m.id=l.mentor_id JOIN characters s ON s.id=l.student_id WHERE m.player_account_id=? OR s.player_account_id=? ORDER BY l.id DESC LIMIT 100',[accountId,accountId]),
   pool.execute('SELECT q.* FROM fc_craft_quality_log q JOIN characters c ON c.id=q.character_id WHERE c.player_account_id=? ORDER BY q.id DESC LIMIT 100',[accountId]),
-  pool.query('SELECT id,character_name AS name FROM characters WHERE player_account_id IS NOT NULL ORDER BY character_name')
+  pool.query('SELECT id,character_name AS name FROM characters WHERE player_account_id IS NOT NULL ORDER BY character_name'),
+  pool.query("SELECT b.kind,b.blueprint_id,CASE WHEN v.state='approved' THEN 1 ELSE 0 END AS unlocked FROM fc_research_blueprints b LEFT JOIN hydra_rna_reviews v ON v.project_id=b.project_id"),
+  pool.execute("SELECT l.*,m.character_name AS mentor_name,s.character_name AS student_name FROM fc_profession_apprenticeships l JOIN characters m ON m.id=l.mentor_id JOIN characters s ON s.id=l.student_id WHERE m.player_account_id=? OR s.player_account_id=? ORDER BY l.id DESC",[accountId,accountId]),
+  pool.execute("SELECT DISTINCT p.id,p.title FROM hydra_rna_projects p LEFT JOIN hydra_rna_team t ON t.project_id=p.id WHERE p.owner_id=? OR p.visibility='household' OR t.account_id=? OR EXISTS(SELECT 1 FROM accounts a WHERE a.id=? AND a.account_role='domina') ORDER BY p.title",[accountId,accountId,accountId])
  ]);
- return {stations,rules,knowledge,lessons,history,recipients};
+ return {stations,rules,knowledge,lessons,history,recipients,research,apprenticeships,projects};
 }
 async function professionEligible(conn,characterId,kind,id,extra=0){
  const [[r]]=await conn.execute('SELECT profession_id,required_level FROM fc_profession_blueprints WHERE kind=? AND blueprint_id=?',[kind,id]);
@@ -48,12 +53,48 @@ async function professionEligible(conn,characterId,kind,id,extra=0){
  const [[p]]=await conn.execute('SELECT xp FROM character_professions WHERE character_id=? AND profession_id=?',[characterId,r.profession_id]);
  return !!p&&professionProgress(p.xp).level>=Math.min(20,Number(r.required_level)+extra);
 }
-export async function advancedAction(conn,user,command,action,b,checkCharacter){
+export async function advancedAction(conn,user,command,action,b,checkCharacter,stockChange){
+ if(!b)return fail(400,'invalid_request');
  const owns=async id=>{if(!uuid(id))return false;const [[owned]]=await conn.execute('SELECT id FROM characters WHERE id=? AND player_account_id=?',[id,user.id]);return !!owned&&await checkCharacter(conn,user,id,{wilderness:true})};
+ if(action==='upgrade_station'){
+  if(!command||!key(b.id))return fail(403,'command_required');
+  const [[s]]=await conn.execute('SELECT level FROM fc_crafting_stations WHERE id=? FOR UPDATE',[b.id]);
+  if(!s||Number(s.level)>=5)return fail(409,'station_upgrade_unavailable');
+  const cost=Number(s.level)*5;
+  if(!await stockChange(conn,'iron-ingot',-cost,'upgrade',user.id,null,'Crafting station '+b.id))return fail(409,'insufficient_materials');
+  await conn.execute('UPDATE fc_crafting_stations SET level=level+1 WHERE id=?',[b.id]);return ok({status:'upgraded'});
+ }
+ if(action==='apprentice_offer'){
+  if(!await owns(b.mentor_id)||!uuid(b.student_id)||b.mentor_id===b.student_id||!key(b.profession_id))return fail(403,'invalid_apprenticeship');
+  const [[mentor]]=await conn.execute('SELECT xp FROM character_professions WHERE character_id=? AND profession_id=?',[b.mentor_id,b.profession_id]);
+  const [[student]]=await conn.execute('SELECT id FROM characters WHERE id=? AND player_account_id IS NOT NULL AND collar_bound=1',[b.student_id]);
+  if(!mentor||professionProgress(mentor.xp).level<5||!student)return fail(403,'apprenticeship_requirements_not_met');
+  await conn.execute("INSERT INTO fc_profession_apprenticeships(mentor_id,student_id,profession_id) VALUES(?,?,?) ON DUPLICATE KEY UPDATE state=IF(state='declined','pending',state)",[b.mentor_id,b.student_id,b.profession_id]);return ok({status:'offered'});
+ }
+ if(action==='apprentice_respond'){
+  if(!integer(b.lesson_id,1,Number.MAX_SAFE_INTEGER)||!['accepted','declined'].includes(b.state))return fail(400,'invalid_apprenticeship');
+  const [[l]]=await conn.execute('SELECT * FROM fc_profession_apprenticeships WHERE id=? FOR UPDATE',[b.lesson_id]);
+  if(!l||l.state!=='pending'||!await owns(l.student_id))return fail(403,'apprenticeship_unavailable');
+  if(b.state==='accepted'){
+   const [[mentor]]=await conn.execute('SELECT xp FROM character_professions WHERE character_id=? AND profession_id=?',[l.mentor_id,l.profession_id]);
+   if(!mentor||professionProgress(mentor.xp).level<5)return fail(403,'mentor_requirements_not_met');
+   await conn.execute('INSERT IGNORE INTO character_professions(character_id,profession_id,xp) VALUES(?,?,0)',[l.student_id,l.profession_id]);
+  }
+  await conn.execute('UPDATE fc_profession_apprenticeships SET state=? WHERE id=?',[b.state,l.id]);return ok({status:b.state});
+ }
+ if(action==='research'){
+  if(!command||!kindValid(b.kind)||!key(b.blueprint_id))return fail(403,'command_required');
+  const [[blueprint]]=await conn.execute('SELECT id FROM '+blueprintTable(b.kind)+' WHERE id=?',[b.blueprint_id]);if(!blueprint)return fail(404,'blueprint_not_found');
+  if(b.project_id===null){await conn.execute('DELETE FROM fc_research_blueprints WHERE kind=? AND blueprint_id=?',[b.kind,b.blueprint_id]);return ok({status:'unlinked'})}
+  if(!integer(b.project_id,1,Number.MAX_SAFE_INTEGER))return fail(400,'invalid_project');
+  const [[project]]=await conn.execute("SELECT p.id FROM hydra_rna_projects p WHERE p.id=? AND (p.owner_id=? OR p.visibility='household' OR EXISTS(SELECT 1 FROM hydra_rna_team t WHERE t.project_id=p.id AND t.account_id=?) OR ?=1)",[b.project_id,user.id,user.id,user.account_role==='domina'?1:0]);
+  if(!project)return fail(404,'project_not_found');
+  await conn.execute('INSERT INTO fc_research_blueprints(kind,blueprint_id,project_id) VALUES(?,?,?) ON DUPLICATE KEY UPDATE project_id=VALUES(project_id)',[b.kind,b.blueprint_id,b.project_id]);return ok({status:'linked'});
+ }
  if(action==='station'){
   if(!command)return fail(403,'command_required');
   if(!key(b?.id)||typeof b.name!=='string'||!b.name.trim()||b.name.length>100||!integer(b.level,1,5)||typeof b.enabled!=='boolean')return fail(400,'invalid_station');
-  await conn.execute('INSERT INTO fc_crafting_stations(id,name,level,enabled) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name),level=VALUES(level),enabled=VALUES(enabled)',[b.id,b.name.trim(),b.level,b.enabled?1:0]);return ok({status:'saved'});
+  await conn.execute('INSERT INTO fc_crafting_stations(id,name,level,enabled) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE name=VALUES(name),enabled=VALUES(enabled)',[b.id,b.name.trim(),1,b.enabled?1:0]);return ok({status:'saved'});
  }
  if(['rule','study','grant','offer'].includes(action)){
   if(!kindValid(b?.kind)||!key(b.blueprint_id))return fail(400,'invalid_blueprint');
