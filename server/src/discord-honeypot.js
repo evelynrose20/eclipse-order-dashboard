@@ -1,5 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import {discordConfig} from './discord-management.js';
 import {ChannelType,Events,PermissionFlagsBits} from 'discord.js';
 
 const validId=value=>typeof value==='string'&&/^\d{15,25}$/.test(value);
@@ -11,68 +10,59 @@ export function trapDecision(message,channelId,selfId,enabledAt){
 export function honeypotPayload(count){
  return {embeds:[{title:'⚠ HYDRA — BOT HONEYPOT',color:0x792632,description:'This channel is a security trap, not a conversation channel. **Do not post here.** Posting here can trigger an immediate automatic server ban, including for human accounts. This channel is not for testing or conversation.',fields:[{name:'Accounts trapped',value:String(count),inline:true}],footer:{text:'HYDRA Security • Unique accounts automatically banned • not verified bot identities'}}],allowedMentions:{parse:[]}};
 }
-export function attachHoneypot(client,{guildId,channelId,directory,excludedChannelId}){
- if(!channelId)return;
- if(!validId(channelId)||channelId===excludedChannelId){console.error('Honeypot disabled: choose a dedicated channel different from announcements.');return;}
- const file=path.join(directory,'honeypot.json');
- let state={guildId,channelId,enabledAt:Date.now(),noticeId:null,banned:{}};
- try{
-  const old=JSON.parse(fs.readFileSync(file,'utf8'));
-  if(old.guildId!==guildId||old.channelId!==channelId)throw Error('Honeypot channel changed. Archive honeypot.json before switching channels.');
-  if(!Number.isFinite(old.enabledAt)||!old.banned||typeof old.banned!=='object')throw Error('Invalid honeypot state');
-  state=old;
- }catch(e){if(e.code!=='ENOENT'){console.error('Honeypot disabled:',e.message);return;}}
- const save=()=>{const temp=file+'.tmp';fs.writeFileSync(temp,JSON.stringify(state,null,2),'utf8');fs.renameSync(temp,file);};
- try{save()}catch(e){console.error('Honeypot disabled: cannot persist state',e.message);return;}
- let channel,armed=false,queue=Promise.resolve();
+export function attachHoneypot(client,{guildId,pool,excludedChannelId}){
+ let active=null,queue=Promise.resolve();
  const serialize=fn=>{queue=queue.catch(()=>{}).then(fn);queue.catch(e=>console.error('Honeypot:',e.code||e.message));return queue;};
  const remove=async m=>{try{await m.delete()}catch(e){if(e.code!==10008)throw e;}};
- async function notice(){
-  const body=honeypotPayload(Object.keys(state.banned).length);
-  if(state.noticeId){try{const m=await channel.messages.fetch(state.noticeId);if(m.author.id===client.user.id){await m.edit(body);return;}}catch(e){if(e.code!==10008)throw e;}}
-  const m=await channel.send(body);state.noticeId=m.id;save();
+ const desired=async()=>{const c=await discordConfig(pool);return c.honeypotEnabled?c.honeypotChannel:'';};
+ async function notice(a){
+  const [[row]]=await pool.query('SELECT COUNT(DISTINCT discord_id) AS n FROM hydra_discord_moderation WHERE action="honeypot"');
+  const body=honeypotPayload(Number(row.n));
+  if(a.noticeId){try{const m=await a.channel.messages.fetch(a.noticeId);if(m.author.id===client.user.id){await m.edit(body);return;}}catch(e){if(e.code!==10008)throw e;}}
+  // Reuse the warning after a restart rather than accumulating embeds.
+  const recent=await a.channel.messages.fetch({limit:100});
+  const old=recent.find(m=>m.author.id===client.user.id&&m.embeds[0]?.title==='⚠ HYDRA — BOT HONEYPOT');
+  const m=old?await old.edit(body):await a.channel.send(body);a.noticeId=m.id;
  }
- async function processMessage(m,live){
-  if(m.id===state.noticeId)return;
-  const decision=trapDecision(m,channelId,client.user.id,state.enabledAt);
-  // Old history and bot-owned obsolete notices are removed, never used to retroactively ban.
-  if(!live||decision==='delete'||decision==='ignore'){await remove(m);return;}
-  const member=await channel.guild.members.fetch(m.author.id).catch(e=>{if(e.code===10007)return null;throw e;});
-  // Avoid irreversible mistakes against server owners, moderation staff and the bot itself.
-  if(member&&!member.permissions.has(PermissionFlagsBits.Administrator)&&!member.permissions.has(PermissionFlagsBits.ManageGuild)&&member.bannable){
-   await channel.guild.members.ban(m.author.id,{reason:'Posted in explicitly designated HYDRA honeypot channel',deleteMessageSeconds:0});
-   state.banned[m.author.id]=Date.now();save();
-  }else console.warn('Honeypot removed message but could not ban account',m.author.id);
-  await remove(m);
-  await notice();
- }
- async function sweep(){
+ async function sweep(a){
   let before;
   for(;;){
-   const page=await channel.messages.fetch({limit:100,...(before?{before}:{})});
-   if(!page.size)break;
-   before=page.last().id;
-   for(const m of page.values())if(m.id!==state.noticeId){try{await processMessage(m,false)}catch(e){console.error('Honeypot cleanup failed',m.id,e.code||e.message);}}
+   if(await desired()!==a.channel.id)return;
+   const page=await a.channel.messages.fetch({limit:100,...(before?{before}:{})});
+   if(!page.size)break;before=page.last().id;
+   for(const m of page.values())if(m.id!==a.noticeId&&m.createdTimestamp<a.enabledAt)await remove(m).catch(e=>console.error('Honeypot cleanup failed',e.code||e.name));
    if(page.size<100)break;
   }
-  await notice();
+  await notice(a);
  }
- client.once(Events.ClientReady,()=>serialize(async()=>{
-  channel=await client.channels.fetch(channelId);
+ async function reconcile(){
+  const channelId=await desired();
+  if(active?.channel.id===channelId){await sweep(active);return;}
+  const previous=active;active=null;
+  if(previous?.noticeId){try{const m=await previous.channel.messages.fetch(previous.noticeId);if(m.author.id===client.user.id)await m.delete();}catch(e){if(e.code!==10008)console.warn('Old honeypot notice could not be removed',e.code||e.name);}}
+  if(!validId(channelId)||channelId===excludedChannelId)return;
+  const channel=await client.channels.fetch(channelId);
   if(channel?.guildId!==guildId||channel.type!==ChannelType.GuildText)throw Error('Choose a dedicated guild text channel.');
   const me=channel.guild.members.me||await channel.guild.members.fetchMe();
-  const needed=[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.EmbedLinks];
-  if(!channel.permissionsFor(me)?.has(needed)||!me.permissions.has(PermissionFlagsBits.BanMembers))throw Error('Missing honeypot permissions; enforcement disabled.');
-  await notice();
-  // Reset the live boundary on startup; offline messages are deleted, not used for bans.
-  state.enabledAt=Date.now();save();armed=true;
-  await sweep();
-  console.log('HYDRA honeypot active',channelId);
-  setInterval(()=>serialize(sweep),300000).unref();
- }));
+  if(!channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageMessages,PermissionFlagsBits.EmbedLinks])||!me.permissions.has(PermissionFlagsBits.BanMembers))throw Error('Missing honeypot permissions.');
+  const a={channel,noticeId:null,enabledAt:Date.now()};await notice(a);active=a;await sweep(a);
+ }
+ client.once(Events.ClientReady,()=>{void serialize(reconcile);setInterval(()=>serialize(reconcile),30000).unref();});
  client.on(Events.MessageCreate,m=>{
-  if(!armed||m.guildId!==guildId||m.channelId!==channelId||m.author?.id===client.user.id)return;
-  void serialize(async()=>{try{await processMessage(m,true)}catch(e){console.error('Honeypot enforcement failed',e.code||e.message);await remove(m).catch(()=>{});}});
+  if(!active||m.guildId!==guildId||m.channelId!==active.channel.id||m.author?.id===client.user.id)return;
+  const a=active;
+  void serialize(async()=>{
+   if(active!==a||await desired()!==m.channelId)return;
+   try{
+    if(trapDecision(m,a.channel.id,client.user.id,a.enabledAt)==='ban'){
+     const member=await a.channel.guild.members.fetch({user:m.author.id,force:true}).catch(e=>{if(e.code===10007)return null;throw e;});
+     if(member&&!member.permissions.has(PermissionFlagsBits.Administrator)&&!member.permissions.has(PermissionFlagsBits.ManageGuild)&&member.bannable){
+      await member.ban({reason:'Posted in designated HYDRA honeypot',deleteMessageSeconds:0});
+      await pool.execute('INSERT INTO hydra_discord_moderation(action,discord_id,actor,reason) VALUES(?,?,?,?)',['honeypot',m.author.id,'system','Posted in designated honeypot']);
+     }
+    }
+   }finally{await remove(m).catch(e=>console.error('Honeypot deletion failed',e.code||e.name));await notice(a);}
+  });
  });
- client.on(Events.MessageDelete,m=>{if(armed&&m.channelId===channelId&&m.id===state.noticeId)void serialize(notice);});
+ client.on(Events.MessageDelete,m=>{if(active&&m.channelId===active.channel.id&&m.id===active.noticeId)void serialize(()=>active?notice(active):undefined);});
 }
