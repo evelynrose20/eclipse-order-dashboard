@@ -63,7 +63,7 @@ export async function geneticsAction(db,user,path,b,{stockChange,advanceGardenGr
  if(path==='/workshop/garden/genetics/environment'){
   if(!command(user))return fail(403,'command_required');
   if(!int(b.plot_id,1,255)||!envs.includes(b.environment))return fail(400,'invalid_environment');
-  await advanceGardenGrowth(db,b.plot_id);
+  if(!await advanceGardenGrowth(db,b.plot_id))return fail(503,'garden_genetics_unavailable');
   const [res]=await db.execute('UPDATE fc_garden_bed_genetics SET environment=? WHERE plot_id=?',[b.environment,b.plot_id]);
   return res.affectedRows?ok({status:'saved'}):fail(404,'cultivated_bed_required');
  }
@@ -71,7 +71,7 @@ export async function geneticsAction(db,user,path,b,{stockChange,advanceGardenGr
   if(!int(b.plot_a,1,255)||!int(b.plot_b,1,255)||b.plot_a===b.plot_b)return fail(400,'choose_two_distinct_beds');
   if(!await workshopCharacterAllowed(db,user,b.character_id))return fail(403,'workshop_rank_required');
   const ids=[b.plot_a,b.plot_b].sort((a,b)=>a-b);
-  for(const p of ids)await advanceGardenGrowth(db,p);
+  for(const p of ids)if(!await advanceGardenGrowth(db,p))return fail(503,'garden_genetics_unavailable');
   const [parents]=await db.execute('SELECT p.id AS plot_id,p.growth,p.health,c.* FROM fc_garden_plots p JOIN fc_garden_bed_genetics g ON g.plot_id=p.id JOIN fc_garden_cultivars c ON c.id=g.cultivar_id WHERE p.id IN (?,?) ORDER BY p.id FOR UPDATE',ids);
   if(parents.length!==2||parents.some(p=>Number(p.growth)<100||Number(p.health)<60))return fail(409,'two_healthy_mature_cultivars_required');
   const [a,z]=parents,child=inheritCultivar(a,z),seedCount=1+Math.floor(child.fertility/40);
