@@ -27,6 +27,7 @@ const config=async db=>{
  const c={...defaults,...parse((await db.query('SELECT config FROM hydra_ticket_settings WHERE id=1'))[0][0]?.config||{})};
  c.questions={...questions,...c.questions};c.requestRouting=Object.fromEntries(requestKinds.map(k=>[k,{...requestRouting[k],...c.requestRouting?.[k]}]));
  if(!Array.isArray(c.panels))c.panels=[{...joiningPanel,channel:c.panel,message:c.panelMessage,publishedChannel:c.panelMessage?c.panel:''}];
+ if(!c.panels.some(p=>p.id==='household-support'))c.panels.push({id:'household-support',title:'✦ HOUSEHOLD SUPPORT',description:'**Talk with Princess Suki** — Open a private conversation directly with Suki.\n\n**Report an issue** — Request assistance with a concern or problem.\n\n**RP Request (Officer Ticket)** — Propose a branch, event or other RP activity.\n\n**Research Proposal** — Submit a research idea for review.',color:'#792632',channel:'',message:'',publishedChannel:'',buttons:requestKinds.map(k=>({kind:k,label:labels[k],emoji:'',style:2}))});
  return c;
 };
 function validatePanel(p){
@@ -134,7 +135,7 @@ async function createTicket(client,pool,i,c,kind,key,d){
  const [result]=await db.execute('INSERT INTO hydra_tickets(applicant,kind,answers,active_key) VALUES(?,?,?,?)',[i.user.id,kind,JSON.stringify(answers),key]);
  const n=result.insertId;
  const allow=String(PermissionFlagsBits.ViewChannel|PermissionFlagsBits.SendMessages|PermissionFlagsBits.ReadMessageHistory);
- let ch;try{ch=await r.post(Routes.guildChannels(guild()),{body:{name:kind+'-'+n,type:ChannelType.GuildText,parent_id:routing.category,permission_overwrites:[{id:guild(),type:0,deny:String(PermissionFlagsBits.ViewChannel)},{id:kind==='suki'?routing.recipient:routing.role,type:kind==='suki'?1:0,allow},{id:i.user.id,type:1,allow},{id:client.user.id,type:1,allow}]}});}catch(e){await db.execute("UPDATE hydra_tickets SET status='creation_failed',active_key=NULL WHERE id=?",[n]);throw e;}
+ let ch;try{ch=await r.post(Routes.guildChannels(guild()),{body:{name:kind+'-'+n,type:ChannelType.GuildText,parent_id:routing.category,permission_overwrites:[{id:guild(),type:0,deny:String(PermissionFlagsBits.ViewChannel)},...new Map([{id:kind==='suki'?routing.recipient:routing.role,type:kind==='suki'?1:0,allow},{id:i.user.id,type:1,allow},{id:client.user.id,type:1,allow}].map(o=>[o.id,o])).values()]}});}catch(e){await db.execute("UPDATE hydra_tickets SET status='creation_failed',active_key=NULL WHERE id=?",[n]);throw e;}
  await db.execute("UPDATE hydra_tickets SET channel_id=?,status=? WHERE id=?",[ch.id,kind==='suki'?'open':'review',n]);
  for(const a of answers)await msg(r,ch.id,{content:'**'+a.question+'**\n'+a.answer});
  const control=await msg(r,ch.id,{content:kind==='suki'?'This is your private conversation with Princess Suki. Discord administrators can still access channels. This conversation may be logged.':'Request submitted. This conversation may be logged.',components:controls({id:n,kind})});
@@ -191,6 +192,8 @@ export async function ticketRoute(pool,req,path){
  for(const k of ['thrall','member'])if(typeof c.welcomeTemplates?.[k]!=='string'||!c.welcomeTemplates[k].trim()||c.welcomeTemplates[k].length>1800)throw Error('Welcome templates must contain 1–1800 characters.');
  if(!Number.isInteger(Number(c.days))||c.days<1||c.days>365)throw Error('Invalid trial duration');
  for(const k of Object.keys(questions))if(!Array.isArray(c.questions[k])||c.questions[k].length<1||c.questions[k].length>25||c.questions[k].some(q=>typeof q!=='string'||!q.trim()||q.length>100))throw Error('Invalid questions');
+ if(c.requestRouting?.suki?.recipient!==old.requestRouting.suki.recipient&&String(link?.discord_user_id||'')!==String(c.requestRouting?.suki?.recipient||''))throw Error('Only the linked recipient may configure their private line.');
+ if(old.requestRouting.suki.recipient&&c.requestRouting?.suki?.recipient!==old.requestRouting.suki.recipient){const [[count]]=await db.query("SELECT COUNT(*) AS n FROM hydra_tickets WHERE kind='suki'");if(Number(count.n)>0)throw Error('The private recipient cannot be changed while personal ticket records exist.');}
  for(const k of requestKinds){const x=c.requestRouting?.[k];if(!x||[x.category,k==='suki'?x.recipient:x.role].some(v=>v&&!id(v)))throw Error('Invalid request routing for '+labels[k]);if(k!=='suki'&&x.role===guild())throw Error('Choose a private staff role, not everyone.');}
  await db.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
  });
