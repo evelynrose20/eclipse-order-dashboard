@@ -122,11 +122,6 @@ export async function settleChamberProduction(pool){
   const updates=[],values=[];
   for(const channel of ['upper','lower']){
    if(machine[channel+'_status']!=='active'||!availableChamberChannels(prefs)[channel])continue;
-   if(power.rate.amount<=0){
-    // No power: no production debt accrues that could be collected when power returns.
-    await cn.execute('UPDATE order_thrall_seat SET '+channel+'_last_cycle_at=UTC_TIMESTAMP(3) WHERE id=1');
-    continue;
-   }
    const {ticks,settledAt,reset}=chamberElapsedTicks(seat[channel+'_cycle_utc'],now,power.rate.interval_ms);
    if(ticks<=0){
     if(reset)await cn.execute('UPDATE order_thrall_seat SET '+channel+'_last_cycle_at=? WHERE id=1',[settledAt]);
