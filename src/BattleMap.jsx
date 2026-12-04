@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {setEncounterMap,moveEncounterToken,setEncounterMapImage,saveEncounterWaymarks,saveTacticalState} from './apiBridge.js';
+import {setEncounterMap,moveEncounterToken,setEncounterMapImage,saveEncounterWaymarks,saveTacticalState,battleMapLibrary,battleMapAction,adjustCombatantHP} from './apiBridge.js';
 import './battlemap.css';
 import {useHouseholdConfirm} from './HouseholdConfirm.jsx';
 import TacticalOverlay from './TacticalOverlay.jsx';
@@ -19,19 +19,23 @@ const tokenPoint=(c,cols,rows)=>{
 };
 const locationStyle=p=>({left:(p.x*100)+'%',top:(p.y*100)+'%'});
 
-function Token({combatant,canDirect,selected,position,playerView=false}){
+function Token({combatant,canDirect,selected,position,playerView=false,onInspect}){
  const hp=Math.max(0,Math.min(100,combatant.hp/Math.max(1,combatant.max_hp)*100));
- return <button type="button" data-token={combatant.id} disabled={!canDirect}
+ return <button type="button" data-token={combatant.id} disabled={!canDirect&&!onInspect} onContextMenu={e=>{if(onInspect){e.preventDefault();onInspect()}}} onDoubleClick={onInspect}
   className={'map-token map-floating '+(combatant.kind==='npc'?'enemy':combatant.kind==='ally'?'npc-ally ally':'ally')+(selected?' selected':'')+(!playerView&&Number(combatant.hp)===0?' defeated':'')}
-  style={locationStyle(position)}
+  style={{...locationStyle(position),'--token-scale':combatant.token_meta?.size||1}}
   title={playerView?combatant.name:combatant.name+' · '+combatant.hp+'/'+combatant.max_hp+' HP · AC '+combatant.ac}
   aria-label={playerView?combatant.name:combatant.name+' '+combatant.hp+' of '+combatant.max_hp+' HP'}>
-  <span className="token-symbol">{String(combatant.name||'?').slice(0,2).toUpperCase()}</span>
+  {combatant.token_meta?.portrait?<img className="token-portrait" src={combatant.token_meta.portrait} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.hidden=true}}/>:<span className="token-symbol">{String(combatant.name||'?').slice(0,2).toUpperCase()}</span>}{combatant.token_meta?.facing!=null&&<span className="token-facing" style={{transform:'rotate('+combatant.token_meta.facing+'deg)'}}>▲</span>}
   {!playerView&&<><span className="token-health"><span style={{width:hp+'%'}}/></span><span className="token-hp">{combatant.hp} HP</span></>}
  </button>;
 }
 export default function BattleMap({encounter,canDirect,onRefresh,onError,playerView=false}){
  const [selected,setSelected]=useState(null);
+ const [library,setLibrary]=useState(null),[mapName,setMapName]=useState(''),[inspect,setInspect]=useState(null),[hpDelta,setHpDelta]=useState(1);
+ const inspectionDialog=useRef(null);
+ const [tokenDraft,setTokenDraft]=useState(null);
+ const [uploading,setUploading]=useState(false);
  const [confirmAction,confirmation]=useHouseholdConfirm();
  const [expanded,setExpanded]=useState(false);
  const [privateLayer,setPrivateLayer]=useState(false);
@@ -57,8 +61,17 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const drag=useRef(null),board=useRef(null);
  const cols=encounter.map_columns||16,rows=encounter.map_rows||10,style=encounter.map_style||'dungeon';
  const combatants=encounter.combatants||[];
+ const movable=id=>canDirect||combatants.some(c=>c.id===id&&c.can_move);
+ const canMove=canDirect||combatants.some(c=>c.can_move);
  const marks=encounter.waymarks||{};
  useEffect(()=>{setSelected(null);setPlacingMark(null);setPreview(null);setImageUrl(encounter.map_image_url||'');setZoom(1);setPan({x:0,y:0});setTool(canDirect?'move':'pan');setMeasurement(null)},[encounter.id]);
+ useEffect(()=>{if(!canDirect||!settingsOpen)return;let active=true;battleMapLibrary(encounter.id).then(v=>{if(active)setLibrary(v)}).catch(e=>onError(e.message));return()=>{active=false}},[encounter.id,canDirect,settingsOpen]);
+ useEffect(()=>{const el=inspectionDialog.current;if(inspect&&el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[inspect]);
+ function openInspect(c){if(!canDirect)return;setInspect(c.id);setTokenDraft({portrait:'',size:1,facing:0,hidden:false,...c.token_meta});setHpDelta(1)}
+ async function mapAction(action,id){if(!canDirect||saving)return;if(['load','load_template','new'].includes(action)&&!await confirmAction('Switch battlefield? The current layout will be saved.'))return;setSaving(true);try{await battleMapAction(encounter.id,{action,id,name:mapName});setLibrary(await battleMapLibrary(encounter.id));setMapName('');setSelected(null);setUndo([]);setRedo([]);setDimensions(null);setSettingsOpen(false);await onRefresh()}catch(e){onError(e.message)}finally{setSaving(false)}}
+ async function uploadImage(file){if(!file||!canDirect||saving)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2000000){onError('Choose a PNG, JPEG or WebP image under 2 MB.');return}setUploading(true);try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});await setEncounterMapImage(encounter.id,data);setImageUrl('');await onRefresh()}catch(e){onError(e.message||'Image upload failed.')}finally{setUploading(false)}}
+ async function tokenHP(delta){if(!canDirect||saving||!inspect)return;setSaving(true);try{await adjustCombatantHP(inspect,delta);await onRefresh()}catch(e){onError(e.message)}finally{setSaving(false)}}
+ useEffect(()=>{setImageUrl(encounter.map_image_url?.startsWith('data:')?'':encounter.map_image_url||'')},[encounter.map_image_url]);
  useEffect(()=>{const el=settings.current;if(settingsOpen&&el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[settingsOpen]);
  useEffect(()=>{function changed(){setExpanded(document.fullscreenElement===panel.current)}document.addEventListener('fullscreenchange',changed);return()=>document.removeEventListener('fullscreenchange',changed)},[]);
  async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await panel.current.requestFullscreen()}catch(e){onError(e.message)}}
@@ -80,7 +93,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const onBoard=combatants.filter(c=>tokenPoint(c,cols,rows));
  const offBoard=combatants.filter(c=>!tokenPoint(c,cols,rows));
  async function placeToken(id,p){
-  if(!canDirect||saving)return;
+  if(!movable(id)||saving||(!canDirect&&!p))return;
   setSaving(true);
   try{const before=tokenPoint(combatants.find(c=>c.id===id)||{},cols,rows);p=snapPoint(p);await moveEncounterToken(id,p?.x??null,p?.y??null);setUndo(old=>[...old,{id,point:before}].slice(-50));setRedo([]);setSelected(null);await onRefresh()}
   catch(e){onError(e.message)}finally{setSaving(false);setPreview(null)}
@@ -102,10 +115,10 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   catch(e){onError(e.message)}finally{setSaving(false)}
  }
  function pointerDown(e){
-  if(tool==='pan'||!canDirect||saving||e.button!==0||!board.current)return;
+  if(tool!=='move'||!canMove||saving||e.button!==0||!board.current)return;
   const token=e.target.closest('[data-token]')?.dataset.token;
   const mark=e.target.closest('[data-waymark]')?.dataset.waymark;
-  if(!token&&!mark)return;
+  if((!token&&!mark)||(token&&!movable(token))||(mark&&!canDirect))return;
   e.preventDefault();
   board.current.setPointerCapture(e.pointerId);
   drag.current={pointerId:e.pointerId,token,mark,startX:e.clientX,startY:e.clientY,pos:point(e,board.current)};
@@ -117,7 +130,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   setPreview({...point(e,board.current),token:drag.current.token,mark:drag.current.mark});
  }
  function pointerUp(e){
-  if(tool==='pan'||!canDirect||saving||!board.current)return;
+  if(tool!=='move'||!canMove||saving||!board.current)return;
   const d=drag.current;
   if(d&&d.pointerId===e.pointerId){
    drag.current=null;
@@ -135,7 +148,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   else if(selected)void placeToken(selected,p);
  }
  function keyDown(e){
-  if(tool==='pan'||!canDirect||saving||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+  if(tool!=='move'||!canMove||saving||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
   const chosen=combatants.find(c=>c.id===selected);
   const current=placingMark?marks[placingMark]:chosen&&tokenPoint(chosen,cols,rows);
   if(!current)return;
@@ -149,7 +162,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  return <section ref={panel} className={"panel battlemap-panel"+(playerView?" battlemap-player":" battlemap-director")}>
   <div className="map-command-bar">
    <div className="map-tools-primary">
-    {canDirect&&<button type="button" className={'map-tool '+(tool==='move'?'active':'')} aria-pressed={tool==='move'} onClick={()=>{setTool('move');setPlacingMark(null)}} title="Move tokens">✥ <span>Move</span></button>}
+    {canMove&&<button type="button" className={'map-tool '+(tool==='move'?'active':'')} aria-pressed={tool==='move'} onClick={()=>{setTool('move');setPlacingMark(null)}} title="Move tokens">✥ <span>Move</span></button>}
     <button type="button" className={'map-tool '+(tool==='pan'?'active':'')} aria-pressed={tool==='pan'} onClick={()=>{setTool('pan');setSelected(null);setPlacingMark(null)}} title="Pan the battlefield">✋ <span>Pan</span></button>
     <button type="button" className={'map-tool '+(tool==='measure'?'active':'')} aria-pressed={tool==='measure'} onClick={()=>{setTool('measure');setSelected(null);setPlacingMark(null)}} title="Measure distance">⌁ <span>Ruler</span></button>
     <button type="button" className={'map-tool '+(gridVisible?'active':'')} aria-pressed={gridVisible} onClick={()=>setGridVisible(v=>!v)} title="Show or hide grid">▦ <span>Grid</span></button>
@@ -172,22 +185,25 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
     <button type="button" className="mini-btn" onClick={()=>setSettingsOpen(false)}>Close</button>
     <form className="map-calibration" onSubmit={e=>{e.preventDefault();updateMap(style,Number(dimensions?.cols??cols),Number(dimensions?.rows??rows))}}><label>Columns<input type="number" min="8" max="30" value={dimensions?.cols??cols} onChange={e=>setDimensions({...dimensions,cols:e.target.value})}/></label><label>Rows<input type="number" min="6" max="20" value={dimensions?.rows??rows} onChange={e=>setDimensions({...dimensions,rows:e.target.value})}/></label><button type="submit" disabled={saving}>Apply grid</button></form>
     <div className="map-calibration"><label><input type="checkbox" checked={tactical.snap} disabled={saving} onChange={e=>persistTactical({...tactical,snap:e.target.checked})}/> Snap to grid</label><label>Units<select value={tactical.unit} disabled={saving} onChange={e=>persistTactical({...tactical,unit:e.target.value})}><option>yalms</option><option>feet</option><option>squares</option></select></label><label>Units per square<input type="number" min=".1" max="100" step=".1" defaultValue={tactical.scale} onBlur={e=>{const scale=Number(e.target.value);if(scale>=.1&&scale<=100&&scale!==tactical.scale)persistTactical({...tactical,scale})}}/></label></div>
+    <div className="map-library"><h3>Saved battlefields</h3><label>Layout name<input maxLength={100} value={mapName} onChange={e=>setMapName(e.target.value)}/></label><div className="map-calibration"><button disabled={saving||!mapName.trim()} onClick={()=>mapAction('save')}>Save battlefield</button><button disabled={saving||!mapName.trim()} onClick={()=>mapAction('template')}>Save reusable template</button><button disabled={saving} onClick={()=>mapAction('new')}>New battlefield</button></div>{library?.maps.map(m=><div key={m.id} className="map-library-row"><span>{m.name}</span><button disabled={saving} onClick={()=>mapAction('load',m.id)}>Load</button></div>)}<h3>Map library</h3>{library?.templates.map(m=><div key={m.id} className="map-library-row"><span>{m.name}</span><button disabled={saving} onClick={()=>mapAction('load_template',m.id)}>Use template</button></div>)}</div>
+    <label><input type="checkbox" checked={!!tactical.playerMove} disabled={saving} onChange={e=>persistTactical({...tactical,playerMove:e.target.checked})}/> Allow eligible players to move their own tokens</label>
+    <label>Upload map image<input type="file" accept="image/png,image/jpeg,image/webp" disabled={saving||uploading} onChange={e=>{uploadImage(e.target.files?.[0]);e.target.value=''}}/></label>
     <div className="map-settings-header"><strong>Map settings</strong><label className="field map-style-picker"><span>TERRAIN</span><select disabled={saving} value={style} onChange={e=>updateMap(e.target.value)}><option value="dungeon">Dungeon stone</option><option value="forest">Woodland</option><option value="parchment">Parchment</option></select></label></div>
     <form className="map-image-form" onSubmit={updateImage}><label className="field"><span>BATTLE MAP IMAGE URL</span><input type="url" value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="https://example.com/map.webp"/></label><button className="mini-btn" type="submit" disabled={saving}>Apply image</button></form>
-    <div className="waymark-tools"><div><strong>Waymarks</strong><p className="muted">Choose a marker then place it on the map.</p></div><div className="waymark-picker">{MARK_IDS.map(id=><button type="button" key={id} disabled={saving} className={'waymark-choice mark-'+id+(placingMark===id?' active':'')} aria-pressed={placingMark===id} onClick={()=>{setTool('move');setSelected(null);setPlacingMark(placingMark===id?null:id)}}>{id}</button>)}</div>
+    <div className="waymark-tools"><div><strong>Waymarks</strong><p className="muted">Choose a marker then place it on the map.</p></div><div className="waymark-picker">{MARK_IDS.map(id=><button type="button" key={id} disabled={saving} className={'waymark-choice mark-'+id+(placingMark===id?' active':'')} aria-pressed={placingMark===id} onClick={()=>{setTool('move');setSelected(null);setPlacingMark(placingMark===id?null:id);setSettingsOpen(false)}}>{id}</button>)}</div>
      <div className="waymark-actions"><button className="mini-btn" disabled={!placingMark||!marks[placingMark]||saving} onClick={()=>{const next={...marks};delete next[placingMark];saveMarks(next)}}>Remove waymark</button><button className="mini-btn" disabled={!Object.keys(marks).length||saving} onClick={()=>{confirmAction('Clear all waymarks?').then(ok=>{if(ok)saveMarks({})})}}>Clear all</button></div>
     </div>
   </dialog>}
   <div className={'map-viewport '+(tool==='pan'?'panning':'')} onPointerDown={beginPan} onPointerMove={movingPan} onPointerUp={endPan} onPointerCancel={endPan} onWheel={wheelZoom} role="group" aria-label="Battlefield viewport">
   <div ref={board} className={'tactical-board terrain-'+style} role="group" aria-label="Free movement battle map"
-   tabIndex={canDirect?0:undefined} onPointerDown={e=>{if(overlayTool)overlayStart(e);else if(tool==='measure')startMeasurement(e);else pointerDown(e)}} onPointerMove={e=>{if(overlayTool)overlayMove(e);else if(tool==='measure')moveMeasurement(e);else pointerMove(e)}} onPointerUp={e=>{if(overlayTool)overlayEnd(e);else if(tool==='measure')endMeasurement(e);else pointerUp(e)}} onPointerCancel={e=>{drag.current=null;measureDrag.current=null;overlayDrag.current=null;setSketch(null);setPreview(null)}} onKeyDown={keyDown}
+   tabIndex={canMove?0:undefined} onPointerDown={e=>{if(overlayTool)overlayStart(e);else if(tool==='measure')startMeasurement(e);else pointerDown(e)}} onPointerMove={e=>{if(overlayTool)overlayMove(e);else if(tool==='measure')moveMeasurement(e);else pointerMove(e)}} onPointerUp={e=>{if(overlayTool)overlayEnd(e);else if(tool==='measure')endMeasurement(e);else pointerUp(e)}} onPointerCancel={e=>{drag.current=null;measureDrag.current=null;overlayDrag.current=null;setSketch(null);setPreview(null)}} onKeyDown={keyDown}
    style={{aspectRatio:cols+'/'+rows,transform:'translate('+pan.x+'px,'+pan.y+'px) scale('+zoom+')','--map-cols':cols,'--map-rows':rows,...(encounter.map_image_url?{backgroundImage:'url('+JSON.stringify(encounter.map_image_url)+')',backgroundSize:'100% 100%',backgroundPosition:'center'}:{})}}>
    {gridVisible&&<div className="map-grid-overlay" aria-hidden="true" style={{backgroundSize:(100/cols)+'% '+(100/rows)+'%'}}/>}
    {measurement&&<svg className="map-measurement" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1={measurement.start.x*100} y1={measurement.start.y*100} x2={measurement.end.x*100} y2={measurement.end.y*100} stroke="#f4dc99" strokeWidth=".5" strokeDasharray="1.5 1"/><circle cx={measurement.start.x*100} cy={measurement.start.y*100} r=".85" fill="#f4dc99"/><circle cx={measurement.end.x*100} cy={measurement.end.y*100} r=".85" fill="#f4dc99"/></svg>}
    <TacticalOverlay overlays={[...tactical.overlays,...(sketch?[sketch]:[])]} cols={cols} rows={rows} director={canDirect}/>
    {MARK_IDS.filter(id=>marks[id]).map(id=><button key={id} type="button" data-waymark={id} className={'waymark-onboard mark-'+id+(placingMark===id?' active':'')}
       disabled={!canDirect} style={locationStyle(preview?.mark===id?preview:marks[id])} title={'Waymark '+id}>{id}</button>)}
-   {onBoard.map(c=><Token key={c.id} combatant={c} playerView={playerView} canDirect={canDirect} selected={selected===c.id}
+   {onBoard.map(c=><Token key={c.id} combatant={c} playerView={playerView} canDirect={movable(c.id)} onInspect={canDirect?()=>openInspect(c):undefined} selected={selected===c.id}
      position={preview?.token===c.id?preview:tokenPoint(c,cols,rows)}/>)}
   </div>
   </div>
@@ -202,6 +218,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   {measurement&&<div className="map-measure-label" role="status">Distance: {Math.round(measureDistance*tactical.scale*10)/10} {tactical.unit} <button type="button" className="mini-btn" onClick={()=>setMeasurement(null)}>Clear</button></div>}
   {playerView&&<div className="map-player-key"><span><i className="map-legend-ally"/> Players</span><span><i className="map-legend-npc-ally"/> NPC allies</span><span><i className="map-legend-enemy"/> Enemies</span></div>}
 
+  {canDirect&&inspect&&tokenDraft&&<dialog ref={inspectionDialog} className="map-settings-panel map-settings-dialog" aria-label="Combatant actions" onCancel={e=>{e.preventDefault();setInspect(null)}}><h3>{combatants.find(c=>c.id===inspect)?.name||'Combatant'}</h3><p>{combatants.find(c=>c.id===inspect)?.hp} HP · {(combatants.find(c=>c.id===inspect)?.conditions||[]).join(', ')||'No conditions'}</p><div className="map-calibration"><label>HP amount<input type="number" min="1" max="999999" value={hpDelta} onChange={e=>setHpDelta(Number(e.target.value))}/></label><button disabled={saving||!Number.isInteger(hpDelta)||hpDelta<1} onClick={()=>tokenHP(-hpDelta)}>Damage</button><button disabled={saving||!Number.isInteger(hpDelta)||hpDelta<1} onClick={()=>tokenHP(hpDelta)}>Heal</button></div><form onSubmit={async e=>{e.preventDefault();await persistTactical({...tactical,tokens:{...tactical.tokens,[inspect]:tokenDraft}});setInspect(null)}}><label>Portrait HTTPS URL<input type="url" value={tokenDraft.portrait} onChange={e=>setTokenDraft({...tokenDraft,portrait:e.target.value})}/></label><label>Size<select value={tokenDraft.size} onChange={e=>setTokenDraft({...tokenDraft,size:Number(e.target.value)})}>{[.75,1,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></label><label>Facing<input type="number" min="0" max="359" value={tokenDraft.facing} onChange={e=>setTokenDraft({...tokenDraft,facing:Number(e.target.value)})}/></label><label><input type="checkbox" checked={tokenDraft.hidden} onChange={e=>setTokenDraft({...tokenDraft,hidden:e.target.checked})}/> Hidden from players</label><div className="map-calibration"><button type="submit" disabled={saving}>Save token</button><button type="button" onClick={()=>{placeToken(inspect,null);setInspect(null)}} disabled={saving}>Return to reserves</button><button type="button" onClick={()=>setInspect(null)}>Close</button></div></form></dialog>}
   {confirmation}
   {saving&&<p className="muted" role="status">Saving map changes…</p>}
  </section>;
