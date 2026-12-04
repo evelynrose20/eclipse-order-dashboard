@@ -20,7 +20,7 @@ const get=async(db,n)=>(await db.execute('SELECT * FROM hydra_tickets WHERE id=?
 const msg=(r,ch,body)=>r.post(Routes.channelMessages(ch),{body:{allowed_mentions:noMentions,...body}});
 async function refresh(r,t){
  if(!t.control_id)return;
- await r.patch(Routes.channelMessage(t.channel_id,t.control_id),{body:{embeds:[{title:'Recruitment #'+t.id,description:'Applicant: <@'+t.applicant+'>\nStatus: '+t.status+(t.trial_end?'\nTrial ends: '+timestamp(t.trial_end):'')}],components:['closed','accepted'].includes(t.status)?[]:controls(t),allowed_mentions:noMentions}});
+ await r.patch(Routes.channelMessage(t.channel_id,t.control_id),{body:{embeds:[{title:'Recruitment #'+t.id,description:'Applicant: <@'+t.applicant+'>\nStatus: '+t.status+(t.trial_end?'\nTrial ends: '+timestamp(t.trial_end):'')}],components:t.status==='closed'?[]:controls(t),allowed_mentions:noMentions}});
 }
 async function locked(pool,key,fn){
  const db=await pool.getConnection();let acquired=false;
@@ -41,7 +41,7 @@ async function transcript(r,ch){
 export async function ticketAction(pool,n,actor,action,body={}){
  return locked(pool,n,async db=>{
  const t=await get(db,n),c=await config(db),r=rest();
- if(!t||!t.channel_id||['closed','creating'].includes(t.status))throw Error('Ticket unavailable.');
+ if(!t||!t.channel_id||['closed','creating','creation_failed'].includes(t.status))throw Error('Ticket unavailable.');
  const now=Date.now(),days=Number(body.days??c.days);
  if(['start','extend'].includes(action)&&(!Number.isInteger(days)||days<1||days>365))throw Error('Choose 1–365 days.');
  if(action==='start'){
@@ -56,7 +56,7 @@ export async function ticketAction(pool,n,actor,action,body={}){
  await db.execute("UPDATE hydra_tickets SET status='trial',trial_end=?,notified=0 WHERE id=?",[Math.max(now,Number(t.trial_end))+days*DAY,n]);
  }else if(action==='move'){await move(r,t.channel_id,body.destination==='trial'?c.trial:c.tickets);}
  else if(action==='accept'){
- if(!['trial','final_review'].includes(t.status))throw Error('Start a trial first.');
+ if(t.status!=='final_review')throw Error('Complete the trial first.');
  if(id(c.memberRole))await r.put(Routes.guildMemberRole(guild(),t.applicant,c.memberRole));
  if(id(c.trialRole)&&c.trialRole!==c.memberRole)await r.delete(Routes.guildMemberRole(guild(),t.applicant,c.trialRole));
  await db.execute("UPDATE hydra_tickets SET status='accepted' WHERE id=?",[n]);
@@ -107,7 +107,7 @@ export function attachTickets(client,pool){
  const [result]=await db.execute('INSERT INTO hydra_tickets(applicant,kind,answers,active_key) VALUES(?,?,?,?)',[i.user.id,kind,JSON.stringify(answers),key]);
  const n=result.insertId;
  const allow=String(PermissionFlagsBits.ViewChannel|PermissionFlagsBits.SendMessages|PermissionFlagsBits.ReadMessageHistory);
- const ch=await r.post(Routes.guildChannels(guild()),{body:{name:'application-'+n,type:ChannelType.GuildText,parent_id:c.tickets,permission_overwrites:[{id:guild(),type:0,deny:String(PermissionFlagsBits.ViewChannel)},{id:c.staff,type:0,allow},{id:i.user.id,type:1,allow},{id:client.user.id,type:1,allow}]}});
+ let ch;try{ch=await r.post(Routes.guildChannels(guild()),{body:{name:'application-'+n,type:ChannelType.GuildText,parent_id:c.tickets,permission_overwrites:[{id:guild(),type:0,deny:String(PermissionFlagsBits.ViewChannel)},{id:c.staff,type:0,allow},{id:i.user.id,type:1,allow},{id:client.user.id,type:1,allow}]}});}catch(e){await db.execute("UPDATE hydra_tickets SET status='creation_failed',active_key=NULL WHERE id=?",[n]);throw e;}
  await db.execute("UPDATE hydra_tickets SET channel_id=?,status='review' WHERE id=?",[ch.id,n]);
  for(const a of answers)await msg(r,ch.id,{content:'**'+a.question+'**\n'+a.answer});
  const control=await msg(r,ch.id,{content:'Application submitted. This conversation may be logged.',components:controls({id:n})});
@@ -118,8 +118,8 @@ export function attachTickets(client,pool){
  if(!/^\d+$/.test(action)||!i.isButton())return;
  const t=await get(pool,action);
  if(!t||t.channel_id!==i.channelId||!id(c.staff)||!i.member.roles.cache.has(c.staff))throw Error('Not authorized.');
- await i.deferReply({ephemeral:true});await ticketAction(pool,action,i.user.id,kind,{destination:t.status==='trial'?'tickets':'trial'});await i.editReply('Ticket updated.');
- }catch(e){const content='Unable to complete this action: '+String(e.message).slice(0,200);if(i.deferred||i.replied)await i.editReply(content).catch(()=>{});else await i.reply({content,ephemeral:true}).catch(()=>{});}
+ await i.deferReply({ephemeral:true});const channel=kind==='move'?await rest().get(Routes.channel(t.channel_id)):null;await ticketAction(pool,action,i.user.id,kind,{destination:channel?.parent_id===c.trial?'tickets':'trial',...(kind==='extend'?{days:7}:{})});await i.editReply('Ticket updated.');
+ }catch(e){const content='Unable to complete this action: '+(e.code?'Check bot permissions and configuration.':String(e.message).slice(0,200));if(i.deferred||i.replied)await i.editReply(content).catch(()=>{});else await i.reply({content,ephemeral:true}).catch(()=>{});}
  });
 }
 export async function ticketRoute(pool,req,path){
@@ -133,7 +133,7 @@ export async function ticketRoute(pool,req,path){
  if(req.method!=='POST')return fail(404,'Not found');
  let raw='';for await(const part of req){raw+=part;if(raw.length>64000)return fail(413,'Request too large');}const body=JSON.parse(raw||'{}');
  if(path==='/admin/tickets/settings'){
- const c={...await config(pool),...body};for(const k of ['tickets','trial','welcome','staff','trialRole','memberRole','panel'])if(c[k]&&!id(c[k]))throw Error('Invalid Discord ID: '+k);
+ const old=await config(pool);const c={...old};for(const k of Object.keys(defaults))if(k!=='panelMessage'&&Object.hasOwn(body,k))c[k]=body[k];if(c.panel!==old.panel)c.panelMessage='';for(const k of ['tickets','trial','welcome','staff','trialRole','memberRole','panel'])if(c[k]&&!id(c[k]))throw Error('Invalid Discord ID: '+k);
  if(!Number.isInteger(Number(c.days))||c.days<1||c.days>365)throw Error('Invalid trial duration');
  for(const k of ['thrall','member'])if(!Array.isArray(c.questions[k])||c.questions[k].length<1||c.questions[k].length>25||c.questions[k].some(q=>typeof q!=='string'||!q.trim()||q.length>100))throw Error('Invalid questions');
  await pool.execute('INSERT INTO hydra_ticket_settings(id,config) VALUES(1,?) ON DUPLICATE KEY UPDATE config=VALUES(config)',[JSON.stringify(c)]);
@@ -146,5 +146,5 @@ export async function ticketRoute(pool,req,path){
  }else if(match)await ticketAction(pool,match[1],actor.id,body.action,body);
  else return fail(404,'Not found');
  return {status:200,body:{ok:true}};
- }catch(e){return fail(400,String(e.message).slice(0,200));}
+ }catch(e){return fail(400,e.code?'Ticket operation failed. Check bot permissions and configuration.':String(e.message).slice(0,200));}
 }
