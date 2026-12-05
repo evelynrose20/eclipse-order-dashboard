@@ -202,36 +202,7 @@ export async function craftingRoute(pool,req,path){
  if(path==='/workshop/encounters'&&req.method==='GET'){
   const [active]=await pool.execute(
    'SELECT e.id,e.status,e.player_health,e.enemy_health,e.turn_number,s.name,s.kind,s.description,s.outcome_text,s.failure_text,s.retreat_text,s.decline_text,s.enemy_defense,s.enemy_health AS enemy_max_health,r.material_id FROM fc_expedition_encounters e JOIN fc_expedition_scenarios s ON s.id=e.scenario_id JOIN fc_gathering_runs r ON r.id=e.gathering_run_id WHERE e.account_id=? AND e.status="active" ORDER BY e.id DESC LIMIT 1',[user.id]);
-  const [scenarios]=command?await pool.query('SELECT id,name,kind,description,outcome_text,failure_text,retreat_text,decline_text,weight,enemy_health,enemy_defense,enabled FROM fc_expedition_scenarios ORDER BY kind,name'):[[]];
-  return ok({active:active[0]||null,scenarios:command?scenarios:[]});
- }
- if(path==='/workshop/encounters/scenarios'&&req.method==='POST'){
-  if(!command)return fail(403,'command_required');
-  const b=await read(req);
-  if(!validId(b?.id)||!label(b?.name,110)||!['wildlife','bandits','mystery','mature'].includes(b?.kind)||
-    !label(b?.description,1800)||typeof b?.outcome_text!=='string'||b.outcome_text.length>600||
-    !label(b?.failure_text,900)||!label(b?.retreat_text,900)||!label(b?.decline_text,900)||
-    !Number.isInteger(b.weight)||b.weight<1||b.weight>100||
-    !Number.isInteger(b.enemy_health)||b.enemy_health<1||b.enemy_health>100||
-    !Number.isInteger(b.enemy_defense)||b.enemy_defense<1||b.enemy_defense>20)return fail(400,'invalid_scenario');
-  try{
-   await pool.execute('INSERT INTO fc_expedition_scenarios(id,name,kind,description,outcome_text,failure_text,retreat_text,decline_text,weight,enemy_health,enemy_defense,enabled) VALUES(?,?,?,?,?,?,?,?,?,?,?,1)',
-    [b.id,b.name.trim(),b.kind,b.description.trim(),b.outcome_text.trim(),b.failure_text.trim(),b.retreat_text.trim(),b.decline_text.trim(),b.weight,b.enemy_health,b.enemy_defense]);
-   return ok({status:'created'});
-  }catch(e){if(e.code==='ER_DUP_ENTRY')return fail(409,'scenario_exists');throw e}
- }
- const scenarioEdit=/^\/workshop\/encounters\/scenarios\/([a-z0-9-]+)$/.exec(path);
- if(scenarioEdit&&req.method==='PUT'){
-  if(!command)return fail(403,'command_required');
-  const b=await read(req);
-  if(!label(b?.name,110)||!['wildlife','bandits','mystery','mature'].includes(b?.kind)||
-   !label(b?.description,1800)||typeof b.outcome_text!=='string'||b.outcome_text.length>600||
-   !label(b?.failure_text,900)||!label(b?.retreat_text,900)||!label(b?.decline_text,900)||
-   !Number.isInteger(b.weight)||b.weight<1||b.weight>100||!Number.isInteger(b.enemy_health)||b.enemy_health<1||b.enemy_health>100||
-   !Number.isInteger(b.enemy_defense)||b.enemy_defense<1||b.enemy_defense>20||typeof b.enabled!=='boolean')return fail(400,'invalid_scenario');
-  const [changed]=await pool.execute('UPDATE fc_expedition_scenarios SET name=?,kind=?,description=?,outcome_text=?,failure_text=?,retreat_text=?,decline_text=?,weight=?,enemy_health=?,enemy_defense=?,enabled=? WHERE id=?',
-   [b.name.trim(),b.kind,b.description.trim(),b.outcome_text.trim(),b.failure_text.trim(),b.retreat_text.trim(),b.decline_text.trim(),b.weight,b.enemy_health,b.enemy_defense,b.enabled?1:0,scenarioEdit[1]]);
-  return changed.affectedRows?ok({status:'saved'}):fail(404,'scenario_not_found');
+  return ok({active:active[0]||null,scenarios:[]});
  }
  const encounterAction=/^\/workshop\/encounters\/(\d+)\/action$/.exec(path);
  if(encounterAction&&req.method==='POST'){
