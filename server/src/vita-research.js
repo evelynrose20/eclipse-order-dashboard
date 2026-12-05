@@ -28,6 +28,7 @@ const EXPANSION_TRACKS={
 export const VITA_TANK_UPGRADE_COST=[['iron-ingot',5],['moonstone',3],['veiled-essence',2]];
 export const VITA_OUTPUT_UPGRADE_COST=[['iron-ingot',2],['moonstone',2],['veiled-essence',2]];
 export const VITA_MAX_TANK_LEVEL=4;
+export const vitaTankCapacityAtLevel=level=>25+25*Math.max(0,Math.min(VITA_MAX_TANK_LEVEL,Math.floor(Number(level)||0)));
 async function seedVitaTracks(pool,actor){
  return tx(pool,async db=>{
   const [[owner]]=await db.execute("SELECT id FROM accounts WHERE account_role='domina' AND is_active=1 ORDER BY id LIMIT 1");
