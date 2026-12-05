@@ -421,8 +421,7 @@ export async function encounterRoute(pool,req,path){
  state.tokens={...state.tokens,[id]:{...meta,moveSpent:spent,moveRound:round,moveTurn:turn}};
  await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),event.id]);
  await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);await cn.commit();return ok({status:'saved',remaining:Math.max(0,remaining-distance)})}catch(error){await cn.rollback();throw error}finally{cn.release()}}
-   await pool.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);
-   return ok({status:'saved'});
+   const cn=await pool.getConnection();try{await cn.beginTransaction();const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[c.encounter_id]);if(!event||event.archived_at||!['draft','active','paused'].includes(event.status)){await cn.rollback();return err(409,'encounter_not_editable')}await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);await cn.commit();return ok({status:'saved'})}catch(error){await cn.rollback();throw error}finally{cn.release()}
   }
   if(action==='hp'){
    const delta=int(b?.delta,-999999,999999);
