@@ -9,6 +9,13 @@ import DiscordAccessPage from './DiscordAccessPage.jsx';
 const API=(import.meta.env.VITE_ECLIPSE_API_URL||'').replace(/\/+$/,'');
 const storageKey='eclipse-order-local-session';
 const ERROR_MESSAGES={
+ vita_trade_locked:'Only completed, research-certified VITA goods may be sold through faction contracts.',
+ vita_garden_locked:'Project VITA VI must be certified before specialist Garden treatments can be used.',
+ invalid_vita_garden_treatment:'Choose a valid Garden bed and a VITA cultivation reagent.',
+ vita_plot_already_treated:'That bed has already received its daily VITA treatment.',
+ vita_plot_at_full_health:'This bed does not need an additional VITA treatment.',
+ insufficient_refined_grade:'Not enough of the selected refinement quality is available.',
+
  vita_refinery_locked:'Complete and certify Project VITA IV to unlock the Refinement Lab.',
  refinery_not_built:'Construct the Refinement Apparatus before starting a recipe.',
  refinery_busy:'The refinement apparatus is already processing another sample.',
