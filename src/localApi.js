@@ -93,3 +93,5 @@ export const saveCharacterJournal=(id,characterId,notes)=>post('/encounters/'+id
 export const listHandouts=id=>get('/encounters/'+id+'/handouts');
 export const handoutAction=(id,body)=>post('/encounters/'+id+'/handouts',body);
 export const reorderInitiative=(id,order)=>post('/encounters/'+id+'/reorder',{order});
+
+export const rollSingleInitiative=(id,combatantId)=>post('/encounters/'+id+'/initiative-roll',{combatantId});
