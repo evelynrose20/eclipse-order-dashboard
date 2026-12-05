@@ -7,8 +7,9 @@ export function validateTacticalState(value){
  for(const r of value.overlays){
   if(!r||!shapes.has(r.kind)||!['x','y','ex','ey'].every(k=>pos(r[k]))||typeof r.hidden!=='boolean')return null;
   if(r.resolveRound!=null&&(!Number.isInteger(r.resolveRound)||r.resolveRound<1||r.resolveRound>100000))return null;
+  if(r.casterId!=null&&(typeof r.casterId!=='string'||! /^[a-f0-9-]{36}$/.test(r.casterId)||r.resolveRound==null))return null;
   if(r.damage!=null&&(!Number.isInteger(r.damage)||r.damage<0||r.damage>999999))return null;
-  overlays.push({kind:r.kind,x:r.x,y:r.y,ex:r.ex,ey:r.ey,hidden:r.hidden,...(r.resolveRound!=null?{resolveRound:r.resolveRound,damage:r.damage||0}:{})});
+  overlays.push({kind:r.kind,x:r.x,y:r.y,ex:r.ex,ey:r.ey,hidden:r.hidden,...(r.resolveRound!=null?{resolveRound:r.resolveRound,damage:r.damage||0,...(r.casterId?{casterId:r.casterId}:{})}:{})});
  }
  const tokens={};
  if(value.tokens!==undefined){
@@ -38,7 +39,7 @@ export function validateTacticalState(value){
    tokens[id]={classInitialized:m.classInitialized===true,portrait:m.portrait,size:m.size,facing:m.facing,initiativeBonus,mp,maxMp,vision,moveLimit,moveSpent,moveRound,moveTurn,actionRound,actionTurn,actionsUsed,hidden:m.hidden===true,effects:effects.map(({name,until,description=''})=>({name,until,description})),abilities:abilities.map(({classKey,description,name,formula,kind,mpCost=0,targetMode=kind==='attack'?'target':'none',range=null,cooldown=0,readyRound=0,damageFormula='',effect=null,radius=0,castRounds=0,castReady=0,reaction=false,reactionRound=0})=>({...(typeof classKey==='string'&&classKey.length<=100?{classKey}:{}),...(typeof description==='string'?{description:description.slice(0,1200)}:{}),name,formula,kind,mpCost,targetMode,range,cooldown,readyRound,damageFormula,radius,castRounds,castReady,reaction,reactionRound,effect:effect?{name:effect.name.trim(),description:effect.description??'',rounds:effect.rounds??1,persistent:effect.persistent===true}:null}))};
   }
  }
- return {...(value.actionEconomy!==undefined?{actionEconomy:value.actionEconomy===true}:{}),...(value.lighting!==undefined?{lighting:value.lighting===true}:{}),snap:value.snap,unit:value.unit,scale:value.scale,overlays,...(value.playerMove!==undefined?{playerMove:value.playerMove===true}:{}),...(value.tokens!==undefined?{tokens}:{})};
+ return {...(value.actionEconomy!==undefined?{actionEconomy:value.actionEconomy===true}:{}),...(value.lighting!==undefined?{lighting:value.lighting===true}:{}),snap:value.snap,unit:value.unit,scale:value.unit==='yalms'&&value.scale===1?5:value.scale,overlays,...(value.playerMove!==undefined?{playerMove:value.playerMove===true}:{}),...(value.tokens!==undefined?{tokens}:{})};
 }
 export function tacticalView(raw,director){
  let value;try{const saved=typeof raw==='string'?JSON.parse(raw):raw;value=validateTacticalState(saved&&{...saved,overlays:saved.overlays})}catch{}
