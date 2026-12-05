@@ -36,10 +36,22 @@ export const VITA_CONTROLLED_ITEMS=new Set([
  'vita-pack-tonic','vita-pack-dressing','vita-pack-garden','vita-pack-serum',
  'vita-reclaim-rejects'
 ]);
+export const VITA_CONTROLLED_SPECIAL=new Set([
+ 'vita-barrier-substrate','vita-root-matrix',
+ 'vita-dermal-blend','vita-garden-blend','vita-serum-blend',
+ 'vita-filled-dressing','vita-filled-garden','vita-filled-serum',
+ 'vita-packed-dressing','vita-packed-garden','vita-packed-serum',
+ 'vita-certified-dressing','vita-certified-garden','vita-certified-serum',
+ 'vita-build-barrier','vita-build-root',
+ 'vita-form-dressing','vita-form-garden','vita-form-serum',
+ 'vita-fill-dressing','vita-fill-garden','vita-fill-serum',
+ 'vita-pack-dressing','vita-pack-garden','vita-pack-serum'
+]);
 export const vitaItemUnlocked=(id,flags)=>{
  if(!String(id||'').startsWith('vita-'))return true;
  if(!flags?.basic)return false;
  if(VITA_CONTROLLED_ITEMS.has(id)&&!flags.controlled)return false;
+ if(VITA_CONTROLLED_SPECIAL.has(id)&&!flags.special)return false;
  if(VITA_APPLIED_ITEMS.has(id)&&!flags.applied)return false;
  if(VITA_SPECIAL_ITEMS.has(id)&&!flags.special)return false;
  if(VITA_APPLIED_CRAFT_REQUIRES_SPECIAL.has(id)&&!flags.special)return false;
