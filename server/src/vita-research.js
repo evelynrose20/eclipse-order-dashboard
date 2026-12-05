@@ -23,6 +23,22 @@ const EXPANSION_TRACKS={
    {title:'I · Baseline output survey',days:0,rolls:true,objectives:['Collect voluntarily supplied baseline samples from both channels','Document ordinary daily production profiles','Identify limitations in the apparatus calibration']},
    {title:'II · Equipment calibration trial',days:1,rolls:true,objectives:['Build a noninvasive calibration prototype','Study reagent and conduit losses','Run a monitored efficiency trial with player participation']},
    {title:'III · Opt-in upgrade certification',days:1,rolls:false,objectives:['Document repeatable equipment settings','Approve safeguards and individual participation permissions','Submit validated upgrade blueprints for RNA approval']}
+  ]},
+ 'fractionation':{
+  title:'Project VITA IV — Biological Fractionation',
+  description:'Develop a sealed alchemical refinement apparatus and separate upper-fluid reagents for household crafting. Laboratory controls remain hidden until formal certification.',
+  plan:[
+   {title:'I · Sample composition',days:0,rolls:true,objectives:['Gather voluntary fresh upper-fluid samples','Record baseline fractions and sample identity','Research biological separation constraints']},
+   {title:'II · Apparatus construction',days:1,rolls:true,objectives:['Draft the separation-engine schematics','Prototype fluid routing and dry collection vessels','Validate stable collection using a fictional alchemical reagent']},
+   {title:'III · RNA validation',days:1,rolls:false,objectives:['Document quality-control procedures','Demonstrate liquid and powder output separation','Submit the refinery operating protocol for review']}
+  ]},
+ 'lower-fractionation':{
+  title:'Project VITA V — Reproductive Biochemistry',
+  description:'Investigate strictly classified secondary-fluid samples and certify specialized processing branches for distinct sample origins.',
+  plan:[
+   {title:'I · Sample classification',days:0,rolls:true,objectives:['Collect voluntarily provided, separately identified lower-fluid samples','Document classification and safe containment','Establish sample labeling and privacy standards']},
+   {title:'II · Separate processing lines',days:1,rolls:true,objectives:['Test the vaginal-category fractionation branch','Test the seminal-category fractionation branch','Verify that mixed or unclassified samples cannot be processed']},
+   {title:'III · Specialist validation',days:1,rolls:false,objectives:['Certify separately labeled liquid and powder outputs','Document controlled research specimen handling','Submit specialized recipe access for RNA approval']}
   ]}
 };
 export const VITA_TANK_UPGRADE_COST=[['iron-ingot',5],['moonstone',3],['veiled-essence',2]];
