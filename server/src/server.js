@@ -29,6 +29,7 @@ import {genesisRoute} from './genesis.js';
 import {rnaRoute} from './rna-research.js';
 import {vitaRoute} from './vita-research.js';
 import {refinementRoute} from './vita-refinement.js';
+import {manufacturingRoute} from './vita-manufacturing.js';
 import {familyRoute} from './family-care.js';
 import {transitionRoute} from './transitions.js';
 import {profileRoute} from './profiles.js';
@@ -143,6 +144,7 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/family'||pathname.startsWith('/family/'))result=await familyRoute(pool,req,pathname);
   else if(pathname==='/rna')result=await rnaRoute(pool,req,pathname);
   else if(pathname==='/vita/refinement')result=await refinementRoute(pool,req,pathname);
+  else if(pathname==='/vita/manufacturing'||pathname==='/vita/manufacturing/inspect')result=await manufacturingRoute(pool,req,pathname);
   else if(pathname==='/vita')result=await vitaRoute(pool,req,pathname);
   else if(pathname==='/genesis')result=await genesisRoute(pool,req,pathname);
   else if(pathname.startsWith('/thralls/lineage')||/^\/characters\/[0-9a-f-]{36}\/lineage-consent$/.test(pathname))result=await lineageRoute(pool,req,pathname);
