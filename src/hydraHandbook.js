@@ -365,6 +365,10 @@ export const handbookChapters=[
       {
         "heading": "Medical equipment and clinical measurements",
         "body": "Open The Infirmary → Equipment to browse instruments by department and review room requirements, installed quantities and available stock. In Workshop → Recipes, select the Medical equipment category and craft the desired instrument using the listed profession and station. Finished equipment enters Household Stores. Command staff install equipment from the Equipment register; a constructed room at the required level and available finished stock are necessary. Returning installed equipment restores the unit to stores. Installation history and the material ledger record transfers. No equipment is supplied automatically. Weight and physique are optional fictional observations, not calculated from character appearance. A clinical scale supports agreed measurements; reproductive equipment supports anatomy-appropriate clinical investigations. Instrument readiness is recorded now; automated diagnostics and minigames are a later phase."
+      },
+      {
+        "heading": "Structured examination workspace",
+        "body": "Open an accepted checkup to use the wider examination workspace. Choose a section from the navigation or use Previous section and Next section. Vital signs use compact measurement fields with units; examination and history fields provide selectable findings and optional details. Narrative fields remain available for clinical impressions and patient descriptions. No findings are selected by default. The recorded-field counter is a progress indicator, not a requirement to answer every question. Confidential sections require separate access and retain separate approval. Save examination submits the recorded findings; navigating between sections preserves unsaved answers."
       }
     ]
   },
