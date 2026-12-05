@@ -88,9 +88,11 @@ export const checkupSections={
     ]
   ]
 };
+// Repeat examinations retain every original examination section, with fresh findings.
+checkupSections["follow-up-checkup"]=[["Interval history",["Changes since last visit",...checkupSections["initial-checkup"][0][1]]],...checkupSections["initial-checkup"].slice(1,-1),["Focused findings",["Examination findings"]],checkupSections["initial-checkup"].at(-1)];
 export function seedCheckup(entries,category){
  const fields=new Set(checkupSections[category].flatMap(g=>g[1]));
- const stable=new Set(['Species and age','Height and weight','Physique (optional)','Medical history','Surgical history','Allergies','Current medications','Family history','Diet and sleep']);
+ const stable=new Set(['Species and age','Medical history','Surgical history','Allergies','Current medications','Family history','Diet and sleep']);
  const payload={};
  for(const e of entries)if(e.state==='approved'&&e.scope==='general')for(const [k,v] of Object.entries(e.payload||{}))if(fields.has(k)&&stable.has(k)&&v&&!Object.hasOwn(payload,k))payload[k]=v;
  return payload;
@@ -106,6 +108,7 @@ export const confidentialCheckupSections={
  ['Sexual & reproductive follow-up',['Changes in sexual health','New concerns or symptoms','Screening or treatment follow-up','Changes in reproductive health','Follow-up recommendations']]
  ]
 };
+confidentialCheckupSections['follow-up-checkup']=[...confidentialCheckupSections['initial-checkup'],...confidentialCheckupSections['follow-up-checkup']];
 export const confidentialFields=new Set(Object.values(confidentialCheckupSections).flatMap(sections=>sections.flatMap(([,fields])=>fields)));
 export function splitCheckupPayload(payload){
  const general={},confidential={};

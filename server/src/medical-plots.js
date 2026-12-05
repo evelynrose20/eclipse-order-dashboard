@@ -57,6 +57,7 @@ export async function medicalPlotAction(db,actor,b,manage){
    const [[g]]=await db.execute('SELECT 1 AS allowed FROM hydra_medical_access g JOIN hydra_medical_practitioners p ON p.character_id=g.practitioner_id AND p.active=1 WHERE g.patient_id=? AND g.practitioner_id=? AND g.scope=?',[c.patient_id,c.practitioner_id,c.scope]);if(!g)return fail(403,'medical_access_required');
   }
   await db.execute('UPDATE hydra_medical_plot_cases SET state=?,accepted_at=IF(?=\'accept\',UTC_TIMESTAMP(),accepted_at),closed_at=IF(? IN (\'declined\',\'withdrawn\'),UTC_TIMESTAMP(),closed_at) WHERE id=?',[to,b.action,to,c.id]);
+  if(['declined','withdrawn'].includes(to))await db.execute("UPDATE hydra_development_invitations SET state=?,decided_at=UTC_TIMESTAMP() WHERE case_id=? AND character_id=? AND state='accepted'",[to,c.id,c.patient_id]);
   if(to==='withdrawn')await db.execute("UPDATE hydra_medical_plot_progress SET state='withdrawn',decided_at=UTC_TIMESTAMP() WHERE case_id=? AND state='pending'",[c.id]);return ok({saved:true});
  }
  if(c.state!=='active'||!stage)return fail(409,'case_not_active');
@@ -76,6 +77,7 @@ export async function medicalPlotAction(db,actor,b,manage){
    const [[grant]]=await db.execute('SELECT 1 AS allowed FROM hydra_medical_access g JOIN hydra_medical_practitioners mp ON mp.character_id=g.practitioner_id AND mp.active=1 WHERE g.patient_id=? AND g.practitioner_id=? AND g.scope=?',[c.patient_id,c.practitioner_id,c.scope]);if(!grant)return fail(403,'medical_access_revoked');
    const [[e]]=await db.execute('SELECT * FROM hydra_medical_entries WHERE id=? FOR UPDATE',[p.evidence_id]);if(!evidenceFits(c,stage,e))return fail(409,'approved_stage_evidence_required');
    const next=nextPlotStage(Number(c.stage_index),snapshot.stages.length);await db.execute("UPDATE hydra_medical_plot_cases SET stage_index=?,state=?,closed_at=IF(?='completed',UTC_TIMESTAMP(),NULL) WHERE id=?",[next.stage_index,next.state,next.state,c.id]);
+   if(next.state==='completed')await db.execute("UPDATE hydra_development_invitations SET state='completed',decided_at=UTC_TIMESTAMP() WHERE case_id=? AND character_id=? AND state='accepted'",[c.id,c.patient_id]);
   }
   await db.execute('UPDATE hydra_medical_plot_progress SET state=?,decided_at=UTC_TIMESTAMP() WHERE id=?',[b.action==='approve-stage'?'approved':b.action==='decline-stage'?'declined':'withdrawn',p.id]);return ok({saved:true});
  }
