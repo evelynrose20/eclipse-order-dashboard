@@ -7,8 +7,9 @@ export function abilityArea(entry,origin,ground,cols,rows,scale,custom=false){
  if(!AREA_SHAPES.includes(kind)||!(size>0)||!(scale>0))return null;
  const anchored=['cone','line'].includes(kind),start=anchored?origin:ground;
  if(movementDistance(origin,ground,cols,rows,scale)>entry.range+1e-8)return null;
- let dx=anchored?(ground.x-origin.x)*cols:(ground.end?.x-ground.x)*cols,dy=anchored?(ground.y-origin.y)*rows:(ground.end?.y-ground.y)*rows;
- if(!Number.isFinite(dx)||!Number.isFinite(dy)){dx=1;dy=0}
+ let dx=anchored?(ground.x-origin.x)*cols:custom?(ground.end?.x-ground.x)*cols:1,dy=anchored?(ground.y-origin.y)*rows:custom?(ground.end?.y-ground.y)*rows:0;
+ if(!Number.isFinite(dx)||!Number.isFinite(dy)){dx=kind==='rectangle'?Math.SQRT1_2:1;dy=kind==='rectangle'?Math.SQRT1_2:0}
+ if(kind==='rectangle'&&!custom){dx=Math.SQRT1_2;dy=Math.SQRT1_2}
  const length=Math.hypot(dx,dy);
  if(anchored&&!length)return null;
  if(custom&&valid(ground.end)&&!anchored){dx=(ground.end.x-start.x)*cols;dy=(ground.end.y-start.y)*rows}
