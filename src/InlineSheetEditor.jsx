@@ -78,10 +78,10 @@ export default function InlineSheetEditor({character,canCommand,members=[],userI
  const canSave=!saving&&portraitValid&&!tooManySkills&&String(form.name||'').trim()&&(!firstCreation||(!issue&&!nameIssue));
  const fieldSet=(key)=>FIELDS[key].map(([id,label])=><Field key={id} name={id} label={label} form={form} onSet={set} disabled={!canCommand&&NO_EDIT_CREATION.has(id)} />);
  const sectionIndex=SECTIONS.findIndex(s=>s[0]===section);
- return <form className="inline-sheet-editor" onSubmit={submit} noValidate>
+ return <form className="inline-sheet-editor journal-editor" onSubmit={submit} noValidate>
   <div className="inline-sheet-top">
    <div><small>{firstCreation?'NEW CHARACTER / CREATION':'CHARACTER DOSSIER / EDITING'}</small><h2>{form.name||'Unnamed character'}</h2>
-    <p>{firstCreation?'Build a new character using the Order’s 20-level FFXIV-inspired class rules.':'Update character details. Current XP, class and locked progression values are preserved.'}</p>
+    <p>{firstCreation?'Choose a job, assign attributes and complete your character.':'Update character details. Current XP, class and locked progression values are preserved.'}</p>
    </div>
    <div className="inline-sheet-actions"><button type="button" className="btn secondary" onClick={cancel} disabled={saving}>Cancel</button><button type="submit" className="btn primary" disabled={!canSave}>{saving?'Saving…':firstCreation?'Create character':'Save changes'}</button></div>
   </div>
@@ -98,16 +98,16 @@ export default function InlineSheetEditor({character,canCommand,members=[],userI
    </div>
    {!firstCreation&&character.subclass_id==='vampire'&&<div className="inline-job-preview"><div className="inline-job-preview-top"><div><span>SUPERNATURAL SUBCLASS</span><h4>Vampire</h4><p>Blood Thirst rises over time. Blood-powered recovery restores health at the cost of increasing thirst.</p></div></div><p>Feeding scenes can be recorded to reduce thirst. Your primary job, level and abilities remain unchanged.</p></div>}
    {firstCreation&&groups.length===0&&<div className="alert" role="alert">The job catalog has not loaded. Creation is unavailable until the server returns the classes. Existing sheets can still be edited.</div>}
-   {preview&&<div className="inline-job-preview">
+   {preview&&<details className="inline-job-preview"><summary>Job abilities & starting spells</summary>
     <div className="inline-job-preview-top"><div><span>JOB OVERVIEW</span><h4>{job.name}</h4><p>{job.description}</p></div><div className="inline-job-meta"><span>{preview.hitDie} Hit die</span><span>{preview.primary} primary</span><span>{preview.style}</span></div></div>
     <div className="inline-job-preview-columns"><div><h5>Starting techniques</h5>{preview.features.length?preview.features.map((f,i)=><div key={i} className="inline-preview-unlock"><strong>{f.name}</strong><p>{f.description||'Unlocked at level 1.'}</p></div>):<p className="muted">No starting features listed.</p>}</div>
     <div><h5>Starting spells</h5>{preview.spells.length?preview.spells.map(s=><div key={s.id} className="inline-preview-unlock"><strong>{s.name} · {s.cost} SP</strong><p>{s.description}</p></div>):<p className="muted">No spells at level 1.</p>}
     <h5>Future milestones</h5><div className="inline-preview-future">{preview.upcoming.map((f,i)=><span key={i}>Lv {f.level} · {f.name}</span>)}</div></div></div>
-   </div>}
+   </details>}
    <div className="inline-sheet-grid"><div className="inline-field"><span>Character name · first</span><input value={nameParts.first} maxLength={60} required onChange={e=>setNamePart('first',e.target.value)}/></div><div className="inline-field"><span>Character name · last</span><input value={nameParts.last} maxLength={60} required={firstCreation} onChange={e=>setNamePart('last',e.target.value)}/>{!nameParts.last&&!firstCreation&&<small className="inline-help">This older character has a single name on record. A surname can be added without changing other data.</small>}</div>{fieldSet('identity')}<label className="inline-field"><span>Syndicate specialization</span><select value={form.specialty||'Unassigned'} onChange={e=>set('specialty',e.target.value)}>{form.specialty&&!SPECIALIZATIONS.includes(form.specialty)&&<option value={form.specialty}>{form.specialty} · Existing</option>}{SPECIALIZATIONS.map(v=><option value={v} key={v}>{v}</option>)}</select></label><label className="inline-field"><span>Outlook / alignment</span><select value={form.alignment||''} onChange={e=>set('alignment',e.target.value)}><option value="">Not chosen</option>{form.alignment&&!ALIGNMENTS.includes(form.alignment)&&<option value={form.alignment}>{form.alignment} · Existing</option>}{ALIGNMENTS.map(v=><option value={v} key={v}>{v}</option>)}</select></label></div>
   </section>}
   {section==='attributes'&&<section className="panel">
-   <SectionTitle number="02" title="Attributes and skills" description="The six standard dice attributes remain in use while our original tabletop rules are developed."/>
+   <SectionTitle number="02" title="Attributes and skills" description="Assign your ability scores and trained skills."/>
    {firstCreation?<div className={'inline-point-banner '+(remaining===null||remaining<0?'over':'')} role="status">
     <div><span>CREATION POINT BUDGET</span><strong>{remaining===null?'Invalid':remaining+' remaining'} <small>/ {BUDGET}</small></strong></div><p>Unbound characters start with 10 in every attribute (+0 modifiers). Raise or lower scores within 8–15 and stay under the 27-point budget.</p></div>:
     <div className="inline-point-banner locked"><div><span>CHARACTER PROGRESSION</span><strong>Level {form.level||1}</strong></div><p>{tracked?'Ability scores and class saving throws are locked after creation. Spend earned ability points from the dossier’s Progression tab.':'This legacy character may retain editable scores until migrated to managed progression.'}</p></div>}
