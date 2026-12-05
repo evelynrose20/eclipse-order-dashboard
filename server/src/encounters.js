@@ -1,3 +1,4 @@
+import {movementDistance,movementRemaining,movementBlocked} from './movement-budget.js';
 import {visibleCombatant} from './battle-map-access.js';
 import {validateTacticalState,tacticalView,positionOf,containsOverlay,visiblePosition} from './tactical-state.js';
 import {randomUUID,randomInt} from 'node:crypto';
@@ -198,6 +199,9 @@ export async function encounterRoute(pool,req,path){
      }
      await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),id]);
     }
+    const [fresh]=await cn.execute('SELECT tactical_state FROM order_encounters WHERE id=?',[id]);
+    const budgetState=tacticalView(fresh[0].tactical_state,true);
+    if(budgetState.tokens?.[combatants[next]?.id]){const meta=budgetState.tokens[combatants[next].id];meta.moveSpent=0;meta.moveRound=round;meta.moveTurn=next;await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(budgetState),id])}
     await cn.execute('UPDATE order_encounters SET turn_index=?,round_number=? WHERE id=?',[next,round,id]);await cn.commit();
    }catch(error){await cn.rollback();throw error}finally{cn.release()}
    return ok({turn_index:next,round_number:round});
@@ -300,7 +304,17 @@ export async function encounterRoute(pool,req,path){
    const point=normalizedPosition(b?.x,b?.y);
    if(!point)return err(400,'invalid_coordinates');
    if(!director&&point.x===null)return err(403,'movement_not_permitted');
-   if(!director){const cn=await pool.getConnection();try{await cn.beginTransaction();const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[c.encounter_id]);const [order]=await cn.execute('SELECT id,hp FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[c.encounter_id]);const active=order[Number(event?.turn_index)%Math.max(1,order.length)];if(event?.status!=='active'||event.archived_at||active?.id!==id||Number(active.hp)<=0){await cn.rollback();return err(403,'not_your_turn')}await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);await cn.commit();return ok({status:'saved'})}catch(error){await cn.rollback();throw error}finally{cn.release()}}
+   if(!director){const cn=await pool.getConnection();try{await cn.beginTransaction();const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[c.encounter_id]);const [order]=await cn.execute('SELECT * FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[c.encounter_id]);const active=order[Number(event?.turn_index)%Math.max(1,order.length)];if(event?.status!=='active'||event.archived_at||active?.id!==id||Number(active.hp)<=0){await cn.rollback();return err(403,'not_your_turn')}const state=tacticalView(event.tactical_state,true),cols=event.map_columns||16,rows=event.map_rows||10,from=positionOf(active,cols,rows);
+ if(!state.playerMove||!from){await cn.rollback();return err(403,'movement_not_permitted')}
+ const meta=state.tokens?.[id]||{portrait:'',size:1,facing:0};
+ const round=Number(event.round_number),turn=Number(event.turn_index),remaining=movementRemaining(meta,round,turn);
+ const distance=movementDistance(from,point,cols,rows,state.scale);
+ if(distance>remaining+1e-8){await cn.rollback();return err(409,'movement_budget_exceeded')}
+ if(movementBlocked(from,point,state.overlays)){await cn.rollback();return err(409,'movement_blocked_by_wall')}
+ const spent=Math.round(((meta.moveLimit??30)-remaining+distance)*100)/100;
+ state.tokens={...state.tokens,[id]:{...meta,moveSpent:spent,moveRound:round,moveTurn:turn}};
+ await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),event.id]);
+ await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);await cn.commit();return ok({status:'saved',remaining:Math.max(0,remaining-distance)})}catch(error){await cn.rollback();throw error}finally{cn.release()}}
    await pool.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);
    return ok({status:'saved'});
   }

@@ -17,11 +17,13 @@ export function validateTacticalState(value){
    if(!/^[a-f0-9-]{36}$/.test(id)||!m||typeof m.portrait!=='string'||m.portrait.length>1200||m.portrait&&!/^https:\/\/[^\s"'<>]+$/.test(m.portrait)||![.75,1,1.5,2].includes(m.size)||!Number.isFinite(m.facing)||m.facing<0||m.facing>=360)return null;
    const initiativeBonus=m.initiativeBonus??null,mp=m.mp??0,maxMp=m.maxMp??0,vision=m.vision??6;
    if(![mp,maxMp,vision].every(Number.isInteger)||(initiativeBonus!==null&&(!Number.isInteger(initiativeBonus)||Math.abs(initiativeBonus)>100))||mp<0||mp>maxMp||maxMp>999999||vision<0||vision>100)return null;
+   const moveLimit=m.moveLimit??30,moveSpent=m.moveSpent??0,moveRound=m.moveRound??0,moveTurn=m.moveTurn??0;
+   if(!Number.isFinite(moveLimit)||moveLimit<0||moveLimit>10000||!Number.isFinite(moveSpent)||moveSpent<0||moveSpent>10000||!Number.isInteger(moveRound)||moveRound<0||!Number.isInteger(moveTurn)||moveTurn<0)return null;
    const effects=m.effects??[],abilities=m.abilities??[];
    if(!Array.isArray(effects)||effects.length>20||effects.some(e=>!e||typeof e.name!=='string'||!e.name.trim()||e.name.length>50||!Number.isInteger(e.until)||e.until<1||e.until>100000))return null;
    if(!Array.isArray(abilities)||abilities.length>20||abilities.some(a=>!a||typeof a.name!=='string'||!a.name.trim()||a.name.length>60||typeof a.formula!=='string'||a.formula.length>120||!['attack','damage','healing','custom'].includes(a.kind)))return null;
    try{for(const a of abilities)parseExpression(a.formula)}catch{return null}
-   tokens[id]={portrait:m.portrait,size:m.size,facing:m.facing,initiativeBonus,mp,maxMp,vision,hidden:m.hidden===true,effects:effects.map(({name,until})=>({name,until})),abilities:abilities.map(({name,formula,kind})=>({name,formula,kind}))};
+   tokens[id]={portrait:m.portrait,size:m.size,facing:m.facing,initiativeBonus,mp,maxMp,vision,moveLimit,moveSpent,moveRound,moveTurn,hidden:m.hidden===true,effects:effects.map(({name,until})=>({name,until})),abilities:abilities.map(({name,formula,kind})=>({name,formula,kind}))};
   }
  }
  return {...(value.lighting!==undefined?{lighting:value.lighting===true}:{}),snap:value.snap,unit:value.unit,scale:value.scale,overlays,...(value.playerMove!==undefined?{playerMove:value.playerMove===true}:{}),...(value.tokens!==undefined?{tokens}:{})};

@@ -23,7 +23,7 @@ test('read-only map conceals GM configuration, reserves and exact enemy HP',()=>
  assert.match(map,/canDirect&&<button type="button" className=\{'map-tool '/);
  assert.match(map,/\{canDirect&&!playerView&&offBoard.length>0&&<div className="map-reserve"/);
  assert.match(map,/className="map-image-form"/);
- assert.match(map,/\{!playerView&&<><span className="token-health"/);
+ assert.match(map,/\{\(!playerView\|\|combatant.character_id\)&&<><span className="token-health"/);
  assert.match(map,/playerView\?combatant\.name/);
 });
 test('DM encounters open on the shared map and preserve live combat and dice tools',()=>{
