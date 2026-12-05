@@ -201,6 +201,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
      position={preview?.token===c.id?preview:tokenPoint(c,cols,rows)}/>)}
   </div>
   </div>
+  {tabletop&&<div className="tabletop-action-bar"><button type="button" onClick={()=>{setTool('pan');setSelected(null)}}>Pan</button><button type="button" disabled={!canMove} onClick={()=>setTool('move')}>Move</button>{actionBar}</div>}
   {!playerView&&<div className="map-legend"><span className="map-legend-ally"/> Players <span className="map-legend-npc-ally"/> NPC allies <span className="map-legend-enemy"/> Enemies <span className="map-legend-hint">{placingMark?'Tap a location to place waymark '+placingMark+'.':selected?'Tap a location to move the selected combatant.':'Select a combatant or drag a token. Use arrow keys to nudge a selection.'}</span></div>}
   {canDirect&&!playerView&&<div className="map-reserve"><div><h3>Off-map combatants <small>({offBoard.length})</small></h3><p className="muted">Choose one below, then tap anywhere on the map to place it.</p></div>
    <div className="map-reserve-items">{offBoard.map(c=><button key={c.id} className={'map-reserve-token '+(selected===c.id?'selected':'')} disabled={!canDirect||saving}
