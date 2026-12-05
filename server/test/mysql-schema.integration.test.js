@@ -183,7 +183,18 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   const [[expeditionTable]]=await admin.query("SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fc_gathering_runs'");
   assert.equal(Number(expeditionTable.n),1);
   const [zones]=await admin.query('SELECT id,minimum_level FROM fc_expedition_zones');
-  assert.equal(zones.length,3);
+  assert.equal(zones.length,21);
+  for(const id of ['estate-woodlands','ironridge-quarry','moonfall-highlands'])assert.ok(zones.some(z=>z.id===id),'missing original expedition '+id);
+  const [regionalRules]=await admin.query('SELECT zone_id,profession_id,required_level FROM fc_expedition_profession_rules');
+  assert.equal(regionalRules.length,18);
+  assert.ok(regionalRules.every(r=>zones.some(z=>z.id===r.zone_id)&&Number(r.required_level)>=1&&Number(r.required_level)<=20));
+  const [[regionalScenarios]]=await admin.query("SELECT COUNT(*) AS n FROM fc_expedition_scenarios WHERE id LIKE 'doman-%'");
+  assert.equal(Number(regionalScenarios.n),15);
+  const [[emptyPools]]=await admin.query('SELECT COUNT(*) AS n FROM fc_expedition_profession_rules r WHERE NOT EXISTS(SELECT 1 FROM fc_expedition_zone_scenarios s WHERE s.zone_id=r.zone_id)');
+  assert.equal(Number(emptyPools.n),0);
+  await admin.query(await readFile(new URL('../sql/206_doman_expeditions.sql',import.meta.url),'utf8'));
+  const [[repeatedZones]]=await admin.query('SELECT COUNT(*) AS n FROM fc_expedition_zones');
+  assert.equal(Number(repeatedZones.n),21,'repeated migration must not duplicate expedition zones');
   const [[plotCount]]=await admin.query('SELECT COUNT(*) AS n FROM fc_garden_plots');
   assert.equal(Number(plotCount.n),2,'setup should not duplicate FC garden plots');
   const [tables]=await admin.query('SHOW TABLES');
@@ -778,12 +789,12 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   const [assemblyLedger]=await admin.query('SELECT activity,delta FROM fc_material_ledger ORDER BY id');
   assert.equal(assemblyLedger.filter(l=>l.activity==='craft_input').length,3);
   assert.equal(assemblyLedger.filter(l=>l.activity==='craft_output').length,3);
-  const newScenario=await craftingRoute(admin,request('POST',{id:'forest-wolf',name:'Forest Wolf',kind:'wildlife',description:'A wolf stands in the path.',outcome_text:'The wolf flees.',failure_text:'The wolf wins the fight.',retreat_text:'The adventurer retreats.',decline_text:'The wolf is avoided.',weight:10,enemy_health:7,enemy_defense:10}),'/workshop/encounters/scenarios');
-  assert.equal(newScenario.status,200,JSON.stringify(newScenario.body));
-  const [[addedScenario]]=await admin.query("SELECT name FROM fc_expedition_scenarios WHERE id='forest-wolf'");
-  assert.equal(addedScenario.name,'Forest Wolf');
-  const invalidScenario=await craftingRoute(admin,request('POST',{id:'bad',name:'Bad',kind:'wildlife',description:'Danger',outcome_text:'',failure_text:'Failure.',retreat_text:'Retreat.',decline_text:'Declined.',weight:0,enemy_health:7,enemy_defense:10}),'/workshop/encounters/scenarios');
-  assert.equal(invalidScenario.status,400);
+  const removedScenario=await craftingRoute(admin,request('POST',{id:'forest-wolf',name:'Forest Wolf',kind:'wildlife',description:'A wolf stands in the path.',outcome_text:'The wolf flees.',failure_text:'The wolf wins the fight.',retreat_text:'The adventurer retreats.',decline_text:'The wolf is avoided.',weight:10,enemy_health:7,enemy_defense:10}),'/workshop/encounters/scenarios');
+  assert.equal(removedScenario.status,404,'retired expedition editor must not create scenarios');
+  const [[addedScenario]]=await admin.query("SELECT COUNT(*) AS n FROM fc_expedition_scenarios WHERE id='forest-wolf'");
+  assert.equal(Number(addedScenario.n),0);
+  const removedEdit=await craftingRoute(admin,request('PUT',{}),'/workshop/encounters/scenarios/doman-field-boar');
+  assert.equal(removedEdit.status,404,'retired expedition editor must not edit scenarios');
 
   const newMaterial=await craftingRoute(admin,request('POST',{id:'gloom-moss',name:'Gloom Moss',category:'botanical',description:'A fictional shade garden crop.'}),'/workshop/catalog/materials');
   assert.equal(newMaterial.status,200,JSON.stringify(newMaterial.body));
