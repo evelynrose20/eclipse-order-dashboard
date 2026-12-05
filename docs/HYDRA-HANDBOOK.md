@@ -282,3 +282,7 @@ The patient requests an appointment and grants the appropriate record category. 
 ### Construction versus clinical capabilities
 
 Only field and examination-room checkups are operational in this release. The other departments may be built and upgraded, but do not unlock treatment, surgery, laboratory automation, inpatient recovery or reproductive interventions yet. Medical entries are historical records, not mechanical changes to character health.
+
+## Initial examinations, follow-ups and combat treatment
+
+From Checkups, accept the appointment and choose Open checkup form. The first approved comprehensive examination establishes the baseline; later appointments use the focused follow-up form. Review the sections and enter agreed fictional findings. Previously approved general history may prefill stable fields, but new measurements must be recorded afresh. Registered practitioners may book and document their own checkups; this does not authorize self-treatment. Combat conditions are divided into active and treated history, with search and pagination. Only an independent practitioner with general access and an accepted appointment can propose combat treatment; the patient approves and confirms recovery. Old self-authored notes cannot authorize recovery. Historical entries are preserved.

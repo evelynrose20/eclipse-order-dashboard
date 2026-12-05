@@ -353,6 +353,10 @@ export const handbookChapters=[
       {
         "heading": "Review findings",
         "body": "After an accepted checkup, an authorized practitioner can propose examination findings. Open your dossier to approve or decline the proposed entry. Approved notes retain their date, author, source and certainty. Add an amendment to correct a historical entry rather than replacing it. These entries do not yet apply combat, treatment or reproductive changes."
+      },
+      {
+        "heading": "Initial examinations, follow-ups and combat treatment",
+        "body": "From Checkups, accept the appointment and choose Open checkup form. The first approved comprehensive examination establishes the baseline; later appointments use the focused follow-up form. Review the sections and enter agreed fictional findings. Previously approved general history may prefill stable fields, but new measurements must be recorded afresh. Registered practitioners may book and document their own checkups; this does not authorize self-treatment. Combat conditions are divided into active and treated history, with search and pagination. Only an independent practitioner with general access and an accepted appointment can propose combat treatment; the patient approves and confirms recovery. Old self-authored notes cannot authorize recovery. Historical entries are preserved."
       }
     ]
   },
