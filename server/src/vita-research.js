@@ -85,11 +85,11 @@ export async function vitaRoute(pool,req,path){
   await seedVitaTracks(pool,actor);
   const project=await projectFor(pool,actor);
   const [tanks]=await pool.execute('SELECT t.id,t.name,t.capacity,t.created_at,COALESCE(SUM(c.quantity),0) AS used FROM hydra_vita_tanks t LEFT JOIN hydra_vita_contents c ON c.tank_id=t.id GROUP BY t.id,t.name,t.capacity,t.created_at ORDER BY t.id');
-  const [contents]=await pool.execute('SELECT c.id,c.tank_id,c.material_id,c.quantity,c.preserved_at,c.source_character_id,COALESCE(ch.character_name,\'Unattributed\') AS source_name FROM hydra_vita_contents c LEFT JOIN characters ch ON ch.id=c.source_character_id WHERE c.quantity>0 ORDER BY c.id');
-  const [batches]=await pool.execute("SELECT id,material,source_name,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_thrall_chamber_batches WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
+  const [contents]=await pool.execute('SELECT c.id,c.tank_id,c.material_id,c.material_type,c.quantity,c.preserved_at,c.source_character_id,COALESCE(ch.character_name,\'Unattributed\') AS source_name FROM hydra_vita_contents c LEFT JOIN characters ch ON ch.id=c.source_character_id WHERE c.quantity>0 ORDER BY c.id');
+  const [batches]=await pool.execute("SELECT id,material,material_type,source_name,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_thrall_chamber_batches WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
   const [[reservoirs]]=await pool.execute("SELECT upper_volume,lower_volume,DATE_FORMAT(upper_expires_at,'%Y-%m-%dT%H:%i:%sZ') AS upper_expiry_utc,DATE_FORMAT(lower_expires_at,'%Y-%m-%dT%H:%i:%sZ') AS lower_expiry_utc FROM order_thrall_chamber WHERE id=1");
   const [stock]=await pool.execute("SELECT s.material_id,s.quantity FROM fc_material_stock s WHERE s.material_id IN ('chamber-breast-milk','chamber-secondary-fluid','iron-ingot','moonstone','veiled-essence')");
-  const [lots]=await pool.execute("SELECT id,material_id,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_chamber_workshop_lots WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
+  const [lots]=await pool.execute("SELECT id,material_id,material_type,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_chamber_workshop_lots WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
   const [history]=await pool.execute('SELECT action,detail,created_at FROM hydra_vita_activity ORDER BY id DESC LIMIT 30');
   const [research_inputs]=await pool.execute('SELECT phase_index,material_id,required_quantity,contributed_quantity FROM hydra_vita_research_inputs ORDER BY phase_index,material_id');
   const [tracks]=await pool.execute("SELECT t.code,t.title,t.description,t.unlocked_at,p.id AS project_id,p.state,p.phase_index,p.plan,p.owner_id,r.state AS review_state FROM hydra_vita_research_tracks t LEFT JOIN hydra_rna_projects p ON p.id=t.rna_project_id LEFT JOIN hydra_rna_reviews r ON r.project_id=p.id ORDER BY t.code");
@@ -224,14 +224,14 @@ export async function vitaRoute(pool,req,path){
   const [[used]]=await db.execute('SELECT COALESCE(SUM(quantity),0) AS total FROM hydra_vita_contents WHERE tank_id=?',[tank.id]);
   if(b.action==='preserve'){
    if(vitaAvailableSpace(tank.capacity,used.total)<b.quantity)return fail(409,'vita_tank_full');
-   let material,source=null;
+   let material,source=null,sampleType='unclassified';
    if(b.source==='reservoir'){
     if(!['upper','lower'].includes(b.channel))return fail(400,'invalid_channel');
     const ch=b.channel;
     const [[machine]]=await db.execute('SELECT * FROM order_thrall_chamber WHERE id=1 FOR UPDATE');
     const [[fresh]]=await db.execute('SELECT '+ch+'_expires_at>UTC_TIMESTAMP(3) AS fresh FROM order_thrall_chamber WHERE id=1');
     if(!fresh?.fresh||Number(machine[ch+'_volume'])<b.quantity)return fail(409,'reservoir_expired_or_insufficient');
-    material=VITA_MATERIALS[ch];source=machine[ch+'_source_character_id'];
+    material=VITA_MATERIALS[ch];source=machine[ch+'_source_character_id'];sampleType=ch==='upper'?'milk':machine.lower_material_type;
     const remain=Math.round((Number(machine[ch+'_volume'])-b.quantity)*10)/10;
     await db.execute('UPDATE order_thrall_chamber SET '+ch+'_volume='+ch+'_volume-?'+(remain===0?','+ch+'_source_character_id=NULL,'+ch+'_expires_at=NULL'+(ch==='lower'?",lower_material_type='unclassified'":''):'')+',revision=revision+1 WHERE id=1',[b.quantity]);
    }else if(b.source==='batch'){
@@ -241,7 +241,7 @@ export async function vitaRoute(pool,req,path){
     const [[fresh]]=await db.execute('SELECT expires_at>UTC_TIMESTAMP(3) AS fresh FROM order_thrall_chamber_batches WHERE id=?',[b.batch_id]);
     if(!fresh.fresh||Number(batch.quantity)<b.quantity)return fail(409,'batch_expired_or_insufficient');
     material=batch.material==='lacteal'?VITA_MATERIALS.upper:VITA_MATERIALS.lower;
-    source=batch.source_character_id;
+    source=batch.source_character_id;sampleType=batch.material_type;
     await db.execute('UPDATE order_thrall_chamber_batches SET quantity=quantity-? WHERE id=?',[b.quantity,b.batch_id]);
    }else if(b.source==='workshop'){
     material=b.material_id;
@@ -250,15 +250,19 @@ export async function vitaRoute(pool,req,path){
     if(Number(stock?.quantity||0)<b.quantity)return fail(409,'insufficient_materials');
     const [lots]=await db.execute('SELECT id,quantity FROM order_chamber_workshop_lots WHERE material_id=? AND quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id FOR UPDATE',[material]);
     if(lots.reduce((sum,l)=>sum+Number(l.quantity),0)<b.quantity)return fail(409,'insufficient_fresh_materials');
+    // Withdraw the oldest fresh Workshop lot without losing its classification.
+    const [[lot]]=await db.execute('SELECT material_type FROM order_chamber_workshop_lots WHERE material_id=? AND quantity>=? AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id LIMIT 1 FOR UPDATE',[material,b.quantity]);
+    if(!lot)return fail(409,'classified_lot_required');
+    sampleType=lot.material_type;
     await consumeVitaLots(db,material,b.quantity);
     await db.execute('UPDATE fc_material_stock SET quantity=quantity-? WHERE material_id=?',[b.quantity,material]);
     const [[remaining]]=await db.execute('SELECT quantity FROM fc_material_stock WHERE material_id=?',[material]);
     await db.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,note) VALUES(?,?,?,?,?,?)',[material,-b.quantity,remaining.quantity,'upgrade',actor.id,'Sealed in VITA preservation tank #'+tank.id]);
    }else return fail(400,'invalid_preservation_source');
    // Consolidate compatible preserved samples so fractions remain recoverable as whole workshop units.
-   const [[existing]]=await db.execute('SELECT id FROM hydra_vita_contents WHERE tank_id=? AND material_id=? AND source_character_id <=> ? AND quantity>0 ORDER BY id LIMIT 1 FOR UPDATE',[tank.id,material,source]);
+   const [[existing]]=await db.execute('SELECT id FROM hydra_vita_contents WHERE tank_id=? AND material_id=? AND source_character_id <=> ? AND material_type=? AND quantity>0 ORDER BY id LIMIT 1 FOR UPDATE',[tank.id,material,source,sampleType]);
    if(existing)await db.execute('UPDATE hydra_vita_contents SET quantity=quantity+? WHERE id=?',[b.quantity,existing.id]);
-   else await db.execute('INSERT INTO hydra_vita_contents(tank_id,material_id,source_character_id,quantity) VALUES(?,?,?,?)',[tank.id,material,source,b.quantity]);
+   else await db.execute('INSERT INTO hydra_vita_contents(tank_id,material_id,source_character_id,material_type,quantity) VALUES(?,?,?,?,?)',[tank.id,material,source,sampleType,b.quantity]);
    await db.execute('INSERT INTO hydra_vita_activity(actor_id,action,detail) VALUES(?,?,?)',[actor.id,'preserve','Sealed '+b.quantity+' units of '+material+' in tank #'+tank.id]);
    return ok({saved:true});
   }
@@ -271,7 +275,7 @@ export async function vitaRoute(pool,req,path){
    if(Number(stock.quantity)+b.quantity>100000000)return fail(409,'stock_limit');
    await db.execute('UPDATE hydra_vita_contents SET quantity=quantity-? WHERE id=?',[b.quantity,content.id]);
    await db.execute('UPDATE fc_material_stock SET quantity=quantity+? WHERE material_id=?',[b.quantity,content.material_id]);
-   await db.execute('INSERT INTO order_chamber_workshop_lots(material_id,quantity,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 72 HOUR))',[content.material_id,b.quantity]);
+   await db.execute('INSERT INTO order_chamber_workshop_lots(material_id,quantity,material_type,expires_at) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 72 HOUR))',[content.material_id,b.quantity,content.material_type]);
    await db.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,note) VALUES(?,?,?,?,?,?)',[content.material_id,b.quantity,Number(stock.quantity)+b.quantity,'craft_output',actor.id,'Withdrawn from VITA preservation tank #'+tank.id]);
    await db.execute('INSERT INTO hydra_vita_activity(actor_id,action,detail) VALUES(?,?,?)',[actor.id,'withdraw','Released '+b.quantity+' units of '+content.material_id+' from tank #'+tank.id]);
    return ok({saved:true});
