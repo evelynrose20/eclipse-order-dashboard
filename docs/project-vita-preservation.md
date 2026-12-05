@@ -147,3 +147,49 @@ The Refinement Lab handles one processing job at a time. Input material types, m
 The Workshop only shows and allows recipes/materials after the required research branch is certified. VITA IV makes the initial upper-branch materials and Culture Medium available; VITA V exposes the specialist lower-branch ingredients and the recipes that use them.
 
 **Migration:** `200_vita_refinement_lab.sql`. Run `npm run setup:local` and restart the API and frontend. Production ratios and biological benefits are **fictional game mechanics**, not real extraction guidance.
+
+## VITA VI — Applied Alchemy (seeded; requires RNA approval)
+
+This branch expands VITA's component fractions into fictional medicines, medical supplies, horticulture, and faction trade. Its items and services remain **hidden until the required research certifications**. No real-world clinical efficacy is implied.
+
+| Research phase | Workshop contribution | RP objective |
+| --- | --- | --- |
+| I — Ingredient studies | 2 Nutrient Fractions, 1 Immune Fraction, 3 Wild Herbs | Study stability, document possible fictional adverse effects, select formulations |
+| II — Controlled formulation trials | 2 Protein Concentrates, 2 Oligosaccharide Powders, 3 Moonstone | Record alchemical trial results, packaging, and sample quality |
+| III — Commercial authorization | 2 VITA Culture Medium, 3 Veiled Essence, 4 Iron Ingots | Approve traceability, market labeling, and buyer disclosure |
+
+The normal RNA project workflow, minimum chapter durations, dice investigations, contributions, and final approval still apply. Completing VITA VI enables the extended Workshop recipes, treatment items, and **completed-product** trade contracts. VITA V remains necessary for specialist recipes derived from the secondary sample branches.
+
+### Seeded Workshop crafting tree
+
+**Experimental medicines:** VITA Restorative Tonic (Nutrient Fraction, Protein Concentrate, Wild Herbs); VITA Nutrient Draught (Nutrient Fraction, Oligosaccharide Powder, Culture Medium); VITA Dermal Dressing (Mucin Concentrate, Protein Concentrate, Silverleaf); VITA Protective Serum (Immune Fraction, Protective Protein Fraction, Moonstone); VITA Regeneration Balm (Protein Concentrate, Enzyme Fraction, Veiled Essence).
+
+**Research and Garden supplies:** VITA Quarantine Vials (Preservation Gel, residue, Iron); VITA Garden Culture (Oligosaccharide, nutrient fraction, Duskbloom); VITA Root Treatment (Reclaimed Medium, Organic Acid, Silverleaf); VITA Bio-Catalyst (Mineral Fraction, enzyme, Moonstone).
+
+**Recycling:** Each processing job also produces one Inert Biological Residue. Three residue plus two Wild Herbs can become two units of Reclaimed Culture Medium. Residue cannot be sold as a medical treatment.
+
+All outputs are added as **seeded Workshop recipes** with real ingredient costs and the existing Alchemy Laboratory and character crafting quality mechanics. Material supply never comes from the seed automatically.
+
+### Refinery grades and materials
+
+Refinement batches earn **Normal, Fine, Superior or Exceptional** material grades. The three purchased refinery levels improve the chance of better output. The laboratory tracks grade-by-grade stocks and lets RNA transfer a specified grade to Workshop, where the existing quality inventory ledger persists it. Existing completed stock is initially classified Normal during migration.
+
+### Garden integration
+
+After VITA VI is certified, the Garden panel exposes the following real stock-consuming treatments:
+
+| VITA product | Growth gain | Health gain |
+| --- | ---: | ---: |
+| Reclaimed Culture Medium | up to +3 | up to +3 |
+| VITA Garden Culture | up to +8 | up to +5 |
+| VITA Root Treatment | up to +4 | up to +10 |
+
+One treatment per planted bed per UTC day, recorded in a durable database table. Gains cannot exceed 100%. A character must meet the existing Workshop participation requirements. Ordinary daily tending remains independent.
+
+### Sales and morally grey RP
+
+Finished VITA medicines, research kits and botanical compounds become eligible for **existing Commerce → faction trade contracts** only when VITA VI (plus VITA V for specialist goods) is certified. Auto-demand is generated from actual trade-enabled NPC factions already present in the world; no fictional faction is automatically invented and no inventory or gil is conjured. Buyers offer small shipment contracts priced in gil, and completed deliveries use the existing revenue, front-sharing, reputation and trade ledger logic.
+
+Raw biological samples, unprocessed fluids, genetic samples, powders, and residue are **not sellable VITA goods**. The seller can operate from a moral-grey household, but the contracts identify goods as experimental rather than promising real-world medical results.
+
+**Deploy migrations 201–203:** run `npm run setup:local`, restart the API, and rebuild the React frontend. Research records are seeded automatically when an authorized member opens Extraction Chamber → VITA Research. Buyer demand appears after authorization, as the regular merchant exchange runs or when Commerce is visited.
