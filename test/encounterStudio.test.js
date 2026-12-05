@@ -19,7 +19,9 @@ test('member battlefield shares tabletop with explicit read-only preview and par
  assert.doesNotMatch(player,/EventEditor|EventXPRewards|MonsterTemplate|EventSignups|QuickHP/);
 });
 test('read-only map conceals GM configuration, reserves and exact enemy HP',()=>{
- assert.match(map,/canDirect&&settingsOpen&&<dialog ref=\{settings\} className="map-settings-panel map-settings-dialog"/);
+ assert.match(map,/canDirect&&settingsOpen&&<FloatingDiceWindow title="Battlefield settings"/);
+ for(const tab of ["grid","rules","library","marks"])assert.ok(map.includes("settingsTab==='"+tab+"'"),tab);
+ assert.doesNotMatch(map,/settingsOpen&&<dialog/);
  assert.match(map,/canDirect&&<button type="button" className=\{'map-tool '/);
  assert.match(map,/\{canDirect&&!playerView&&offBoard.length>0&&<div className="map-reserve"/);
  assert.match(map,/className="map-image-form"/);
