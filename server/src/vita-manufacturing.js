@@ -2,7 +2,7 @@ import {randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {workshopCharacterAllowed} from './workshop-eligibility.js';
 import {tagQuality} from './workshop-production.js';
-import {vitaCertifications} from './vita-catalog.js';
+import {vitaCertifications,vitaItemUnlocked} from './vita-catalog.js';
 
 const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
 const GRADES=['normal','fine','superior','exceptional','masterwork'];
@@ -35,13 +35,13 @@ export async function manufacturingRoute(pool,req,path){
  if(req.method==='GET'&&path==='/vita/manufacturing'){
   const [products]=await pool.execute('SELECT code,packed_material_id,certified_material_id,assay_material_id,assay_quantity FROM hydra_vita_qc_products ORDER BY code');
   const visibleProducts=products.filter(p=>flags.special||p.code==='tonic');
-  const [materials]=await pool.execute("SELECT m.id,m.name,COALESCE(s.quantity,0) AS quantity FROM fc_materials m LEFT JOIN fc_material_stock s ON s.material_id=m.id WHERE m.id LIKE 'vita-%' ORDER BY m.name");
+  const [materials]=await pool.execute("SELECT m.id,m.name,COALESCE(s.quantity,0) AS quantity FROM fc_materials m LEFT JOIN fc_material_stock s ON s.material_id=m.id ORDER BY m.name");
   const [recipes]=await pool.execute("SELECT id,name,output_material,output_quantity,category_id FROM fc_recipes WHERE id IN (SELECT blueprint_id FROM fc_advanced_blueprints WHERE kind='recipe' AND blueprint_id IN (SELECT id FROM fc_recipes WHERE id LIKE 'vita-%')) AND (id LIKE 'vita-build-%' OR id LIKE 'vita-form-%' OR id LIKE 'vita-fill-%' OR id LIKE 'vita-pack-%' OR id='vita-reclaim-rejects') ORDER BY id");
   const [inputs]=await pool.execute("SELECT i.recipe_id,i.material_id,i.quantity FROM fc_recipe_inputs i WHERE i.recipe_id IN (SELECT id FROM fc_recipes WHERE id LIKE 'vita-build-%' OR id LIKE 'vita-form-%' OR id LIKE 'vita-fill-%' OR id LIKE 'vita-pack-%' OR id='vita-reclaim-rejects') ORDER BY i.recipe_id,i.material_id");
   const [grades]=await pool.execute("SELECT material_id,quality,quantity FROM fc_material_quality_stock WHERE quantity>0 AND material_id IN (SELECT packed_material_id FROM hydra_vita_qc_products)");
   const [history]=await pool.execute('SELECT b.id,b.product_code,b.grade,b.result,b.input_quantity,b.released_quantity,b.inspected_at,c.character_name AS inspector FROM hydra_vita_quality_batches b JOIN characters c ON c.id=b.character_id ORDER BY b.id DESC LIMIT 80');
   const [characters]=await pool.execute('SELECT id,character_name AS name FROM characters WHERE player_account_id=? ORDER BY character_name',[actor.id]);
-  return ok({products:visibleProducts,materials,characters,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),grades,history,thresholds:PASS_CHANCE});
+  return ok({products:visibleProducts,materials:materials.filter(m=>vitaItemUnlocked(m.id,flags)),characters,recipes:recipes.filter(r=>vitaItemUnlocked(r.id,flags)).map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),grades,history:history.filter(h=>visibleProducts.some(p=>p.code===h.product_code)),thresholds:PASS_CHANCE});
  }
  if(req.method!=='POST'||path!=='/vita/manufacturing/inspect')return fail(404,'not_found');
  const body=await read(req);
