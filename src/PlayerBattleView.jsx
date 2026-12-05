@@ -1,6 +1,6 @@
 import {useBattleLive} from './useBattleLive.js';
 import React,{useEffect,useMemo,useState} from 'react';
-import {listEncounters,encounterCheck,pauseEncounter,encounterRolls,encounterTurn} from './apiBridge.js';
+import {listEncounters,encounterCheck,pauseEncounter,encounterRolls,encounterTurn,listGMRequests,resolveGMRoll} from './apiBridge.js';
 import BattleMap from './BattleMap.jsx';
 import DiceTray from './DiceTray.jsx';
 import {DicePanel} from './EncounterDice.jsx';
@@ -18,10 +18,10 @@ export default function PlayerBattleView({preview=false,userId,characters=[],cla
  const visible=useMemo(()=>events.filter(event=>event.published&&IN_PROGRESS.has(event.status)),[events]);
  const chosen=visible.find(event=>event.id===selectedId)||visible[0]||null;
  useBattleLive(()=>setRevision(n=>n+1));
- useEffect(()=>{let live=true;setCheck(null);if(chosen&&!preview)encounterCheck(chosen.id).then(x=>{if(live)setCheck(x)}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[chosen?.id,revision,preview]);
+ useEffect(()=>{let live=true;if(chosen&&!preview)encounterCheck(chosen.id).then(x=>{if(live)setCheck({...x,encounterId:chosen.id})}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[chosen?.id,revision,preview]);
  async function action(fn){if(preview)return;setWorking(true);setError('');try{const result=await fn();setRevision(n=>n+1);return result}catch(e){setError(e.message)}finally{setWorking(false)}}
- const participant=Boolean(check?.eligible);
- const canRoll=participant&&!preview&&!!check?.adult_declaration&&!check?.paused&&!check?.missing_themes?.length;
+ const participant=Boolean(check?.encounterId===chosen?.id&&check?.eligible);
+ const canRoll=chosen?.status==='active'&&participant&&!preview&&!!check?.adult_declaration&&!check?.paused&&!check?.missing_themes?.length;
  useEffect(()=>{
   let mounted=true;
   async function load(){
@@ -53,18 +53,25 @@ export default function PlayerBattleView({preview=false,userId,characters=[],cla
 export function TabletopWorkspace({encounter,canDirect=false,canRoll=canDirect,working,action,onRefresh,onError,readOnly=false,playerView=false,onNext,onManage,onPause,paused,renderDice,macroOwner}){
  const [requestedKind,setRequestedKind]=useState(null),[logOpen,setLogOpen]=useState(false),[history,setHistory]=useState([]),[diceOpen,setDiceOpen]=useState(false);
  const dialog=React.useRef(null);
+ const [requests,setRequests]=useState([]),[characterId,setCharacterId]=useState('');
+ const own=(encounter.combatants||[]).filter(c=>c.character_id);
+ const character=own.find(c=>c.id===characterId)||own.find(c=>c.id===encounter.active_combatant_id)||own[0];
+ useEffect(()=>{if(!playerView||readOnly)return;let live=true;async function load(){try{const rows=await listGMRequests(encounter.id);if(live)setRequests(rows.filter(r=>r.state==='pending'))}catch(e){if(live)onError(e.message)}}load();const timer=setInterval(load,4000);return()=>{live=false;clearInterval(timer)}},[encounter.id,playerView,readOnly]);
  useEffect(()=>{if(diceOpen&&dialog.current&&!dialog.current.open)dialog.current.showModal()},[diceOpen]);
  useEffect(()=>{let live=true;async function load(){try{const rows=await encounterRolls(encounter.id);if(live)setHistory((readOnly?rows.filter(r=>r.visibility==='public'):rows).slice().reverse())}catch(e){if(live)onError(e.message)}}load();const timer=setInterval(load,10000);return()=>{live=false;clearInterval(timer)}},[encounter.id,readOnly]);
  const roster=encounter.combatants||[],active=encounter.status==='active'?roster.find(c=>c.id===encounter.active_combatant_id):null;
  const pick=kind=>setRequestedKind({kind});
  return <section className="hydra-tabletop">
+  {playerView&&<div className="tabletop-player-status" role="status"><strong>{active?.character_id?'Your turn':active?'Turn: '+active.name:encounter.status==='paused'?'Encounter paused':'Waiting for turn'}</strong><span>{!canRoll?'Rolling unavailable':!character?'No linked combatant':character.can_move?'Movement: '+(character.token_meta?.moveRemaining??30)+' '+(encounter.tactical_state?.unit||'yalms'):'Movement unavailable until your turn or GM enables it'}</span></div>}
+  {playerView&&requests.length>0&&<section className="tabletop-player-requests"><strong>Requested checks ({requests.length})</strong>{requests.map(r=><div key={r.id}><span>{r.label} · {r.formula} · DC {r.dc}</span><button type="button" disabled={!canRoll||working} onClick={async()=>{const result=await action(()=>resolveGMRoll(r.id));if(result)setRequests(old=>old.filter(x=>x.id!==r.id))}}>Roll</button></div>)}</section>}
   <div className="hydra-tabletop-grid">
    <div className="hydra-tabletop-board">
-    <BattleMap encounter={encounter} canDirect={canDirect} onRefresh={onRefresh} onError={onError} readOnly={readOnly} playerView={playerView} tabletop activeId={active?.id} actionBar={<><button type="button" disabled={!canRoll} onClick={()=>pick('attack')}>Attack</button><button type="button" disabled={!canRoll} onClick={()=>{pick('ability');setDiceOpen(true)}}>Ability</button>{onNext&&<button type="button" className="tabletop-primary" disabled={working||encounter.status!=='active'} onClick={onNext}>{playerView?'End turn':'Next turn'}</button>}{onPause&&<button type="button" disabled={working} onClick={onPause}>{paused?'Resume OOC':'Pause OOC'}</button>}</>}/>
+    <BattleMap encounter={encounter} canDirect={canDirect} onRefresh={onRefresh} onError={onError} readOnly={readOnly} playerView={playerView} tabletop activeId={active?.id} onTarget={id=>setRequestedKind({kind:'attack',target:id})} actionBar={<><button type="button" disabled={!canRoll} onClick={()=>pick('attack')}>Attack</button><button type="button" disabled={!canRoll} onClick={()=>{pick('ability');setDiceOpen(true)}}>Ability</button>{onNext&&<button type="button" className="tabletop-primary" disabled={working||encounter.status!=='active'} onClick={onNext}>{playerView?'End turn':'Next turn'}</button>}{onPause&&<button type="button" disabled={working} onClick={onPause}>{paused?'Resume OOC':'Pause OOC'}</button>}</>}/>
    </div>
    <aside className="hydra-tabletop-rail">
     <header><strong>Initiative</strong><small>Round {encounter.round_number||1}</small></header>
     <div className="hydra-tabletop-turns">{roster.map(c=><div key={c.id} className={'hydra-tabletop-turn '+(active?.id===c.id?'current':'')}><span>{c.initiative}</span><div><strong>{c.name}</strong>{Number.isFinite(Number(c.hp))&&c.hp!=null&&c.max_hp!=null&&<div className={'hydra-tabletop-hp '+(c.kind==='npc'?'hostile':'')} role="meter" aria-label={c.name+' health'} aria-valuemin={0} aria-valuemax={Number(c.max_hp)} aria-valuenow={Number(c.hp)}><i style={{width:Math.max(0,Math.min(100,100*c.hp/Math.max(1,c.max_hp)))+'%'}}/></div>}</div></div>)}{!roster.length&&<small>No combatants yet.</small>}</div>
+    {playerView&&character&&<section className="tabletop-my-character"><strong>My character</strong>{own.length>1&&<select value={character.id} onChange={e=>setCharacterId(e.target.value)}>{own.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}<span>{character.name} · {character.hp}/{character.max_hp} HP</span>{character.token_meta?.maxMp>0&&<span>MP {character.token_meta.mp}/{character.token_meta.maxMp}</span>}{(character.token_meta?.effects||[]).map((e,i)=><small key={i}>{e.name} · {Math.max(0,e.until-encounter.round_number)} rounds</small>)}{(character.token_meta?.abilities||[]).map((a,i)=><button key={i} type="button" disabled={!canRoll} onClick={()=>setRequestedKind({kind:a.kind,formula:a.formula})}>{a.name} · {a.formula}</button>)}</section>}
     {onManage&&<button type="button" onClick={onManage}>Manage combatants</button>}
     <DiceTray encounter={encounter} canDirect={canDirect} canRoll={canRoll&&!readOnly} working={working} action={action} compact readOnly={readOnly} macroOwner={macroOwner} publicOnly={playerView||readOnly} requestedKind={requestedKind} onOpenFull={()=>setDiceOpen(true)}/>
    </aside>
