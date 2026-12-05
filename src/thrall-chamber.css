@@ -159,3 +159,5 @@
 .chamber-stimulation .chamber-helper{font-size:11px;color:#bba5af;line-height:1.5}
 @media(max-width:600px){.chamber-stimulation{padding:12px}.chamber-stimulation-head h4{font-size:18px}.chamber-stimulation-value strong{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.chamber-stimulation-track>span{transition:none}}
+
+.chamber-vita-expiry{display:block;color:#dfb3cd!important;font-size:11px;font-weight:700;padding-top:4px}
