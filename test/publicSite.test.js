@@ -26,7 +26,7 @@ test('public website includes Doman household identity, sections, and accessible
  }
  assert.match(site,/Vampire Thralls/);
  assert.match(site,/CLEARANCES/);
- assert.match(site,/from 001 at the lowest standing to 010/);
+ assert.match(site,/from 001 \(lowest access\) to 010/);
  assert.match(site,/aria-modal="true"/);
  assert.match(site,/aria-expanded=\{expandedFAQ===entry.id\}/);
  assert.match(site,/fetch\(RECRUITMENT_API\+'\/faq\/public'/);
@@ -46,7 +46,7 @@ test('homepage reads only public recruitment state without private accounts or f
 });
 
 test('estate card clearly distinguishes the in-game meeting place from the hidden Doman home',()=>{
- for(const label of ["['WORLD','Dynamis']","['DATA CENTER','Seraph']","['RESIDENTIAL DISTRICT','The Goblet']","['WARD','5']","['PLOT','41']"])
+ for(const label of ["['WORLD','Seraph']","['DATA CENTER','Dynamis']","['RESIDENTIAL DISTRICT','The Goblet']","['WARD','5']","['PLOT','41']"])
   assert.ok(site.includes(label),label);
  assert.match(site,/id="visit"/);
  assert.match(site,/DOMA · THE MOUNTAIN SANCTUARY/);
@@ -74,4 +74,12 @@ test('public site exposes two founding branches and ten clearances without displ
  assert.match(site,/hydra-branches/);
  assert.match(site,/Vampire Thralls/);
  assert.doesNotMatch(site,/NEW CASSIA|THE NATURE OF THE IMPERIUM|A[a]n · Specimen Registry/);
+});
+
+test('public membership, IC titles and clearance remain distinct',()=>{
+ assert.match(site,/Petitioner <em>→<\/em> Nightsworn/);
+ assert.match(site,/membership ranks both in-character and out-of-character/);
+ assert.match(site,/Titles do not grant Discord permissions or clearance/);
+ assert.match(site,/Clearance is an IC access system, not a membership rank or character title/);
+ assert.match(site,/<details className="hydra-clearance-register">/);
 });
