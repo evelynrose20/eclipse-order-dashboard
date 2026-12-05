@@ -28,7 +28,7 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
  const [error,setError]=useState('');
  const [rolling,setRolling]=useState(false);
  const selected=ROLLS.find(r=>r.id===kind)||ROLLS[0];
- useEffect(()=>{if(requestedKind){const preset=ROLLS.find(r=>r.id===requestedKind.kind);if(preset){setKind(preset.id);setFormula(preset.formula)}}},[requestedKind]);
+ useEffect(()=>{if(requestedKind){const preset=ROLLS.find(r=>r.id===requestedKind.kind);if(preset){setKind(preset.id);setFormula(requestedKind.formula||preset.formula);if(requestedKind.target)setTarget(requestedKind.target)}}},[requestedKind]);
  const parsed=parseDiceFormula(formula);
  const enabled=encounter.status==='active'&&!encounter.archived_at&&canRoll&&!working&&!rolling&&parsed.ok&&(!selected.target||target);
  useEffect(()=>{
@@ -65,7 +65,7 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
   {!readOnly&&macroOwner&&<details><summary>Saved dice macros</summary><div className="dice-tray-roll-fields"><label><span>Name</span><input maxLength={40} value={macroName} onChange={e=>setMacroName(e.target.value)}/></label><button type="button" disabled={!parsed.ok||!macroName.trim()||macros.length>=30} onClick={()=>{saveMacros([...macros,{name:macroName.trim(),formula:parsed.normalized}]);setMacroName('')}}>Save formula</button></div>{macros.map((m,i)=><div className="dice-tray-history-row" key={i}><button type="button" onClick={()=>{setKind('custom');setFormula(m.formula)}}>{m.name} · {m.formula}</button><button type="button" aria-label={'Delete '+m.name} onClick={()=>saveMacros(macros.filter((_,j)=>j!==i))}>×</button></div>)}</details>}
   {!parsed.ok&&<p className="dice-tray-validation" role="alert">{parsed.error}</p>}
   <button type="button" className="dice-tray-roll-button" disabled={!enabled} onClick={roll}><i className="fa-solid fa-dice-d20"/> {rolling?'Rolling…':'Roll '+selected.name}</button>
-  {(latest||history.length>0)&&<div className="dice-tray-result" role="status"><span>LAST ROLL</span><strong>{(latest||history.at(0)).total}</strong><small>{(latest||history.at(0)).formula}</small></div>}
+  {(latest||history.length>0)&&<div className="dice-tray-result" role="status"><span>LAST ROLL</span><strong>{(latest||history.at(0)).total}</strong><small>{(latest||history.at(0)).formula}</small><small>{(latest||history.at(0)).rolls?.join(', ')} {(latest||history.at(0)).outcome||''}</small></div>}
   {!compact&&<div className="dice-tray-recent"><div><strong>Recent rolls</strong><span>{history.length?history.length+' shown':''}</span></div>
    {history.length?history.map((entry,i)=><div className="dice-tray-history-row" key={entry.id||i}><span>{entry.formula}</span><strong>{entry.total}</strong></div>):<p>No rolls yet.</p>}
   </div>}
