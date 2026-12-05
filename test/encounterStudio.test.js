@@ -21,7 +21,7 @@ test('member battlefield shares tabletop with explicit read-only preview and par
 test('read-only map conceals GM configuration, reserves and exact enemy HP',()=>{
  assert.match(map,/canDirect&&settingsOpen&&<dialog ref=\{settings\} className="map-settings-panel map-settings-dialog"/);
  assert.match(map,/canDirect&&<button type="button" className=\{'map-tool '/);
- assert.match(map,/\{canDirect&&!playerView&&<div className="map-reserve"/);
+ assert.match(map,/\{canDirect&&!playerView&&offBoard.length>0&&<div className="map-reserve"/);
  assert.match(map,/className="map-image-form"/);
  assert.match(map,/\{!playerView&&<><span className="token-health"/);
  assert.match(map,/playerView\?combatant\.name/);
@@ -42,9 +42,9 @@ test('studio retains responsive layouts and focus-visible map interactions',()=>
 });
 
 test('Foundry-inspired map has usable controls, not inert toolbar decoration',()=>{
- for(const name of ['setMapZoom','beginPan','movingPan','startMeasurement','moveMeasurement','setGridVisible','setSettingsOpen'])
+ for(const name of ['setMapZoom','startMeasurement','moveMeasurement','setGridVisible','setSettingsOpen'])
   assert.ok(map.includes(name),name+' should be implemented');
- assert.match(map,/onPointerDown=\{beginPan\}/);
+ assert.doesNotMatch(map,/setTool\('pan'\)/);
  assert.match(map,/onPointerDown=\{e=>\{if\(overlayTool\)overlayStart\(e\);else if\(tool==='measure'\)/);
  assert.match(map,/Distance: \{Math\.round\(measureDistance\*tactical\.scale\*10\)\/10\} \{tactical\.unit\}/);
  assert.match(map,/aria-label="Reset map view"/);
