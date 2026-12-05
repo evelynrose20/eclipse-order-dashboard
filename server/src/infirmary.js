@@ -1,3 +1,4 @@
+import {treatmentView,treatmentAction} from './medical-treatments.js';
 import {developmentView,developmentAction} from './slice-of-life.js';
 import {medicalPlotView,medicalPlotAction} from './medical-plots.js';
 import {catalogueView,catalogueAction} from './medical-catalogue.js';
@@ -37,6 +38,7 @@ export async function infirmaryRoute(pool,req,path){
  const a=await resolveSession(pool,req);if(!a)return fail(401,'not_authenticated');
  const preview=new URL(req.url||path,'http://localhost').searchParams.get('preview')==='member',manage=command(a)&&!preview;
  if(preview&&req.method!=='GET')return fail(403,'preview_read_only');
+ if(path==='/infirmary/treatments'&&req.method==='GET')return ok(await treatmentView(pool,a));
  if(path==='/infirmary/developments'&&req.method==='GET')return ok(await developmentView(pool,a));
  if(path==='/infirmary/plots'&&req.method==='GET')return ok(await medicalPlotView(pool,a,manage));
  if(path==='/infirmary/laboratory'&&req.method==='GET')return ok(await laboratoryView(pool,a));
@@ -109,6 +111,7 @@ export async function infirmaryRoute(pool,req,path){
    }
    return fail(400,'invalid_checkup_action');
   }
+  if(path==='/infirmary/treatments')return treatmentAction(db,a,b);
   if(path==='/infirmary/developments')return developmentAction(db,a,b);
   if(path==='/infirmary/plots')return medicalPlotAction(db,a,b,manage);
   if(path==='/infirmary/catalogue')return catalogueAction(db,b,manage);
