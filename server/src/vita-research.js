@@ -17,9 +17,9 @@ async function researchAccess(pool,actor){
  const [[r]]=await pool.execute("SELECT rank_code FROM account_order_ranks WHERE account_id=? AND track='household'",[actor.id]);
  return Boolean(r||actor.account_role==='domina');
 }
-async function projectRecord(db){const [[record]]=await db.execute('SELECT rna_project_id FROM hydra_vita_project WHERE id=1 FOR UPDATE');return record}
+async function projectRecord(db){const [[record]]=await db.execute('SELECT rna_project_id,unlocked_at FROM hydra_vita_project WHERE id=1 FOR UPDATE');return record}
 async function projectFor(pool,actor){
- const [[config]]=await pool.execute('SELECT rna_project_id FROM hydra_vita_project WHERE id=1');
+ const [[config]]=await pool.execute('SELECT rna_project_id,unlocked_at FROM hydra_vita_project WHERE id=1');
  if(!config?.rna_project_id)return null;
  const [[p]]=await pool.execute('SELECT p.id,p.title,p.state,p.phase_index,p.plan,p.owner_id,r.state AS review_state FROM hydra_rna_projects p LEFT JOIN hydra_rna_reviews r ON r.project_id=p.id WHERE p.id=?',[config.rna_project_id]);
  return p||null;
@@ -38,7 +38,9 @@ export async function vitaRoute(pool,req,path){
   const [stock]=await pool.execute("SELECT s.material_id,s.quantity FROM fc_material_stock s WHERE s.material_id IN ('chamber-breast-milk','chamber-secondary-fluid','iron-ingot','moonstone','veiled-essence')");
   const [lots]=await pool.execute("SELECT id,material_id,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_chamber_workshop_lots WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
   const [history]=await pool.execute('SELECT action,detail,created_at FROM hydra_vita_activity ORDER BY id DESC LIMIT 30');
-  return ok({project:project&&{...project,plan:typeof project.plan==='string'?JSON.parse(project.plan):project.plan},unlocked:project?.state==='completed'&&project?.review_state==='approved',rna,admin,tanks,contents,batches,stock,lots,history,cost:VITA_TANK_COST,capacity_per_tank:25});
+  const [research_inputs]=await pool.execute('SELECT phase_index,material_id,required_quantity,contributed_quantity FROM hydra_vita_research_inputs ORDER BY phase_index,material_id');
+  const [[certificate]]=await pool.execute('SELECT unlocked_at FROM hydra_vita_project WHERE id=1');
+  return ok({project:project&&{...project,plan:typeof project.plan==='string'?JSON.parse(project.plan):project.plan},unlocked:Boolean(certificate?.unlocked_at),rna,admin,tanks,contents,batches,stock,lots,history,research_inputs,cost:VITA_TANK_COST,capacity_per_tank:25});
  }
  if(req.method!=='POST'||path!=='/vita')return fail(404,'not_found');
  const b=await body(req);
@@ -53,7 +55,31 @@ export async function vitaRoute(pool,req,path){
   return ok({project_id:created.insertId});
  });
  const project=await projectFor(pool,actor);
- if(project?.state!=='completed'||project.review_state!=='approved')return fail(403,'vita_research_locked');
+ if(b.action==='contribute'){
+  if(!project||project.state!=='active')return fail(409,'vita_project_not_active');
+  const phase=Number(project.phase_index),id=b.material_id;
+  if(typeof id!=='string'||!Number.isInteger(b.quantity)||b.quantity<1||b.quantity>100)return fail(400,'invalid_research_input');
+  return tx(pool,async db=>{
+   const [[contribution]]=await db.execute('SELECT required_quantity,contributed_quantity FROM hydra_vita_research_inputs WHERE phase_index=? AND material_id=? FOR UPDATE',[phase,id]);
+   if(!contribution)return fail(400,'invalid_research_input');
+   if(Number(contribution.contributed_quantity)+b.quantity>Number(contribution.required_quantity))return fail(409,'vita_reagent_limit');
+   const [[stock]]=await db.execute('SELECT quantity FROM fc_material_stock WHERE material_id=? FOR UPDATE',[id]);
+   if(Number(stock?.quantity||0)<b.quantity)return fail(409,'vita_insufficient_resources');
+   if(Object.values(VITA_MATERIALS).includes(id)){
+    const [lots]=await db.execute('SELECT quantity FROM order_chamber_workshop_lots WHERE material_id=? AND quantity>0 AND expires_at>UTC_TIMESTAMP(3) FOR UPDATE',[id]);
+    if(lots.reduce((n,l)=>n+Number(l.quantity),0)<b.quantity)return fail(409,'vita_samples_expired');
+    await consumeVitaLots(db,id,b.quantity);
+   }
+   await db.execute('UPDATE fc_material_stock SET quantity=quantity-? WHERE material_id=?',[b.quantity,id]);
+   const remaining=Number(stock.quantity)-b.quantity;
+   await db.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,note) VALUES(?,?,?,?,?,?)',[id,-b.quantity,remaining,'upgrade',actor.id,'Project VITA phase '+(phase+1)+' research']);
+   await db.execute('UPDATE hydra_vita_research_inputs SET contributed_quantity=contributed_quantity+? WHERE phase_index=? AND material_id=?',[b.quantity,phase,id]);
+   await db.execute('INSERT INTO hydra_vita_activity(actor_id,action,detail) VALUES(?,?,?)',[actor.id,'research','Contributed '+b.quantity+' × '+id+' to phase '+(phase+1)]);
+   return ok({saved:true});
+  });
+ }
+ const [[certificate]]=await pool.execute('SELECT unlocked_at FROM hydra_vita_project WHERE id=1');
+ if(!certificate?.unlocked_at)return fail(403,'vita_research_locked');
  if(!admin)return fail(403,'admin_required');
  if(b.action==='build')return tx(pool,async db=>{
   if(!validTankName(b.name))return fail(400,'invalid_tank_name');
