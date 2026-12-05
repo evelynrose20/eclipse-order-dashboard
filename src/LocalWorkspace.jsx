@@ -1,3 +1,4 @@
+import Infirmary from './Infirmary.jsx';
 import Handbook from './Handbook.jsx';
 import HouseholdAccountRegistry from './HouseholdAccountRegistry.jsx';
 import {HYDRA_CLEARANCES} from './hydraClearances.js';
@@ -102,6 +103,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   ...(!playerPreview&&profile.role==='domina'?[['tickets','Ticket Management','◇'],['discord-management','Discord Management','◇']]:[]),
   ['roster','Character roster','▦'],
   ['household-residents','Household Population','▦'],
+  ['infirmary','The Infirmary','◇'],
   ['sheet','Character dossiers','◇'],
   ...(!playerPreview&&profile.role==='domina'?[['members','Household accounts','♛']]:[]),
   ...(!playerPreview?[['governance','Household Affairs','♛']]:[]),
@@ -168,7 +170,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
    <header className="topbar"><button type="button" className="order-nav-menu" aria-label="Open navigation" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}>☰</button><div className="breadcrumb">{getNavSection(tab)} <span>/</span> {navigation.find(n=>n[0]===tab)?.[1]||'Household records'}</div><div className="top-actions">{staff&&<button type="button" className={'view-switch '+(playerPreview?'preview-active':'')} aria-pressed={playerPreview} onClick={changeView}>{playerPreview?'Return to staff view':'Preview player view'}</button>}<span className="local-status"><span className="pulse"/> Ledger available</span><button className="mini-btn" onClick={onLogout}>Sign out</button></div></header>
    <div className={"content"+(tab==='encounters'?" encounter-content":"")}>
     {playerPreview&&<div className="player-preview-banner" role="status"><strong>Player View · Read-only preview</strong><span>Showing member navigation and your own linked characters. Your staff login and server permissions are unchanged; use a separate member account to verify real access restrictions.</span></div>}
-    {tab!=='encounters'&&tab!=='factions'&&<div className="page-intro"><div><div className="eyebrow">{playerPreview?'MEMBER PORTAL':'HOUSEHOLD AFFAIRS'}</div><h1>{navigation.find(n=>n[0]===tab)?.[1]}</h1><p>{tab==='overview'?(playerPreview?'Your character records, events and RP profile at a glance.':"Your place in the house, at a glance."):tab==='members'?'Approve membership requests; manage family appointments and separate website permissions.':tab==='chamber'?'Operate the permanent magitek installation and maintain its collection and alchemical records.':tab==='lineage-research'?'Vampire heredity, Sanguine Genesis and the family lineage.':tab==='family'?'Manage children, feeding and Household childcare assignments.':tab==='handbook'?'A practical guide to household life, events and the dashboard.':'Manage Hydra records and activities.'}</p></div></div>}
+    {tab!=='encounters'&&tab!=='factions'&&<div className="page-intro"><div><div className="eyebrow">{playerPreview?'MEMBER PORTAL':'HOUSEHOLD AFFAIRS'}</div><h1>{navigation.find(n=>n[0]===tab)?.[1]}</h1><p>{tab==='overview'?(playerPreview?'Your character records, events and RP profile at a glance.':"Your place in the house, at a glance."):tab==='members'?'Approve membership requests; manage family appointments and separate website permissions.':tab==='chamber'?'Operate the permanent magitek installation and maintain its collection and alchemical records.':tab==='lineage-research'?'Vampire heredity, Sanguine Genesis and the family lineage.':tab==='family'?'Manage children, feeding and Household childcare assignments.':tab==='infirmary'?'Medical appointments, confidential records and estate development.':tab==='handbook'?'A practical guide to household life, events and the dashboard.':'Manage Hydra records and activities.'}</p></div></div>}
     {message&&<div className="alert" role="status">{message}</div>}
     {tab==='handbook'&&<Handbook staff={staff&&!playerPreview} available={navigation.map(n=>n[0])} onNavigate={id=>{setTab(id);setMessage('');setDraft(null);if(id==='workshop')setWorkshopStart('overview')}}/>}
     {tab==='overview'&&<>
@@ -205,6 +207,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='chamber'&&chamberAccess&&<ThrallChamber request={request}/>}
     {tab==='rna-research'&&<RNAWorkspace request={request} readOnly={playerPreview}/>}
     {tab==='lineage-research'&&<GenesisWorkspace request={request} participantOnly={playerPreview||!staff} readOnly={playerPreview}/>}
+    {tab==='infirmary'&&<Infirmary request={request} readOnly={playerPreview} onHandbook={()=>setTab('handbook')}/>}
     {tab==='family'&&<FamilyCare request={request} readOnly={playerPreview}/>}
     {tab==='fronts'&&<Fronts request={request} characters={visibleCharacters} userId={profile.id} canManage={canManage(profile.role)||['gilded_talon','high_claw'].includes(profile.order_ranks?.golden_claws)} canApproveSite={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='freight'&&admin&&<HouseholdSupply request={request} onNavigate={setTab}/>}
