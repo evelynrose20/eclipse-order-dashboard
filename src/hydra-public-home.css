@@ -397,3 +397,31 @@
  .order-public .public-letter-story{font-size:21px}
 }
 @media(prefers-reduced-motion:reduce){.order-public .public-letter{transform:none}}
+
+
+/* Public entry and household register: editorial layout, not dashboard cards. */
+.order-public .public-hero h1{font-size:clamp(54px,6.3vw,100px);line-height:.96;text-wrap:balance}
+.order-public .public-hero-subtitle{font-size:clamp(19px,1.8vw,25px);line-height:1.55}
+.order-public .hydra-home-directory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:1300px;margin:0 auto;padding:0 24px;border-bottom:1px solid var(--p-line)}
+.order-public .hydra-home-directory a{display:flex;align-items:center;gap:15px;padding:25px 18px;border-right:1px solid var(--p-line);color:var(--p-ink);min-width:0;background:linear-gradient(150deg,#211218,#100b0e);text-decoration:none}
+.order-public .hydra-home-directory a:first-child{border-left:1px solid var(--p-line)}
+.order-public .hydra-home-directory a:hover{background:#321820}
+.order-public .hydra-home-directory i,.order-public .hydra-home-directory a>span{color:var(--p-gold);flex-shrink:0}
+.order-public .hydra-home-directory a>span{margin-left:auto}
+.order-public .hydra-home-directory strong{display:block;font:600 25px/1.1 var(--imperial-heading)}
+.order-public .hydra-home-directory small{display:block;color:var(--p-faded);font-size:12px;margin-top:6px;line-height:1.5}
+.order-public .hydra-membership-register{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--p-line);background:linear-gradient(125deg,#221218,#100b0e);margin:32px 0 22px}
+.order-public .hydra-membership-register>div{padding:clamp(22px,3vw,42px);min-width:0}
+.order-public .hydra-membership-register>div+div{border-left:1px solid var(--p-line)}
+.order-public .hydra-membership-register h3,.order-public .hydra-path-note h3{font:600 clamp(28px,3vw,42px)/1.1 var(--imperial-heading);margin:12px 0;color:var(--p-ink)}
+.order-public .hydra-membership-register h3 em{color:var(--p-gold);font-style:normal}
+.order-public .hydra-membership-register p,.order-public .hydra-path-note p,.order-public .hydra-clearance-register p{color:var(--p-faded);line-height:1.7}
+.order-public .hydra-clearance-register{border:1px solid var(--p-line);padding:20px 24px;margin:0 0 52px;background:#130d11}
+.order-public .hydra-clearance-register summary{cursor:pointer;font:600 clamp(22px,2.4vw,30px)/1.3 var(--imperial-heading);color:var(--p-ink)}
+.order-public .hydra-clearance-register summary span{display:inline-block;margin-left:16px;font:500 11px/1.5 var(--imperial-ui);color:var(--p-gold)}
+.order-public .hydra-clearance-register .hydra-clearance-grid{margin:20px 0 0}
+.order-public .hydra-clearance-card p{font-size:12px;margin:10px 0 0}
+.order-public .hydra-path-note{border-left:2px solid var(--p-gold);padding:8px 24px;margin:28px 0}
+@media(max-width:1000px){.order-public .hydra-home-directory{grid-template-columns:repeat(2,minmax(0,1fr))}.order-public .hydra-home-directory a:nth-child(3){border-left:1px solid var(--p-line)}}
+@media(max-width:600px){.order-public .hydra-home-directory{grid-template-columns:1fr;padding:0 18px}.order-public .hydra-home-directory a{border-left:1px solid var(--p-line);border-bottom:1px solid var(--p-line);padding:18px}.order-public .hydra-membership-register{grid-template-columns:1fr}.order-public .hydra-membership-register>div+div{border-left:0;border-top:1px solid var(--p-line)}.order-public .hydra-clearance-register{padding:16px}.order-public .public-hero h1{font-size:clamp(46px,11vw,66px)}}
+@media(prefers-reduced-motion:reduce){.order-public .hydra-clearance-card{transition:none}.order-public .hydra-clearance-card:hover{transform:none}}
