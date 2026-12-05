@@ -160,7 +160,7 @@ export async function transferChamberBatchToWorkshop(conn,batchId,qty,actorId){
  const next=Number(stock.quantity)+qty;
  if(next>100000000)return {error:'stock_limit'};
  await conn.execute('UPDATE fc_material_stock SET quantity=? WHERE material_id=?',[next,materialId]);
- await conn.execute('INSERT INTO order_chamber_workshop_lots(material_id,batch_id,quantity,expires_at) VALUES(?,?,?,?)',[materialId,batchId,qty,batch.expires_at]);
+ await conn.execute('INSERT INTO order_chamber_workshop_lots(material_id,batch_id,quantity,expires_at,material_type) VALUES(?,?,?,?,?)',[materialId,batchId,qty,batch.expires_at,batch.material_type]);
  await conn.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,character_id,note) VALUES(?,?,?,?,?,?,?)',[materialId,qty,next,'chamber_transfer',actorId,batch.source_character_id,'Chamber tank #'+batchId]);
  await conn.execute('UPDATE order_thrall_chamber_batches SET quantity=quantity-?,drained_total=drained_total+? WHERE id=?',[qty,qty,batchId]);
  await conn.execute('INSERT INTO order_thrall_batch_transfers(batch_id,source_character_id,material_id,quantity,actor_id) VALUES(?,?,?,?,?)',[batchId,batch.source_character_id,materialId,qty,actorId]);
