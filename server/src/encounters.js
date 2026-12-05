@@ -59,7 +59,7 @@ async function shape(pool,u,e){
  if(!director&&(state.lighting||state.overlays.some(r=>r.kind==='fog')))for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(!visiblePosition({x:(x+.5)/cols,y:(y+.5)/rows},observers,state,cols,rows))obscured.push(y*cols+x);
  return {id:e.id,name:e.name,notes:gm(u,e)?e.notes:'',themes:unpack(e.themes),created_by:e.created_by,
   status:e.status,archived_at:e.archived_at||null,turn_index:e.turn_index,round_number:e.round_number,active_combatant_id:activeId,
-  tactical_state:tacticalView(e.tactical_state,gm(u,e)),obscured_cells:obscured,map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
+  tactical_state:tacticalView(state,gm(u,e)),obscured_cells:obscured,map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
   signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,sheet_json:undefined,conditions:unpack(c.conditions)},{...e,tactical_state:state},director,owned.has(c.id),eligible&&!u.preview&&c.id===active?.id)).filter(Boolean).map(c=>owned.has(c.id)?{...c,persistent_conditions:persistent.filter(p=>p.character_id===c.character_id).map(({id,name,description})=>({id,name,description}))}:c)};
@@ -267,13 +267,14 @@ export async function encounterRoute(pool,req,path){
   }
   if(action==='maps'){
    const name=text(b?.name,100);
-   if(b?.task==='save'||b?.task==='template'){
+   if(['save','template','save_wave'].includes(b?.task)){
     if(!name)return err(400,'map_name_required');
     const layout={columns:e.map_columns,rows:e.map_rows,style:e.map_style,image:e.map_image_url,waymarks:unpack(e.waymarks)||{},tactical:tacticalView(e.tactical_state,true)};
+    if(b.task==='save_wave'){const [actors]=await pool.execute('SELECT id,kind,hp FROM order_combatants WHERE encounter_id=?',[id]);const [positions]=await pool.execute('SELECT id,pos_x,pos_y,tile_x,tile_y FROM order_combatants WHERE encounter_id=?',[id]);layout.placements=actors.filter(a=>a.kind!=='player'&&Number(a.hp)>0).map(a=>({id:a.id,point:positionOf(positions.find(p=>p.id===a.id),layout.columns,layout.rows)})).filter(a=>a.point);}
     // Reusable terrain must not carry encounter-specific token metadata or effects.
     delete layout.tactical.tokens;layout.tactical.overlays=layout.tactical.overlays.filter(r=>r.resolveRound==null);
     const pageId=randomUUID();
-    if(b.task==='save')await pool.execute('INSERT INTO hydra_battle_maps(id,encounter_id,name,layout_json) VALUES(?,?,?,?)',[pageId,id,name,JSON.stringify(layout)]);
+    if(b.task==='save'||b.task==='save_wave')await pool.execute('INSERT INTO hydra_battle_maps(id,encounter_id,name,layout_json) VALUES(?,?,?,?)',[pageId,id,name,JSON.stringify(layout)]);
     else await pool.execute('INSERT INTO hydra_map_templates(id,name,layout_json,created_by) VALUES(?,?,?,?)',[pageId,name,JSON.stringify(layout),u.id]);
     return ok({id:pageId});
    }
@@ -286,7 +287,7 @@ export async function encounterRoute(pool,req,path){
    if(!tactical||marks===null||!int(layout.columns,8,30)||!int(layout.rows,6,20)||!['dungeon','forest','parchment'].includes(layout.style))return err(400,'invalid_map');
    if(layout.image&&(typeof layout.image!=='string'||layout.image.length>1200||!layout.image.startsWith('https://')))return err(400,'invalid_map_image');
    const cn=await pool.getConnection();
-   try{await cn.beginTransaction();await cn.execute('UPDATE order_encounters SET map_columns=?,map_rows=?,map_style=?,map_image_url=?,waymarks=?,tactical_state=? WHERE id=?',[layout.columns,layout.rows,layout.style,layout.image||null,JSON.stringify(marks),JSON.stringify(tactical),id]);await cn.execute('UPDATE order_combatants SET pos_x=NULL,pos_y=NULL,tile_x=NULL,tile_y=NULL WHERE encounter_id=?',[id]);await cn.commit()}catch(error){await cn.rollback();throw error}finally{cn.release()}
+   try{await cn.beginTransaction();await cn.execute('UPDATE order_encounters SET map_columns=?,map_rows=?,map_style=?,map_image_url=?,waymarks=?,tactical_state=? WHERE id=?',[layout.columns,layout.rows,layout.style,layout.image||null,JSON.stringify(marks),JSON.stringify(tactical),id]);await cn.execute('UPDATE order_combatants SET pos_x=NULL,pos_y=NULL,tile_x=NULL,tile_y=NULL WHERE encounter_id=?',[id]);for(const a of layout.placements||[]){const p=normalizedPosition(a.point?.x,a.point?.y);if(uuid(a.id)&&p&&p.x!=null)await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=? WHERE id=? AND encounter_id=? AND kind<>"player" AND hp>0',[p.x,p.y,a.id,id])}await cn.commit()}catch(error){await cn.rollback();throw error}finally{cn.release()}
    return ok({status:'loaded'});
   }
   if(action==='map'){
@@ -361,7 +362,7 @@ export async function encounterRoute(pool,req,path){
   const b=await read(req),e=await getEvent(pool,b?.encounter_id);
   if(!e||!gm(u,e))return err(403,'director_required');
   if(e.archived_at)return err(409,'encounter_archived');
-  const name=text(b?.name,120),hp=int(b?.hp,1,999999),ac=int(b?.ac,0,99),initiative=int(b?.initiative,-100,100);
+  const name=text(b?.name,120),hp=int(b?.hp,1,999999),ac=int(b?.ac,0,99),initiative=randomInt(1,21);
   if(!name||hp===null||ac===null||initiative===null||!['npc','player','ally'].includes(b?.kind))return err(400,'invalid_combatant');
   let charId=null;
   if(b.kind==='player'){
@@ -469,7 +470,7 @@ export async function encounterRoute(pool,req,path){
   const m=monsters[0];if(!m)return err(404,'monster_not_found');
   const id=randomUUID();
   await pool.execute('INSERT INTO order_combatants(id,encounter_id,name,kind,initiative,hp,max_hp,ac,conditions,monster_template_id,actions,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
-   [id,e.id,m.name,kind,m.initiative_bonus,m.hit_points,m.hit_points,m.armor_class,'[]',m.id,m.actions,m.notes]);
+   [id,e.id,m.name,kind,Math.max(-100,Math.min(100,randomInt(1,21)+Number(m.initiative_bonus||0))),m.hit_points,m.hit_points,m.armor_class,'[]',m.id,m.actions,m.notes]);
   return ok(id,201);
  }
  return err(404,'not_found');
