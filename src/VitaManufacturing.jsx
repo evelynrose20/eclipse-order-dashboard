@@ -25,7 +25,8 @@ export default function VitaManufacturing({request,readOnly=false}){
   catch(e){setError(e.message||'Unable to complete the manufacturing operation')}finally{setBusy(false)}
  }
  if(!data)return <section className="vita-manufacturing"><p role="status">{error||'Opening VITA manufacturing…'}</p></section>;
- const active=LINES.find(x=>x.code===line)||LINES[0],product=data.products.find(x=>x.code===active.code);
+ const availableLines=LINES.filter(x=>data.products.some(p=>p.code===x.code));
+ const active=availableLines.find(x=>x.code===line)||availableLines[0],product=data.products.find(x=>x.code===active?.code);
  const recipes=data.recipes||[],materials=data.materials||[],stock=id=>Number(materials.find(m=>m.id===id)?.quantity||0);
  const selectedCharacter=character||data.characters?.[0]?.id||'';
  const gradeRows=(data.grades||[]).filter(g=>g.material_id===product?.packed_material_id);
@@ -39,7 +40,7 @@ export default function VitaManufacturing({request,readOnly=false}){
   <header className="vita-manufacturing-heading"><div><small>HYDRA · PROJECT VITA VII</small><h2>Controlled Production</h2><p>From raw fractions to graded medicines, sealed consignments, and certified commercial stock. Every manufacturing stage uses actual Workshop inventory.</p></div><div className="vita-manufacturing-header-right"><strong>{number(countCompleted)}</strong><small>Units QC-released</small><button type="button" onClick={()=>refresh().catch(e=>setError(e.message))}>Refresh</button></div></header>
   {error&&<p role="alert" className="vita-manufacturing-error">{error.replaceAll('_',' ')}</p>}
   {notice&&<p role="status" className="vita-manufacturing-notice">{notice}</p>}
-  <nav className="vita-manufacturing-lines" aria-label="Production lines">{LINES.map(l=><button type="button" key={l.code} className={line===l.code?'selected':''} onClick={()=>{setLine(l.code);setGrade('normal');setQuantity(1)}}><i className={'fa-solid '+l.icon}/><span>{l.title}</span></button>)}</nav>
+  <nav className="vita-manufacturing-lines" aria-label="Production lines">{availableLines.map(l=><button type="button" key={l.code} className={line===l.code?'selected':''} onClick={()=>{setLine(l.code);setGrade('normal');setQuantity(1)}}><i className={'fa-solid '+l.icon}/><span>{l.title}</span></button>)}</nav>
   <div className="vita-manufacturing-line-header"><div><small>ACTIVE PRODUCTION LINE</small><h3>{active.title}</h3><p>{active.subtitle} · follows the existing Workshop crafting rules, station requirements and character skill checks.</p></div><label>Crafting character<select value={selectedCharacter} onChange={e=>setCharacter(e.target.value)}><option value="">Select a character</option>{(data.characters||[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
   <div className="vita-manufacturing-stages">
    {active.steps.map((ids,stage)=><div className="vita-manufacturing-stage" key={stage}>
