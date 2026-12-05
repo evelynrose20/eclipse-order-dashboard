@@ -1,3 +1,4 @@
+import {populateClassCombat} from './combat-class-abilities.js';
 import {parseExpression} from './dice-expression.js';
 import {movementDistance,movementRemaining,movementBlocked} from './movement-budget.js';
 import {visibleCombatant} from './battle-map-access.js';
@@ -38,7 +39,7 @@ export function movementEligibility(e,prefs,paused){
  return !paused&&Boolean(prefs?.adult_declaration)&&(unpack(e.themes)||[]).every(t=>unpack(prefs.content_preferences)?.[t]===true);
 }
 async function shape(pool,u,e){
- const [combatants]=await pool.execute('SELECT * FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[e.id]);
+ const [combatants]=await pool.execute('SELECT b.*,c.sheet_json FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? ORDER BY b.initiative DESC,b.created_at ASC',[e.id]);
  const [approved]=await pool.execute('SELECT COUNT(*) AS n FROM order_event_signups WHERE encounter_id=? AND status="approved"',[e.id]);
  const [pending]=gm(u,e)?await pool.execute('SELECT COUNT(*) AS n FROM order_event_signups WHERE encounter_id=? AND status="requested"',[e.id]):[[{n:0}]];
  const director=gm(u,e);
@@ -47,6 +48,7 @@ async function shape(pool,u,e){
  const [pauses]=!director&&owned.size?await pool.execute('SELECT paused FROM order_encounter_pauses WHERE encounter_id=? AND user_id=?',[e.id,u.id]):[[]];
  const eligible=movementEligibility(e,prefs[0],Boolean(pauses[0]?.paused));
  const state=tacticalView(e.tactical_state,true),cols=e.map_columns||16,rows=e.map_rows||10;
+ await populateClassCombat(pool,state,combatants.filter(c=>director||owned.has(c.id)));
  const observers=combatants.filter(c=>owned.has(c.id)).map(c=>{const p=positionOf(c,cols,rows);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
  const active=combatants[Number(e.turn_index)%Math.max(1,combatants.length)];
  const visible=combatants.filter(c=>director||owned.has(c.id)||(!state.tokens?.[c.id]?.hidden&&(!state.lighting&&!state.overlays.some(r=>r.kind==='fog')||visiblePosition(positionOf(c,cols,rows),observers,state,cols,rows))));
@@ -58,7 +60,7 @@ async function shape(pool,u,e){
   tactical_state:tacticalView(e.tactical_state,gm(u,e)),obscured_cells:obscured,map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
-  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id),eligible&&!u.preview&&c.id===active?.id)).filter(Boolean)};
+  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,sheet_json:undefined,conditions:unpack(c.conditions)},{...e,tactical_state:state},director,owned.has(c.id),eligible&&!u.preview&&c.id===active?.id)).filter(Boolean)};
 }
 export async function encounterRoute(pool,req,path){
  if(!pool)return err(503,'database_unavailable');
