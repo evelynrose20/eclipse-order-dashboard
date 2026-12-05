@@ -420,6 +420,11 @@ export async function encounterRoute(pool,req,path){
      await cn.commit();return ok({status:'saved'});
     }
     const [order]=await cn.execute('SELECT * FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[c.encounter_id]);
+    const deploying=order.find(actor=>actor.id===id);
+    if(director&&deploying&&point.x!==null&&!positionOf(deploying,event.map_columns||16,event.map_rows||10)){
+     await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);
+     await cn.commit();return ok({status:'saved'});
+    }
     const active=order[Number(event.turn_index)%Math.max(1,order.length)];
     if(event.status!=='active'||active?.id!==id||Number(active.hp)<=0){await cn.rollback();return err(403,'not_your_turn')}
     if(active.kind==='player'){
