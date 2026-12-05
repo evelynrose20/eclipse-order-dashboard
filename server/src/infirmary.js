@@ -1,3 +1,4 @@
+import {catalogueView,catalogueAction} from './medical-catalogue.js';
 import {laboratoryView,laboratoryAction} from './medical-laboratory.js';
 import {clinicalProcedureAction,approveCareAction} from './medical-procedures.js';
 import {diagnosticAction} from './medical-diagnostics.js';
@@ -57,7 +58,8 @@ export async function infirmaryRoute(pool,req,path){
   const [candidates]=manage?await pool.query('SELECT c.id,c.character_name AS name FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status="approved" ORDER BY c.character_name'):[[]];
   const equipment=await medicalEquipmentList(pool);
   const [equipmentHistory]=await pool.query('SELECT h.id,h.material_id,h.action,h.quantity,h.created_at,m.name FROM hydra_medical_equipment_history h JOIN fc_materials m ON m.id=h.material_id ORDER BY h.id DESC LIMIT 100');
-  return ok({equipment,equipmentHistory,manage,rooms:rooms.map(r=>({...r,requirements:parse(r.requirements),cost:roomCost(parse(r.requirements),r.level)})),history:history.map(r=>({...r,requirements:parse(r.requirements)})),staff,own,records,appointments,materials,candidates});
+  const catalogue=await catalogueView(pool,manage);
+  return ok({catalogue,equipment,equipmentHistory,manage,rooms:rooms.map(r=>({...r,requirements:parse(r.requirements),cost:roomCost(parse(r.requirements),r.level)})),history:history.map(r=>({...r,requirements:parse(r.requirements)})),staff,own,records,appointments,materials,candidates});
  }
  const record=/^\/infirmary\/records\/([a-f0-9-]{36})$/.exec(path);
  if(record&&req.method==='GET'){
@@ -103,6 +105,7 @@ export async function infirmaryRoute(pool,req,path){
    }
    return fail(400,'invalid_checkup_action');
   }
+  if(path==='/infirmary/catalogue')return catalogueAction(db,b,manage);
   if(path==='/infirmary/laboratory')return laboratoryAction(db,a,b);
   if(path==='/infirmary/procedures')return clinicalProcedureAction(db,a,b);
   if(path==='/infirmary/diagnostics')return diagnosticAction(db,a,b);
