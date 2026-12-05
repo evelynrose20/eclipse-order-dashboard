@@ -65,8 +65,8 @@ export const requestGMRoll=(id,characterId,kind,label,formula,dc)=>post('/encoun
 export const resolveGMRoll=id=>post('/roll-requests/'+id+'/resolve');
 export const cancelGMRoll=id=>post('/roll-requests/'+id+'/cancel');
 export const adjustCombatantHP=(id,delta)=>post('/combatants/'+id+'/hp',{delta});
-export const rollEncounterAction=(id,formula,visibility,kind,target,dc)=>post('/encounters/'+id+'/rolls',{
- formula,visibility,kind,target_id:target,target_dc:dc
+export const rollEncounterAction=(id,formula,visibility,kind,target,dc,ability={})=>post('/encounters/'+id+'/rolls',{
+ formula,visibility,kind,target_id:target,target_dc:dc,...ability
 });
 export const applyRolledHP=(id,target)=>post('/rolls/'+id+'/apply-hp',{combatant_id:target});
 export const signupForEvent=(id,characterId)=>post('/events/'+id+'/signups',{character_id:characterId});
