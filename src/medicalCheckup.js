@@ -6,6 +6,7 @@ export const checkupSections={
         "Presenting concern",
         "Species and age",
         "Height and weight",
+        "Physique (optional)",
         "Medical history",
         "Surgical history",
         "Allergies",
@@ -89,7 +90,7 @@ export const checkupSections={
 };
 export function seedCheckup(entries,category){
  const fields=new Set(checkupSections[category].flatMap(g=>g[1]));
- const stable=new Set(['Species and age','Height and weight','Medical history','Surgical history','Allergies','Current medications','Family history','Diet and sleep']);
+ const stable=new Set(['Species and age','Height and weight','Physique (optional)','Medical history','Surgical history','Allergies','Current medications','Family history','Diet and sleep']);
  const payload={};
  for(const e of entries)if(e.state==='approved'&&e.scope==='general')for(const [k,v] of Object.entries(e.payload||{}))if(fields.has(k)&&stable.has(k)&&v&&!Object.hasOwn(payload,k))payload[k]=v;
  return payload;

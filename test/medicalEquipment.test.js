@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('equipment register links Workshop and uses installation API',()=>{assert.match(read('src/Infirmary.jsx'),/<MedicalEquipment/);assert.match(read('src/MedicalEquipment.jsx'),/Return to stores/);assert.match(read('src/LocalWorkspace.jsx'),/onWorkshop=/);assert.match(read('server/sql/188_hydra_medical_equipment.sql'),/INSERT IGNORE INTO fc_recipes/);});

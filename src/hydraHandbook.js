@@ -357,6 +357,10 @@ export const handbookChapters=[
       {
         "heading": "Initial examinations, follow-ups and combat treatment",
         "body": "From Checkups, accept the appointment and choose Open checkup form. The first approved comprehensive examination establishes the baseline; later appointments use the focused follow-up form. Review the sections and enter agreed fictional findings. Previously approved general history may prefill stable fields, but new measurements must be recorded afresh. Registered practitioners may book and document their own checkups; this does not authorize self-treatment. Combat conditions are divided into active and treated history, with search and pagination. Only an independent practitioner with general access and an accepted appointment can propose combat treatment; the patient approves and confirms recovery. Old self-authored notes cannot authorize recovery. Historical entries are preserved."
+      },
+      {
+        "heading": "Medical equipment and clinical measurements",
+        "body": "Open The Infirmary → Equipment to browse instruments by department and review room requirements, installed quantities and available stock. In Workshop → Recipes, select the Medical equipment category and craft the desired instrument using the listed profession and station. Finished equipment enters Household Stores. Command staff install equipment from the Equipment register; a constructed room at the required level and available finished stock are necessary. Returning installed equipment restores the unit to stores. Installation history and the material ledger record transfers. No equipment is supplied automatically. Weight and physique are optional fictional observations, not calculated from character appearance. A clinical scale supports agreed measurements; reproductive equipment supports anatomy-appropriate clinical investigations. Instrument readiness is recorded now; automated diagnostics and minigames are a later phase."
       }
     ]
   },
@@ -381,6 +385,10 @@ export const handbookChapters=[
       {
         "heading": "Construction versus clinical capabilities",
         "body": "Only field and examination-room checkups are operational in this release. The other departments may be built and upgraded, but do not unlock treatment, surgery, laboratory automation, inpatient recovery or reproductive interventions yet. Medical entries are historical records, not mechanical changes to character health."
+      },
+      {
+        "heading": "Medical equipment and clinical measurements",
+        "body": "Open The Infirmary → Equipment to browse instruments by department and review room requirements, installed quantities and available stock. In Workshop → Recipes, select the Medical equipment category and craft the desired instrument using the listed profession and station. Finished equipment enters Household Stores. Command staff install equipment from the Equipment register; a constructed room at the required level and available finished stock are necessary. Returning installed equipment restores the unit to stores. Installation history and the material ledger record transfers. No equipment is supplied automatically. Weight and physique are optional fictional observations, not calculated from character appearance. A clinical scale supports agreed measurements; reproductive equipment supports anatomy-appropriate clinical investigations. Instrument readiness is recorded now; automated diagnostics and minigames are a later phase."
       }
     ]
   }
