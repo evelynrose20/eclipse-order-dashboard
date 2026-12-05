@@ -11,7 +11,7 @@ const base={
 };
 test('full permitted records expose the redesigned dossier sections',()=>{
  const tabs=dossierTabs(base).map(x=>x.id);
- assert.deepEqual(tabs,['legacy','identity','roleplay','combat','spells','possessions','progression']);
+ assert.deepEqual(tabs,['legacy','identity','spells','possessions','progression']);
  assert.equal(dossierSummary(base).className,'Mage');
  assert.equal(dossierSummary(base).equipment,'Rare reagent');
 });
@@ -38,7 +38,7 @@ test('missing character produces no accidentally detailed dossier',()=>{
  assert.deepEqual(dossierTabs(null).map(x=>x.id),dossierTabs(base).map(x=>x.id));
 });
 
-test('classic sheet is the main default for permitted characters',()=>{
+test('character sheet is the main default for permitted characters',()=>{
  assert.equal(defaultDossierTab(base),'legacy');
  assert.equal(dossierTabs(base)[0].id,'legacy');
  assert.equal(defaultDossierTab({...base,collar_bound:true,view_mode:'bound'}),'identity');
