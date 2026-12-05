@@ -1,3 +1,5 @@
+import CombatAbilityEditor from './CombatAbilityEditor.jsx';
+import SearchPicker from './SearchPicker';
 import React,{useEffect,useMemo,useState} from 'react';
 import FloatingDiceWindow from './FloatingDiceWindow.jsx';
 import {addCombatant,editCombatant,deleteCombatant,adjustCombatantHP,listMonsterTemplates,createMonsterTemplate,updateMonsterTemplate,deleteMonsterTemplate,addMonsterToEncounter,rollAllInitiative,rollSingleInitiative} from './apiBridge.js';
@@ -9,7 +11,7 @@ const SIDES=[
  {id:'npc',name:'Enemies',short:'Enemies',symbol:'skull'}
 ];
 const CONDITIONS=['Blinded','Charmed','Deafened','Frightened','Grappled','Incapacitated','Invisible','Paralyzed','Petrified','Poisoned','Prone','Restrained','Stunned','Unconscious','Exhaustion'];
-const freshTemplate=()=>({name:'',challenge:'Custom',hit_points:20,armor_class:10,initiative_bonus:0,actions:'',notes:''});
+const freshTemplate=()=>({name:'',challenge:'Custom',hit_points:20,armor_class:10,initiative_bonus:0,actions:'',notes:'',token_profile:{portrait:'',size:1,maxMp:0,moveLimit:30,abilities:[]}});
 const labelKind=kind=>SIDES.find(x=>x.id===kind)?.name||'Combatant';
 
 function CombatantRow({combatant,active,canDirect,working,action,encounter}){
@@ -64,7 +66,10 @@ export default function CombatantWorkspace({encounter,characters=[],canDirect,wo
  const [templateEditor,setTemplateEditor]=useState(false);
  const [editingTemplate,setEditingTemplate]=useState(null);
  const [templateForm,setTemplateForm]=useState(freshTemplate);
- const [libraryError,setLibraryError]=useState('');
+ const [libraryError,setLibraryError]=useState(''),[editorTab,setEditorTab]=useState('stats');
+ const profile=templateForm.token_profile||{};
+ const patchProfile=patch=>setTemplateForm(v=>({...v,token_profile:{...v.token_profile,...patch}}));
+ function editTemplate(t){let saved=t.token_profile;try{if(typeof saved==='string')saved=JSON.parse(saved)}catch{saved=null}setEditingTemplate(t.id);setTemplateForm({...freshTemplate(),...t,token_profile:{...freshTemplate().token_profile,...saved}});setEditorTab('stats');setTemplateEditor(true)}
  const combatants=encounter.combatants||[];
  const counts=useMemo(()=>Object.fromEntries(SIDES.map(x=>[x.id,combatants.filter(c=>c.kind===x.id).length])),[combatants]);
  const filtered=combatants.filter(c=>filter==='all'||c.kind===filter);
@@ -111,18 +116,25 @@ export default function CombatantWorkspace({encounter,characters=[],canDirect,wo
    </div>
    <div className="combat-add-actions"><button type="submit" className="btn primary" disabled={working||kind==='player'&&!charId}>Add {kind==='ally'?'NPC ally':kind==='npc'?'enemy':'player character'}</button><button type="button" className="btn secondary" onClick={()=>setAdding(false)}>Cancel</button></div>
   </form></FloatingDiceWindow>}
-  {canDirect&&libraryOpen&&<section className="combat-library-panel">
-   <div className="combat-panel-title"><h3>Stat-block library</h3><button type="button" className="btn secondary" onClick={()=>{setEditingTemplate(null);setTemplateForm(freshTemplate());setTemplateEditor(x=>!x)}}>{templateEditor?'Close editor':'＋ New stat block'}</button></div>
+  {canDirect&&libraryOpen&&<FloatingDiceWindow title="NPC stat-block library" onClose={()=>{setLibraryOpen(false);setTemplateEditor(false)}}><div className="npc-library">
    {libraryError&&<p role="alert">{libraryError}</p>}
-   <div className="combat-library-picker"><label>Saved creature<select value={selectedTemplate} onChange={e=>setSelectedTemplate(e.target.value)}><option value="">Select stat block</option>{templates.map(t=><option key={t.id} value={t.id}>{t.name} · {t.hit_points} HP · AC {t.armor_class}</option>)}</select></label><label>Join as<select value={templateSide} onChange={e=>setTemplateSide(e.target.value)}><option value="ally">NPC ally</option><option value="npc">Enemy</option></select></label><button type="button" className="btn primary" disabled={!selectedTemplate||working} onClick={useTemplate}>Add to encounter</button></div>
-   {selectedTemplate&&templates.filter(t=>t.id===selectedTemplate).map(t=><div className="combat-template-preview" key={t.id}><div><strong>{t.name}</strong><small>CR {t.challenge} · HP {t.hit_points} · AC {t.armor_class} · Initiative {t.initiative_bonus}</small></div><p>{t.actions||'No attacks listed.'}</p><div><button type="button" className="btn secondary" onClick={()=>{setEditingTemplate(t.id);setTemplateForm({name:t.name,challenge:t.challenge,hit_points:t.hit_points,armor_class:t.armor_class,initiative_bonus:t.initiative_bonus,actions:t.actions||'',notes:t.notes||''});setTemplateEditor(true)}}>Edit stat block</button><button type="button" className="combat-remove" disabled={working} onClick={deleteTemplate}>Delete stat block</button></div></div>)}
-   {templateEditor&&<form className="combat-template-form" onSubmit={saveTemplate}>
-    {[['name','Name','text'],['challenge','Challenge','text'],['hit_points','Max HP','number'],['armor_class','Armor Class','number'],['initiative_bonus','Initiative bonus','number']].map(([field,title,type])=><label key={field}>{title}<input required type={type} value={templateForm[field]} onChange={e=>setTemplateForm(v=>({...v,[field]:e.target.value}))}/></label>)}
-    <label className="combat-template-wide">Attacks & abilities<textarea rows={3} maxLength={2500} value={templateForm.actions} onChange={e=>setTemplateForm(v=>({...v,actions:e.target.value}))}/></label>
-    <label className="combat-template-wide">GM notes<textarea rows={3} maxLength={2500} value={templateForm.notes} onChange={e=>setTemplateForm(v=>({...v,notes:e.target.value}))}/></label>
-    <button className="btn primary" disabled={working} type="submit">{editingTemplate?'Save stat block':'Create stat block'}</button>
+   {!templateEditor?<><button type="button" onClick={()=>{setEditingTemplate(null);setTemplateForm(freshTemplate());setEditorTab('stats');setTemplateEditor(true)}}><i className="fa-solid fa-plus"/> New stat block</button>
+   <label>Saved creature<SearchPicker ariaLabel="Saved creature" value={selectedTemplate} onChange={setSelectedTemplate} options={templates.map(t=>({id:t.id,name:t.name,description:t.hit_points+' HP · AC '+t.armor_class}))}/></label>
+   {templates.filter(t=>t.id===selectedTemplate).map(t=><article className="npc-library-preview" key={t.id}><strong>{t.name}</strong><small>{t.challenge} · {t.hit_points} HP · AC {t.armor_class} · Initiative bonus {t.initiative_bonus}</small><p>{t.actions||'No additional attack notes.'}</p><label>Join as<select value={templateSide} onChange={e=>setTemplateSide(e.target.value)}><option value="ally">NPC ally</option><option value="npc">Enemy</option></select></label><button type="button" disabled={working} onClick={useTemplate}>Add to encounter</button><div className="npc-library-actions"><button type="button" onClick={()=>editTemplate(t)}>Edit stat block</button><button type="button" disabled={working} onClick={deleteTemplate}>Delete</button></div></article>)}
+   {!templates.length&&<p>No saved creatures. Create a stat block to reuse in future encounters.</p>}</>:<form className="npc-template-editor" onSubmit={saveTemplate}>
+    <nav className="npc-library-actions" aria-label="Stat block sections">{[['stats','Stats'],['abilities','Abilities'],['notes','Notes']].map(([id,label])=><button type="button" key={id} aria-pressed={editorTab===id} onClick={()=>setEditorTab(id)}>{label}</button>)}</nav>
+    <div hidden={editorTab!=='stats'} className="npc-editor-fields">
+     <label className="npc-wide">Name<input required maxLength={120} value={templateForm.name} onChange={e=>setTemplateForm(v=>({...v,name:e.target.value}))}/></label>
+     {[['challenge','Challenge','text'],['hit_points','Max HP','number'],['armor_class','Armor class','number'],['initiative_bonus','Initiative bonus','number']].map(([field,title,type])=><label key={field}>{title}<input required type={type} value={templateForm[field]} onChange={e=>setTemplateForm(v=>({...v,[field]:e.target.value}))}/></label>)}
+     <label>Maximum MP<input type="number" min="0" max="999999" value={profile.maxMp??0} onChange={e=>patchProfile({maxMp:Number(e.target.value)})}/></label><label>Movement per turn<input type="number" min="0" max="10000" step=".1" value={profile.moveLimit??30} onChange={e=>patchProfile({moveLimit:Number(e.target.value)})}/></label>
+     <div className="npc-wide npc-portrait-field"><div className="combat-token-preview">{profile.portrait?<img key={profile.portrait} src={profile.portrait} alt="NPC token preview" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.hidden=true}}/>:String(templateForm.name||'?').slice(0,2).toUpperCase()}</div><label>Token portrait URL<input type="url" maxLength={1200} value={profile.portrait||''} onChange={e=>patchProfile({portrait:e.target.value})} placeholder="https://…"/></label></div>
+     <label>Token size<select value={profile.size??1} onChange={e=>patchProfile({size:Number(e.target.value)})}>{[.75,1,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></label>
+    </div>
+    <div hidden={editorTab!=='abilities'}><CombatAbilityEditor abilities={profile.abilities||[]} onChange={abilities=>patchProfile({abilities})}/></div>
+    <div hidden={editorTab!=='notes'} className="npc-editor-fields"><label className="npc-wide">Additional attack notes<textarea rows={4} maxLength={5000} value={templateForm.actions} onChange={e=>setTemplateForm(v=>({...v,actions:e.target.value}))}/></label><label className="npc-wide">GM notes<textarea rows={4} maxLength={5000} value={templateForm.notes} onChange={e=>setTemplateForm(v=>({...v,notes:e.target.value}))}/></label></div>
+    <div className="npc-library-actions"><button type="button" onClick={()=>setTemplateEditor(false)}>Back</button><button type="submit" disabled={working||!templateForm.name.trim()}>{editingTemplate?'Save stat block':'Create stat block'}</button></div>
    </form>}
-  </section>}
+  </div></FloatingDiceWindow>}
   <div className="combat-roster-list-heading"><h3>{filter==='all'?'All combatants':labelKind(filter)}</h3><span>{filtered.length} in encounter</span></div>
   <div className="combat-roster-list">{filtered.length?filtered.map((c,i)=><CombatantRow key={c.id} combatant={c} encounter={encounter} active={encounter.status==='active'&&combatants.findIndex(x=>x.id===c.id)===encounter.turn_index%Math.max(1,combatants.length)} canDirect={canDirect} working={working} action={action}/>):<div className="combat-roster-empty"><strong>No combatants in this group</strong><p>{canDirect?'Add a combatant to prepare the encounter.':'The DM has not added combatants here.'}</p></div>}</div>
  </section>;
