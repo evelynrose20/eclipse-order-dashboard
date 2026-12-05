@@ -198,7 +198,52 @@ async function createTicket(client,pool,i,c,kind,key,d){
  await i.editReply('Ticket created: <#'+ch.id+'>');drafts.delete(key);
  });
 }
+async function ticketParticipantCommand(client,pool,i){
+ await i.deferReply({ephemeral:true});
+ const target=i.options.getUser('member',true);
+ const adding=i.options.getSubcommand()==='add';
+ const [[found]]=await pool.execute('SELECT id FROM hydra_tickets WHERE channel_id=? LIMIT 1',[i.channelId]);
+ if(!found)throw Error('Use this command inside an existing ticket.');
+ await locked(pool,found.id,async db=>{
+  const t=await get(db,found.id),c=await config(db),r=rest();
+  if(!t||t.channel_id!==i.channelId||['closed','creating','creation_failed'].includes(t.status))throw Error('Ticket unavailable.');
+  const routing=routeFor(c,t.kind);
+  const actor=await i.guild.members.fetch({user:i.user.id,force:true});
+  const allowed=t.kind==='suki'?actor.id===routing?.recipient:actor.permissions.has(PermissionFlagsBits.Administrator)||(id(routing?.role)&&routing.role!==guild()&&actor.roles.cache.has(routing.role));
+  if(!allowed)throw Error('You are not authorized to manage participants in this ticket.');
+  if(target.bot||target.id===client.user.id||target.id===String(t.applicant)||target.id===routing?.recipient||target.id===actor.id)throw Error('The ticket owner, assigned recipient, acting staff member and bots cannot be changed with this command.');
+  const member=await i.guild.members.fetch({user:target.id,force:true});
+  const channel=await i.guild.channels.fetch(i.channelId,{force:true});
+  if(channel?.guildId!==guild()||channel.type!==ChannelType.GuildText)throw Error('Invalid ticket channel.');
+  const previous=channel.permissionOverwrites.cache.get(target.id);
+  if(adding){
+   if(channel.permissionsFor(member)?.has(PermissionFlagsBits.ViewChannel))throw Error('This member already has access to the ticket.');
+   await r.put(Routes.channelPermission(channel.id,target.id),{body:{type:1,allow:String((previous?.allow.bitfield||0n)|participantAllow),deny:String((previous?.deny.bitfield||0n)&~participantAllow)},reason:'HYDRA ticket participant added'});
+  }else{
+   if(!previous||!(previous.allow.bitfield&PermissionFlagsBits.ViewChannel))throw Error('This member has no individual ticket access to remove.');
+   if(member.permissions.has(PermissionFlagsBits.Administrator)||(id(routing?.role)&&member.roles.cache.has(routing.role)))throw Error('Assigned staff and administrators retain their ticket access.');
+   const allow=previous.allow.bitfield&~participantAllow,deny=previous.deny.bitfield|PermissionFlagsBits.ViewChannel;
+   await r.put(Routes.channelPermission(channel.id,target.id),{body:{type:1,allow:String(allow),deny:String(deny)},reason:'HYDRA ticket participant removed'});
+  }
+  await log(db,t.id,i.user.id,adding?'participant_added':'participant_removed',JSON.stringify({discord_id:target.id}));
+ });
+ await i.editReply((adding?'Added ':'Removed ')+'<@'+target.id+'> '+(adding?'to':'from')+' this ticket.');
+}
 export function attachTickets(client,pool){
+ client.once('clientReady',async()=>{
+  try{
+   const g=await client.guilds.fetch(guild());
+   const commands=await g.commands.fetch();
+   const definition={name:'ticket',description:'Manage ticket participants',options:['add','remove'].map(action=>({type:1,name:action,description:(action==='add'?'Add':'Remove')+' a ticket participant',options:[{type:6,name:'member',description:'Discord member',required:true}]}))};
+   const existing=commands.find(command=>command.name==='ticket'&&command.type===1);
+   if(existing)await g.commands.edit(existing.id,definition);else await g.commands.create(definition);
+  }catch(e){console.error('Ticket command registration failed',e.code||e.message);}
+ });
+ client.on('interactionCreate',async i=>{
+  if(!i.isChatInputCommand()||i.commandName!=='ticket'||i.guildId!==guild())return;
+  try{await ticketParticipantCommand(client,pool,i);}
+  catch(e){const content='Unable to update ticket participants: '+(e.code?'Check bot permissions and configuration.':String(e.message).slice(0,200));if(i.deferred||i.replied)await i.editReply(content).catch(()=>{});else await i.reply({content,ephemeral:true}).catch(()=>{});}
+ });
  client.on('interactionCreate',async i=>{
  if(!i.customId?.startsWith('hydrat:')||i.guildId!==guild())return;
  try{
