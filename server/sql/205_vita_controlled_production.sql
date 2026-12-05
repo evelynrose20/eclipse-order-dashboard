@@ -2,9 +2,9 @@
 USE eclipse_order;
 INSERT IGNORE INTO hydra_vita_research_tracks(code,title,description) VALUES ('controlled-production','Project VITA VII — Controlled Production','Design and certify full-scale Hydra alchemical production: subcomponents, blending, filling, sealed packaging, batch QC and trade release.');
 INSERT IGNORE INTO hydra_vita_track_inputs(track_code,phase_index,material_id,required_quantity) VALUES
- ('controlled-production',0,'vita-serum-base',1),('controlled-production',0,'vita-culture-medium',2),('controlled-production',0,'iron-ingot',3),
- ('controlled-production',1,'vita-assay-reagent',2),('controlled-production',1,'moonstone',3),('controlled-production',1,'veiled-essence',2),
- ('controlled-production',2,'vita-tonic-blend',1),('controlled-production',2,'vita-quarantine-vials',2),('controlled-production',2,'iron-ingot',4);
+ ('controlled-production',0,'vita-protein-concentrate',2),('controlled-production',0,'vita-culture-medium',2),('controlled-production',0,'iron-ingot',3),
+ ('controlled-production',1,'vita-immune-fraction',2),('controlled-production',1,'moonstone',3),('controlled-production',1,'veiled-essence',2),
+ ('controlled-production',2,'vita-therapeutic-tonic',1),('controlled-production',2,'vita-quarantine-vials',2),('controlled-production',2,'iron-ingot',4);
 INSERT IGNORE INTO fc_materials(id,name,category,description) VALUES
  ('vita-serum-base','VITA Serum Base','refined','An unfinished alchemical stabilizing component.'),
  ('vita-nutrient-matrix','VITA Nutrient Matrix','refined','A cultivated nutritional binder for experimental formulations.'),
