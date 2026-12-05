@@ -41,7 +41,7 @@ export default function CharacterProgression({character,canCommand,request,onRef
  const nextXp=level<20?100*level*(level+1):null;
  const features=Array.isArray(character.class_features)?character.class_features:[];
  const nextAbilityLevel=[4,8,12,16,19].find(value=>value>level);
- return <section className="journal-advancement">
+ return <section className="journal-advancement" aria-label="Character advancement">
   <div className="journal-xp"><div><small>Level {level} / 20</small><strong>{experience.toLocaleString()} XP</strong></div><div className="journal-meter"><span style={{width:(nextXp===null?100:Math.max(0,Math.min(100,100*(experience-100*(level-1)*level)/(nextXp-100*(level-1)*level))))+'%'}}/></div><small>{nextXp===null?'Maximum level reached':Math.max(0,nextXp-experience).toLocaleString()+' XP to level '+(level+1)}</small></div>
   <div className="dossier-stats" aria-label="Advancement results">
    <div><span>Proficiency bonus</span><strong>+{Number(character.proficiency_bonus)||2}</strong></div>
