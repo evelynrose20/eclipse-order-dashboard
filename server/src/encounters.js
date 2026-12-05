@@ -470,7 +470,7 @@ export async function encounterRoute(pool,req,path){
   const m=monsters[0];if(!m)return err(404,'monster_not_found');
   const id=randomUUID();
   await pool.execute('INSERT INTO order_combatants(id,encounter_id,name,kind,initiative,hp,max_hp,ac,conditions,monster_template_id,actions,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
-   [id,e.id,m.name,kind,m.initiative_bonus,m.hit_points,m.hit_points,m.armor_class,'[]',m.id,m.actions,m.notes]);
+   [id,e.id,m.name,kind,Math.max(-100,Math.min(100,randomInt(1,21)+Number(m.initiative_bonus||0))),m.hit_points,m.hit_points,m.armor_class,'[]',m.id,m.actions,m.notes]);
   return ok(id,201);
  }
  return err(404,'not_found');
