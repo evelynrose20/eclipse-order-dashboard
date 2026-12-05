@@ -53,7 +53,7 @@ test('Foundry-inspired map has usable controls, not inert toolbar decoration',()
 test('DM focus, scenes and persistent tabletop controls are interactive',()=>{
  for(const marker of ['setFocusMode','setScenesOpen','aria-pressed={focusMode}'])
   assert.ok(dm.includes(marker),marker+' is missing');
- assert.match(player,/onClick=\{\(\)=>setDiceOpen\(true\)\}/);
+ assert.match(player,/onOpenFull=\{\(\)=>setDiceOpen\(true\)\}/);
  assert.match(player,/onClick=\{\(\)=>setLogOpen\(v=>!v\)\}/);
  assert.match(player,/onClick=\{onNext\}/);
  assert.match(css,/scene-focus/);
@@ -65,7 +65,7 @@ test('shared map rail uses a compact tray and opens full dice tools in a dialog'
  assert.match(player,/<DiceTray encounter=\{encounter\}/);
  assert.match(player,/onOpenFull=\{\(\)=>setDiceOpen\(true\)\}/);
  assert.match(player,/dialog\.current\.showModal\(\)/);
- for(const marker of ['rollEncounterAction','parseDiceFormula','encounterRolls','dice-tray-roll-button','dice-tray-preset-grid','target_dc','tabletop-die-buttons'])
+ for(const marker of ['rollEncounterAction','parseDiceFormula','encounterRolls','dice-tray-roll-button','dice-tray-preset-grid','selected.dc?Number(dc)','tabletop-die-buttons'])
   assert.ok(tray.includes(marker),marker);
  assert.doesNotMatch(tray,/gm-check-form|requestGMRoll|monster-library/);
 });
