@@ -23,3 +23,11 @@ If the picker shows both FC and City Builder item catalogs, that does **not** me
 **FC Workshop:** crafts from defined recipes, character inventory and shared/reserved stock. Construction & Restoration's separate long-form campaign projects can consume materials over stages; don't assume they are the same as automatic industry rebuilding.
 
 **Code:** `IndustrySitesPanel.jsx`, `IndustryTemplateEditor.jsx`, `ConstructionProjects.jsx`, `Workshop.jsx`, `world-industry.js`, `world-industry-engine.js`, `construction.js`, `crafting.js`. Existing design references: [[P3-INDUSTRY]], [[01-SETTLEMENT-REBUILDING]].
+
+
+### Doman expedition routes
+
+Eighteen additional Doman-inspired gathering routes unlock at combat levels 1–20 and existing crafting profession levels 1–16. The expedition register shows both requirements, supports danger and availability filters, search and six routes per page. Regional materials feed twenty Doman refinement recipes and five basic training-component recipes. Danger increases encounter probability; regional encounters are selected from each route's own scenario pool. Combat level improves attack and evasion up to a five-point bonus. Existing expedition limit and shared stores remain unchanged. Staff can edit a zone's profession requirement. Regional site names and materials are Hydra RP additions, not a canonical location catalogue.
+
+
+Doman expeditions include fifteen seeded regional encounters: six additional peaceful conversations or discoveries, four additional combat encounters, and the original five regional scenes. Peaceful encounters resolve with a short narrative and a small reward of the chosen gathering material. Combat uses the existing encounter rules. The expedition scenario editor has been retired; historical scenario records remain intact. The separate scripted Encounter Studio for custom story campaigns is unchanged.

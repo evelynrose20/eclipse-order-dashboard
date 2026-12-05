@@ -1,6 +1,6 @@
 import {tagQuality,withdrawalQualities,productionState} from './workshop-production.js';
 import {advancedState,advancedAction,advancedGate,recordCraftQuality} from './advanced-crafting.js';
-import {professionState,craftProfession,awardProfession} from './professions.js';
+import {professionState,craftProfession,awardProfession,professionProgress} from './professions.js';
 import {geneticsAction,getGardenGenetics,harvestYield,gardenStage} from './garden-genetics.js';
 import {workshopEligible,workshopCharacterAllowed} from './workshop-eligibility.js';
 import {randomInt,randomUUID} from 'node:crypto';
@@ -62,6 +62,7 @@ const zonePayload=b=>{
  !Number.isInteger(b.minimum_level)||b.minimum_level<1||b.minimum_level>100||
  !['low','moderate','high','extreme'].includes(b.danger)||
  !Number.isInteger(b.sort_order)||b.sort_order<0||b.sort_order>999||
+ (b.profession_id!=null&&b.profession_id!==''&&(!validId(b.profession_id)||!Number.isInteger(b.profession_level)||b.profession_level<1||b.profession_level>20))||
  typeof b.enabled!=='boolean'||!Array.isArray(b.materials)||b.materials.length<1||b.materials.length>60||
  new Set(b.materials.map(x=>x.material_id)).size!==b.materials.length||
  b.materials.some(x=>!validId(x.material_id)||!Number.isInteger(x.minimum_level)||x.minimum_level<b.minimum_level||x.minimum_level>100))return null;
@@ -147,7 +148,7 @@ export async function craftingRoute(pool,req,path){
  if(path==='/workshop/garden/genetics'&&req.method==='GET')return ok(await getGardenGenetics(pool));
  if(path.startsWith('/workshop/garden/genetics/')&&req.method==='POST'){const b=await read(req);return withTransaction(pool,conn=>geneticsAction(conn,user,path,b,{stockChange,advanceGardenGrowth}))}
  if(path==='/workshop/zones'&&req.method==='GET'){
-  const [zones]=await pool.query('SELECT id,name,description,minimum_level,danger,enabled,sort_order FROM fc_expedition_zones ORDER BY sort_order,name');
+  const [zones]=await pool.query('SELECT z.*,r.profession_id,r.required_level AS profession_level FROM fc_expedition_zones z LEFT JOIN fc_expedition_profession_rules r ON r.zone_id=z.id ORDER BY z.sort_order,z.name');
   const [resources]=await pool.query('SELECT zone_id,material_id,minimum_level FROM fc_expedition_zone_materials ORDER BY zone_id,material_id');
   return ok({zones:zones.filter(z=>command||z.enabled).map(z=>({...z,enabled:!!z.enabled,materials:resources.filter(m=>m.zone_id===z.id)}))});
  }
@@ -160,6 +161,7 @@ export async function craftingRoute(pool,req,path){
    try{await conn.execute('INSERT INTO fc_expedition_zones(id,name,description,minimum_level,danger,enabled,sort_order) VALUES(?,?,?,?,?,?,?)',[b.id,b.name.trim(),b.description.trim(),b.minimum_level,b.danger,b.enabled?1:0,b.sort_order])}
    catch(e){if(e.code==='ER_DUP_ENTRY')return fail(409,'zone_exists');throw e}
    for(const material of b.materials)await conn.execute('INSERT INTO fc_expedition_zone_materials(zone_id,material_id,minimum_level) VALUES(?,?,?)',[b.id,material.material_id,material.minimum_level]);
+   if(Object.hasOwn(b,'profession_id')){if(b.profession_id){const [[p]]=await conn.execute('SELECT id FROM fc_professions WHERE id=?',[b.profession_id]);if(!p)return fail(400,'profession_not_found');await conn.execute('INSERT INTO fc_expedition_profession_rules(zone_id,profession_id,required_level) VALUES(?,?,?) ON DUPLICATE KEY UPDATE profession_id=VALUES(profession_id),required_level=VALUES(required_level)',[b.id,b.profession_id,b.profession_level])}else await conn.execute('DELETE FROM fc_expedition_profession_rules WHERE zone_id=?',[b.id])}
    return ok({status:'created'});
   });
  }
@@ -200,36 +202,7 @@ export async function craftingRoute(pool,req,path){
  if(path==='/workshop/encounters'&&req.method==='GET'){
   const [active]=await pool.execute(
    'SELECT e.id,e.status,e.player_health,e.enemy_health,e.turn_number,s.name,s.kind,s.description,s.outcome_text,s.failure_text,s.retreat_text,s.decline_text,s.enemy_defense,s.enemy_health AS enemy_max_health,r.material_id FROM fc_expedition_encounters e JOIN fc_expedition_scenarios s ON s.id=e.scenario_id JOIN fc_gathering_runs r ON r.id=e.gathering_run_id WHERE e.account_id=? AND e.status="active" ORDER BY e.id DESC LIMIT 1',[user.id]);
-  const [scenarios]=command?await pool.query('SELECT id,name,kind,description,outcome_text,failure_text,retreat_text,decline_text,weight,enemy_health,enemy_defense,enabled FROM fc_expedition_scenarios ORDER BY kind,name'):[[]];
-  return ok({active:active[0]||null,scenarios:command?scenarios:[]});
- }
- if(path==='/workshop/encounters/scenarios'&&req.method==='POST'){
-  if(!command)return fail(403,'command_required');
-  const b=await read(req);
-  if(!validId(b?.id)||!label(b?.name,110)||!['wildlife','bandits','mystery','mature'].includes(b?.kind)||
-    !label(b?.description,1800)||typeof b?.outcome_text!=='string'||b.outcome_text.length>600||
-    !label(b?.failure_text,900)||!label(b?.retreat_text,900)||!label(b?.decline_text,900)||
-    !Number.isInteger(b.weight)||b.weight<1||b.weight>100||
-    !Number.isInteger(b.enemy_health)||b.enemy_health<1||b.enemy_health>100||
-    !Number.isInteger(b.enemy_defense)||b.enemy_defense<1||b.enemy_defense>20)return fail(400,'invalid_scenario');
-  try{
-   await pool.execute('INSERT INTO fc_expedition_scenarios(id,name,kind,description,outcome_text,failure_text,retreat_text,decline_text,weight,enemy_health,enemy_defense,enabled) VALUES(?,?,?,?,?,?,?,?,?,?,?,1)',
-    [b.id,b.name.trim(),b.kind,b.description.trim(),b.outcome_text.trim(),b.failure_text.trim(),b.retreat_text.trim(),b.decline_text.trim(),b.weight,b.enemy_health,b.enemy_defense]);
-   return ok({status:'created'});
-  }catch(e){if(e.code==='ER_DUP_ENTRY')return fail(409,'scenario_exists');throw e}
- }
- const scenarioEdit=/^\/workshop\/encounters\/scenarios\/([a-z0-9-]+)$/.exec(path);
- if(scenarioEdit&&req.method==='PUT'){
-  if(!command)return fail(403,'command_required');
-  const b=await read(req);
-  if(!label(b?.name,110)||!['wildlife','bandits','mystery','mature'].includes(b?.kind)||
-   !label(b?.description,1800)||typeof b.outcome_text!=='string'||b.outcome_text.length>600||
-   !label(b?.failure_text,900)||!label(b?.retreat_text,900)||!label(b?.decline_text,900)||
-   !Number.isInteger(b.weight)||b.weight<1||b.weight>100||!Number.isInteger(b.enemy_health)||b.enemy_health<1||b.enemy_health>100||
-   !Number.isInteger(b.enemy_defense)||b.enemy_defense<1||b.enemy_defense>20||typeof b.enabled!=='boolean')return fail(400,'invalid_scenario');
-  const [changed]=await pool.execute('UPDATE fc_expedition_scenarios SET name=?,kind=?,description=?,outcome_text=?,failure_text=?,retreat_text=?,decline_text=?,weight=?,enemy_health=?,enemy_defense=?,enabled=? WHERE id=?',
-   [b.name.trim(),b.kind,b.description.trim(),b.outcome_text.trim(),b.failure_text.trim(),b.retreat_text.trim(),b.decline_text.trim(),b.weight,b.enemy_health,b.enemy_defense,b.enabled?1:0,scenarioEdit[1]]);
-  return changed.affectedRows?ok({status:'saved'}):fail(404,'scenario_not_found');
+  return ok({active:active[0]||null,scenarios:[]});
  }
  const encounterAction=/^\/workshop\/encounters\/(\d+)\/action$/.exec(path);
  if(encounterAction&&req.method==='POST'){
@@ -254,13 +227,14 @@ export async function craftingRoute(pool,req,path){
    }else{
     round++;
     const attackRoll=randomInt(1,21);
-    const hit=attackRoll+3>=Number(encounter.enemy_defense);
+    const combatLevel=await characterLevel(conn,user,encounter.character_id)||1;
+    const hit=attackRoll+3+Math.min(5,Math.floor((combatLevel-1)/4))>=Number(encounter.enemy_defense);
     if(hit)enemyHp=Math.max(0,enemyHp+(-randomInt(2,7)));
     message=hit?'Your strike lands.':'Your strike misses.';
     if(enemyHp===0){status='victory';quantity=randomInt(2,6);message+=' '+encounter.outcome_text}
     else{
      const enemyRoll=randomInt(1,21);
-     if(enemyRoll+2>=11){hp=Math.max(0,hp-randomInt(1,5));message+=' The opponent strikes back.'}
+     if(enemyRoll+2>=11+Math.min(5,Math.floor((combatLevel-1)/4))){hp=Math.max(0,hp-randomInt(1,5));message+=' The opponent strikes back.'}
      else message+=' You evade the counterattack.';
      if(hp===0||round>=6){status='defeat';quantity=0;message+=' '+encounter.failure_text}
     }
@@ -331,23 +305,26 @@ export async function craftingRoute(pool,req,path){
    if(alreadyActive.length)return fail(409,'finish_previous_expedition');
    const level=await characterLevel(conn,user,body.character_id);
    const [zoneMaterials]=await conn.execute(
-    'SELECT z.minimum_level AS zone_level,zm.minimum_level AS material_level FROM fc_expedition_zones z JOIN fc_expedition_zone_materials zm ON zm.zone_id=z.id JOIN fc_materials m ON m.id=zm.material_id WHERE z.id=? AND z.enabled=1 AND zm.material_id=? AND m.category IN ("ore","herb")',
+    'SELECT z.minimum_level AS zone_level,z.danger,zm.minimum_level AS material_level,r.profession_id,r.required_level AS profession_level FROM fc_expedition_zones z LEFT JOIN fc_expedition_profession_rules r ON r.zone_id=z.id JOIN fc_expedition_zone_materials zm ON zm.zone_id=z.id JOIN fc_materials m ON m.id=zm.material_id WHERE z.id=? AND z.enabled=1 AND zm.material_id=? AND m.category IN ("ore","herb")',
     [body.zone_id,body.material_id]);
    if(!zoneMaterials.length)return fail(400,'resource_not_in_zone');
    if(level===null||level<Math.max(Number(zoneMaterials[0].zone_level),Number(zoneMaterials[0].material_level)))return fail(403,'expedition_level_too_low');
 
 
+   const requirement=zoneMaterials[0];
+   if(requirement.profession_id){const [[record]]=await conn.execute('SELECT xp FROM character_professions WHERE character_id=? AND profession_id=?',[body.character_id,requirement.profession_id]);if(!record||professionProgress(record.xp).level<Number(requirement.profession_level))return fail(403,'expedition_profession_level_required')}
    // Lock member account to serialize daily attempt checks across concurrent requests.
    await conn.execute('SELECT id FROM accounts WHERE id=? FOR UPDATE',[user.id]);
    const [[used]]=await conn.execute('SELECT COUNT(*) AS total FROM fc_gathering_runs WHERE account_id=? AND expedition_day=UTC_DATE()',[user.id]);
    if(Number(used.total)>=5)return fail(409,'daily_expeditions_used');
    const approach=body.approach||'steady';
    if(body.allow_mature!==undefined&&typeof body.allow_mature!=='boolean')return fail(400,'invalid_content_preference');
-   const encounterChance=approach==='daring'?45:20;
+   const risk={low:0,moderate:5,high:10,extreme:15}[requirement.danger]||0;
+   const encounterChance=(approach==='daring'?45:20)+risk;
    const triggered=randomInt(1,101)<=encounterChance;
    let scenario=null;
    if(triggered){
-    const [available]=await conn.execute('SELECT id,name,kind,description,outcome_text,failure_text,retreat_text,decline_text,weight,enemy_health,enemy_defense FROM fc_expedition_scenarios WHERE enabled=1 AND (kind<>"mature" OR ?=1)',[body.allow_mature===true?1:0]);
+    const [available]=await conn.execute('SELECT id,name,kind,description,outcome_text,failure_text,retreat_text,decline_text,weight,enemy_health,enemy_defense FROM fc_expedition_scenarios s WHERE enabled=1 AND (kind<>"mature" OR ?=1) AND (EXISTS(SELECT 1 FROM fc_expedition_zone_scenarios zs WHERE zs.zone_id=? AND zs.scenario_id=s.id) OR (NOT EXISTS(SELECT 1 FROM fc_expedition_zone_scenarios zs WHERE zs.zone_id=?) AND NOT EXISTS(SELECT 1 FROM fc_expedition_zone_scenarios zs WHERE zs.scenario_id=s.id)))',[body.allow_mature===true?1:0,body.zone_id,body.zone_id]);
     const total=available.reduce((sum,row)=>sum+Number(row.weight),0);
     if(total>0){let roll=randomInt(1,total+1);for(const row of available){roll-=Number(row.weight);if(roll<=0){scenario=row;break}}}
    }
