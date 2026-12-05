@@ -8,7 +8,13 @@ export const laboratoryPanels={
     "reagents": 1,
     "fields": [
       "Blood panel findings",
-      "Blood reserves"
+      "Blood reserves",
+      "Red blood cell count",
+      "White blood cell count",
+      "Hemoglobin",
+      "Hematocrit",
+      "Platelet count",
+      "Blood glucose"
     ]
   },
   "aether": {
@@ -20,7 +26,9 @@ export const laboratoryPanels={
     "reagents": 1,
     "fields": [
       "Aetheric composition",
-      "Aetheric stability"
+      "Aetheric stability",
+      "Aetheric saturation",
+      "Foreign aether signature"
     ]
   },
   "infection": {

@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validCatalogueFinding} from '../src/medical-catalogue.js';
+test('catalogue validates origin, scope and confidentiality',()=>{const b={name:'Custom finding',description:'Agreed observation',category:'reproductive',origin:'custom',scope:'private',enabled:true};assert.equal(validCatalogueFinding(b),true);assert.equal(validCatalogueFinding({...b,scope:'general'}),false);assert.equal(validCatalogueFinding({...b,origin:'unknown'}),false)});

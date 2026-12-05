@@ -8,3 +8,5 @@
 .med-procedure-checklist{display:grid;gap:10px}.med-procedure-checklist label{display:flex;align-items:center;gap:8px}.med-procedure-checklist input{width:auto}.med-circuits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.med-circuits button{background:#100e0f;border:1px solid #563137;padding:8px;color:#f0e5dc}.med-circuits button[aria-pressed=true],.med-diagnostic-workbench button[aria-pressed=true]{border-color:#c6a16a;background:#49232b}.med-circuits svg{display:block;width:100%}
 
 .med-department-tabs{margin:12px 0;display:flex;flex-wrap:wrap;gap:6px}.med-procedure-empty{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin-top:12px;border:1px solid #563137;background:#100e0f}.med-procedure-empty i{color:#c6a16a}.med-procedure-empty p{flex:1;margin:0}
+
+.med-finding-field{display:grid;gap:5px;min-width:0}.med-finding-field>button{justify-self:start}.med-finding-picker{display:grid;gap:8px;padding:10px;border:1px solid #563137;background:#211316}.med-finding-picker small{color:#b6a4ad}.med-finding-field textarea{width:100%;box-sizing:border-box;background:#100e0f;color:#f0e5dc;border:1px solid #563137;padding:8px}
