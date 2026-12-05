@@ -125,10 +125,11 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   catch(e){onError(e.message)}finally{setSaving(false)}
  }
  function pointerDown(e){
-  if(tool!=='move'||!canMove||saving||e.button!==0||!board.current)return;
+  if(tool!=='move'||readOnly||saving||e.button!==0||!board.current)return;
   const token=e.target.closest('[data-token]')?.dataset.token;
   const mark=e.target.closest('[data-waymark]')?.dataset.waymark;
   if(token&&!canDirect&&!movable(token)){onTarget?.(token);return}
+  if(!canMove)return;
   if((!token&&!mark)||(token&&!movable(token))||(mark&&!canDirect))return;
   e.preventDefault();
   board.current.setPointerCapture(e.pointerId);
