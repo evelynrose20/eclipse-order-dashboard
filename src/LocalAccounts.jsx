@@ -9,6 +9,18 @@ import DiscordAccessPage from './DiscordAccessPage.jsx';
 const API=(import.meta.env.VITE_ECLIPSE_API_URL||'').replace(/\/+$/,'');
 const storageKey='eclipse-order-local-session';
 const ERROR_MESSAGES={
+ vita_reagents_required:'Project VITA needs its research materials delivered before this phase can advance.',
+ vita_project_already_exists:'Project VITA I has already been opened in the RNA registry.',
+ vita_project_not_active:'Start the current VITA research phase in RNA before contributing materials.',
+ vita_reagent_limit:'This research phase already has its required quantity of that material.',
+ vita_samples_expired:'Not enough fresh chamber samples remain in Workshop storage.',
+ vita_insufficient_resources:'Workshop stores do not have all the required materials.',
+ vita_research_locked:'Project VITA I must complete its research phases and receive RNA approval first.',
+ vita_tank_full:'The selected preservation tank does not have enough free space.',
+ reservoir_expired_or_insufficient:'The chamber reservoir has expired or does not hold enough fluid.',
+ batch_expired_or_insufficient:'The selected batch has expired or does not contain enough fluid.',
+ insufficient_preserved_stock:'The protected sample contains less than the requested withdrawal.',
+
  stimulation_not_ready:'The meter must reach 100 while the apparatus is running.',
  stimulation_no_available_output:'No eligible active assembly has remaining daily production or free reservoir space.',
  seated_character_required:'Only the player of the seated character can activate this control.',
