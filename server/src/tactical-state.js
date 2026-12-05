@@ -10,7 +10,8 @@ export function validateTacticalState(value){
   if(r.resolveRound!=null&&(!Number.isInteger(r.resolveRound)||r.resolveRound<1||r.resolveRound>100000))return null;
   if(r.casterId!=null&&(typeof r.casterId!=='string'||! /^[a-f0-9-]{36}$/.test(r.casterId)||r.resolveRound==null))return null;
   if(r.damage!=null&&(!Number.isInteger(r.damage)||r.damage<0||r.damage>999999))return null;
-  overlays.push({kind:r.kind,x:r.x,y:r.y,ex:r.ex,ey:r.ey,hidden:r.hidden,...(r.areaAbility===true?{areaAbility:true}:{}),...(r.resolveRound!=null?{resolveRound:r.resolveRound,damage:r.damage||0,...(r.casterId?{casterId:r.casterId}:{})}:{})});
+  if(r.areaEffect!=null&&(!r.areaAbility||!r.resolveRound||typeof r.areaEffect.name!=='string'||!r.areaEffect.name.trim()||r.areaEffect.name.length>50||typeof r.areaEffect.description!=='string'||r.areaEffect.description.length>1000||!Number.isInteger(r.areaEffect.rounds)||r.areaEffect.rounds<1||r.areaEffect.rounds>100))return null;
+  overlays.push({kind:r.kind,x:r.x,y:r.y,ex:r.ex,ey:r.ey,hidden:r.hidden,...(r.areaAbility===true?{areaAbility:true}:{}),...(r.areaEffect?{areaEffect:r.areaEffect}:{}),...(r.resolveRound!=null?{resolveRound:r.resolveRound,damage:r.damage||0,...(r.casterId?{casterId:r.casterId}:{})}:{})});
  }
  const tokens={};
  if(value.tokens!==undefined){
