@@ -24,7 +24,8 @@ test('chamber batch tank migration installs alongside real workshop materials an
   await pool.query(sql); // idempotent on repeat setup:local runs
   // This focused historical fixture does not install the full Hydra RNA schema. Add
   // the VITA 200 lot classification column used by the current transfer helper.
-  await pool.query("ALTER TABLE order_chamber_workshop_lots ADD COLUMN material_type VARCHAR(24) NOT NULL DEFAULT 'unclassified'");
+  const [[classification]]=await pool.query("SELECT COUNT(*) AS present FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='order_chamber_workshop_lots' AND COLUMN_NAME='material_type'");
+  if(!Number(classification.present))await pool.query("ALTER TABLE order_chamber_workshop_lots ADD COLUMN material_type VARCHAR(24) NOT NULL DEFAULT 'unclassified'");
   const [columns]=await pool.execute("SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='eclipse_order' AND ((TABLE_NAME='order_thrall_chamber' AND COLUMN_NAME IN ('upper_source_character_id','lower_source_character_id')) OR (TABLE_NAME='order_thrall_chamber_batches' AND COLUMN_NAME IN ('source_character_id','source_name','drained_total')))");
   assert.equal(columns.length,5);
   const [boostColumns]=await pool.query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='eclipse_order' AND TABLE_NAME='order_thrall_contribution_preferences' AND COLUMN_NAME IN ('upper_enhancement','lower_enhancement')");
