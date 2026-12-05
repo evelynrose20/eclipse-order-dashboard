@@ -48,6 +48,13 @@ export const vitaTankCapacityAtLevel=level=>25+25*Math.max(0,Math.min(VITA_MAX_T
 async function seedVitaTracks(pool,actor){
  return tx(pool,async db=>{
   const [[owner]]=await db.execute("SELECT id FROM accounts WHERE account_role='domina' AND is_active=1 ORDER BY id LIMIT 1");
+  // VITA I uses the same idempotent seeding flow as II–V.
+  const [[first]]=await db.execute('SELECT rna_project_id FROM hydra_vita_project WHERE id=1 FOR UPDATE');
+  if(first&&!first.rna_project_id){
+   const [created]=await db.execute("INSERT INTO hydra_rna_projects(owner_id,title,description,visibility,plan,research_type) VALUES(?,?,?,'household',?,'Project VITA')",
+    [owner?.id||actor.id,'Project VITA I — Eternal Preservation','RNA research into sealed alchemical tanks that preserve both chamber fluids indefinitely. Complete all three phases and obtain RNA approval to unlock 25-unit preservation vessels.',JSON.stringify(PLAN)]);
+   await db.execute('UPDATE hydra_vita_project SET rna_project_id=? WHERE id=1',[created.insertId]);
+  }
   for(const [code,def] of Object.entries(EXPANSION_TRACKS)){
    const [[row]]=await db.execute('SELECT code,rna_project_id FROM hydra_vita_research_tracks WHERE code=? FOR UPDATE',[code]);
    if(!row||row.rna_project_id)continue;
@@ -88,7 +95,7 @@ export async function vitaRoute(pool,req,path){
   const [contents]=await pool.execute('SELECT c.id,c.tank_id,c.material_id,c.material_type,c.quantity,c.preserved_at,c.source_character_id,COALESCE(ch.character_name,\'Unattributed\') AS source_name FROM hydra_vita_contents c LEFT JOIN characters ch ON ch.id=c.source_character_id WHERE c.quantity>0 ORDER BY c.id');
   const [batches]=await pool.execute("SELECT id,material,material_type,source_name,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_thrall_chamber_batches WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
   const [[reservoirs]]=await pool.execute("SELECT upper_volume,lower_volume,DATE_FORMAT(upper_expires_at,'%Y-%m-%dT%H:%i:%sZ') AS upper_expiry_utc,DATE_FORMAT(lower_expires_at,'%Y-%m-%dT%H:%i:%sZ') AS lower_expiry_utc FROM order_thrall_chamber WHERE id=1");
-  const [stock]=await pool.execute("SELECT s.material_id,s.quantity FROM fc_material_stock s WHERE s.material_id IN ('chamber-breast-milk','chamber-secondary-fluid','iron-ingot','moonstone','veiled-essence')");
+  const [stock]=await pool.execute("SELECT s.material_id,s.quantity FROM fc_material_stock s WHERE s.material_id IN ('chamber-breast-milk','chamber-secondary-fluid','iron-ingot','moonstone','veiled-essence','wild-herbs')");
   const [lots]=await pool.execute("SELECT id,material_id,material_type,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_chamber_workshop_lots WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
   const [history]=await pool.execute('SELECT action,detail,created_at FROM hydra_vita_activity ORDER BY id DESC LIMIT 30');
   const [research_inputs]=await pool.execute('SELECT phase_index,material_id,required_quantity,contributed_quantity FROM hydra_vita_research_inputs ORDER BY phase_index,material_id');
