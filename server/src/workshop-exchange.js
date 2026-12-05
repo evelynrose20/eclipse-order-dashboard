@@ -1,4 +1,4 @@
-import {vitaCertifications,vitaSellable} from './vita-catalog.js';
+import {vitaCertifications,vitaSellable,isVitaTradeMaterial} from './vita-catalog.js';
 // Auto-demand is drawn exclusively from FC Workshop & Garden catalogs.
 // This module never reads the city-builder industry inventory or creates stock.
 const qtyByCategory={ore:14,herb:12,botanical:10,refined:8,supply:10};
@@ -24,7 +24,7 @@ export async function syncWorkshopBuyOrders(pool){
  // Without a genuine public buyer and an approved Order issuer, do not fabricate participants.
  if(!factions.length||!authors.length)return 0;
  const flags=await vitaCertifications(pool);
- const goods=[...materials.filter(m=>!m.id.startsWith('vita-')||vitaSellable(m.id,flags)).map(m=>({...m,kind:'material'})),...equipment.map(e=>({...e,kind:'equipment',category:e.slot}))];
+ const goods=[...materials.filter(m=>!isVitaTradeMaterial(m.id)||vitaSellable(m.id,flags)).map(m=>({...m,kind:'material'})),...equipment.map(e=>({...e,kind:'equipment',category:e.slot}))];
  const conn=await pool.getConnection();
  let created=0;
  try{
