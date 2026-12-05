@@ -8,6 +8,7 @@ import EncounterStudio from './EncounterStudio.jsx';
 import MaterialPicker from './MaterialPicker.jsx';
 import SearchPicker from './SearchPicker';
 import React,{useEffect,useState} from 'react';
+import StoreInventory from './StoreInventory.jsx';
 import './workshop.css';
 import './workshop-hub.css';
 import './workshop-commissions.css';
@@ -63,7 +64,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
  const [replantPlot,setReplantPlot]=useState(null);
  const [vitaGardenPlot,setVitaGardenPlot]=useState('');
  const [vitaGardenMaterial,setVitaGardenMaterial]=useState('vita-garden-culture');
- const [search,setSearch]=useState('');
+
  const [recipeSearch,setRecipeSearch]=useState(''),[craftableOnly,setCraftableOnly]=useState(false),[favoritesOnly,setFavoritesOnly]=useState(false);
  const [favorites,setFavorites]=useState(()=>{try{return JSON.parse(localStorage.getItem('hydra-workshop-favorites')||'[]')}catch{return []}});
  const toggleFavorite=id=>setFavorites(old=>{const next=old.includes(id)?old.filter(x=>x!==id):[...old,id];try{localStorage.setItem('hydra-workshop-favorites',JSON.stringify(next))}catch{}return next});
@@ -270,8 +271,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
      })}</div>
      {(data.vita_spoilage||[]).length>0&&<details><summary>Recent spoilage records</summary><div className="vita-store-spoilage">{(data.vita_spoilage||[]).slice(0,10).map((event,i)=><p key={i}>{event.material_id==='chamber-breast-milk'?'Upper':'Lower'} fluid · {Number(event.quantity).toFixed(1)} units expired in {event.location} · {new Date(event.created_at).toLocaleString()}</p>)}</div></details>}
     </section>
-    <input type="search" aria-label="Find a material" className="fc-store-search" placeholder="Find a material…" value={search} onChange={e=>setSearch(e.target.value)}/>
-    <div className="fc-store-grid">{materials.filter(m=>[m.name,m.category].join(' ').toLowerCase().includes(search.toLowerCase())).map(m=><article className="fc-store-item" key={m.id}><span><i className={'fa-solid fa-'+(ICON[m.category]||'box')}/></span><div><small>{m.category}</small><strong>{m.name}</strong><QualityStock total={m.quantity} rows={production.shared.filter(q=>q.material_id===m.id)}/></div><b>×{m.quantity}</b></article>)}</div>
+    <StoreInventory materials={materials} recipes={recipes} categories={categories} renderItem={m=><article className="fc-store-item" key={m.id}><span><i className={'fa-solid fa-'+(ICON[m.category]||'box')}/></span><div><small>{m.category}</small><strong>{m.name}</strong><QualityStock total={m.quantity} rows={production.shared.filter(q=>q.material_id===m.id)}/></div><b>×{m.quantity}</b></article>}/>
     <h4 className="fc-ledger-title">Recent contributions</h4><div className="fc-ledger">{data.ledger.map(l=><div key={l.id}><span><strong>{l.name}</strong><small>{l.display_name} · {l.activity.replace('_',' ')} · {new Date(l.created_at).toLocaleDateString()}</small></span><strong className={Number(l.delta)>=0?'gain':'loss'}>{Number(l.delta)>0?'+':''}{l.delta}</strong></div>)}{!data.ledger.length&&<p>The ledger is ready for its first contribution.</p>}</div>
    </div>}
   </>}
