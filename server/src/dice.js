@@ -150,10 +150,18 @@ export async function diceRoute(pool,req,path){
   if(r.player_user_id!==u.id||r.event_status!=='active')return err(403,'player_must_roll_during_active_encounter');
   const [pauses]=await pool.execute('SELECT 1 FROM order_encounter_pauses WHERE encounter_id=? AND paused=1',[r.encounter_id]);
   if(pauses.length)return err(409,'encounter_paused');
-  const out=await createRoll(pool,u,r.encounter_id,{formula:r.formula,kind:r.kind,target_dc:r.dc,visibility:'public'},false);
-  if(out.status!==200)return out;
-  await pool.execute('UPDATE order_roll_requests SET state="resolved",result_roll_id=? WHERE id=? AND state="pending"',[out.body.id,id]);
-  return ok({roll:out.body,dc:r.dc,success:out.body.total>=r.dc});
+  const cn=await pool.getConnection();
+  try{await cn.beginTransaction();
+   const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[r.encounter_id]);
+   const [[request]]=await cn.execute('SELECT * FROM order_roll_requests WHERE id=? FOR UPDATE',[id]);
+   if(!request||request.state!=='pending'||request.player_user_id!==u.id){await cn.rollback();return err(409,'request_not_pending')}
+   if(!event){await cn.rollback();return err(404,'encounter_not_found')}
+   const reason=await rollBlockReason(cn,u,event);if(reason){await cn.rollback();return err(403,reason)}
+   const out=await createRoll(cn,u,r.encounter_id,{formula:request.formula,kind:request.kind,target_dc:request.dc,visibility:'public'},false);
+   if(out.status!==200){await cn.rollback();return out}
+   await cn.execute('UPDATE order_roll_requests SET state="resolved",result_roll_id=? WHERE id=?',[out.body.id,id]);await cn.commit();
+   return ok({roll:out.body,dc:request.dc,success:out.body.total>=request.dc});
+  }catch(error){await cn.rollback();throw error}finally{cn.release()}
  }
  const apply=/^\/rolls\/(\d+)\/apply-hp$/.exec(path);
  if(apply&&req.method==='POST'){
