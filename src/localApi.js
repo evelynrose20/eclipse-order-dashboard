@@ -95,3 +95,5 @@ export const handoutAction=(id,body)=>post('/encounters/'+id+'/handouts',body);
 export const reorderInitiative=(id,order)=>post('/encounters/'+id+'/reorder',{order});
 
 export const rollSingleInitiative=(id,combatantId)=>post('/encounters/'+id+'/initiative-roll',{combatantId});
+
+export const changeCombatStatus=(id,data)=>post('/encounters/'+id+'/status-effect',data);
