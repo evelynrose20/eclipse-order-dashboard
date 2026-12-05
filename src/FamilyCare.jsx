@@ -15,6 +15,7 @@ const title=v=>String(v||'').replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCas
 export default function FamilyCare({request,lineageCaseId=null,compact=false,readOnly=false}){
  const [items,setItems]=useState(null),[selected,setSelected]=useState(null),[details,setDetails]=useState(null);
  const [settings,setSettings]=useState(null),[household,setHousehold]=useState([]),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[dialog,setDialog]=useState('');
+ const [belonging,setBelonging]=useState({name:'',category:'toy',quantity:1,notes:''});
  const [story,setStory]=useState({action:'memory',detail:''}),[journalTab,setJournalTab]=useState('overview');
  const [draft,setDraft]=useState({name:'',stage:'newborn',birth_date:'',notes:''}),[supply,setSupply]=useState({action:'restock_milk',quantity:1,detail:''});
  const refresh=async()=>{
@@ -27,8 +28,8 @@ export default function FamilyCare({request,lineageCaseId=null,compact=false,rea
  const needs=child&&details?.dependent?.id===child.id?careNeeds(child,details.events||[]):[];
  const attention=carePriority(needs);
  async function loadDetail(id){
-  const [d,history]=await Promise.all([request('/family/'+id),request('/family/'+id+'/events')]);
-  setDetails({...d,...history});
+  const [d,history,bag]=await Promise.all([request('/family/'+id),request('/family/'+id+'/events'),request('/family/'+id+'/belongings')]);
+  setDetails({...d,...history,belongings:bag.items||[]});
  }
  useEffect(()=>{if(child)loadDetail(child.id).catch(e=>setError(e.message));else setDetails(null)},[child?.id]);
  async function perform(work,text){
@@ -64,7 +65,7 @@ export default function FamilyCare({request,lineageCaseId=null,compact=false,rea
       <header><div><small>{title(child.stage)} · {child.is_guardian?'Guardian record':'Household care assignment'}</small><h3>{child.name}</h3></div>
        {child.is_guardian&&!readOnly&&<button type="button" onClick={openCaregivers}><i className="fa-solid fa-users"/> Household caregivers</button>}
       </header>
-      <nav className="family-journal-tabs" aria-label="Family journal">{[['overview','Daily care'],['activities','Activities'],['memories','Memories & milestones'],['medical','Medical journal']].map(([id,label])=><button key={id} type="button" aria-pressed={journalTab===id} onClick={()=>setJournalTab(id)}>{label}</button>)}</nav>
+      <nav className="family-journal-tabs" aria-label="Family journal">{[['overview','Daily care'],['activities','Activities'],['memories','Memories & milestones'],['medical','Medical journal'],['belongings','Belongings']].map(([id,label])=><button key={id} type="button" aria-pressed={journalTab===id} onClick={()=>setJournalTab(id)}>{label}</button>)}</nav>
       {journalTab==='overview'&&<><div className="family-stats"><div><small>Milk / formula available</small><strong>{child.milk_stock} servings</strong></div><div><small>Meals available</small><strong>{child.food_stock} servings</strong></div><div><small>Care stage</small><strong>{title(child.stage)}</strong></div></div>
       <section className="family-needs" aria-label="Daily care needs">
        <div className="family-needs-heading"><div><h4>Daily needs</h4><p>Needs gradually change between recorded care activities.</p></div><button type="button" onClick={()=>loadDetail(child.id).catch(e=>setError(e.message))} disabled={busy}><i className="fa-solid fa-rotate" aria-hidden="true"/> Refresh</button></div>
@@ -81,7 +82,8 @@ export default function FamilyCare({request,lineageCaseId=null,compact=false,rea
       </>}
       {journalTab==='activities'&&<section className="family-controls"><h4>Spend time together</h4><div className="family-buttons">{[['reading','Read a story'],['walk','Go for a walk'],['learning','Learn together'],['play','Play together']].map(([id,label])=><button type="button" key={id} disabled={busy||readOnly} onClick={()=>logCare(id)}>{label}</button>)}</div></section>}
       {(['memories','medical'].includes(journalTab))&&<section className="family-controls"><h4>{journalTab==='medical'?'Checkup history':'Family story'}</h4>{child.notes&&<p>{child.notes}</p>}{child.is_guardian&&!readOnly&&<button type="button" onClick={()=>{setStory({action:journalTab==='medical'?'checkup':'memory',detail:''});setDialog('story')}}>{journalTab==='medical'?'Record agreed checkup':'Add memory or milestone'}</button>}</section>}
-      <div className="family-events"><h4>{journalTab==='overview'?'Care log':'Journal history'}</h4>{(details?.events||[]).filter(e=>journalTab==='memories'?['memory','milestone'].includes(e.action):journalTab==='medical'?e.action==='checkup':journalTab==='activities'?['reading','walk','learning','play'].includes(e.action):true).map(e=><div key={e.id}><strong>{title(e.action)}</strong><span>{e.display_name} · {new Date(e.created_at).toLocaleString()}</span>{e.detail&&<small>{e.detail}</small>}</div>)}{!details?.events?.length&&<p>No care has been recorded yet.</p>}</div>
+      {journalTab==='belongings'&&<section className="family-controls"><h4>Personal belongings</h4>{(details?.dependent?.id===child.id?details.belongings||[]:[]).map(i=><article className="family-belonging" key={i.id}><strong>{i.name} ×{i.quantity}</strong><small>{title(i.category)} · {i.notes}</small>{child.is_guardian&&!readOnly&&<button type="button" disabled={busy} onClick={()=>{if(window.confirm('Remove this belonging?'))void perform(()=>request('/family/'+child.id+'/belongings',{method:'DELETE',body:{id:i.id}}),'Belonging removed.')}}>Remove</button>}</article>)}{child.is_guardian&&!readOnly&&<form className="family-belonging-form" onSubmit={e=>{e.preventDefault();void perform(()=>request('/family/'+child.id+'/belongings',{method:'POST',body:belonging}),'Belonging recorded.')}}><label>Name<input required maxLength={120} value={belonging.name} onChange={e=>setBelonging(v=>({...v,name:e.target.value}))}/></label><label>Category<select value={belonging.category} onChange={e=>setBelonging(v=>({...v,category:e.target.value}))}>{['toy','book','clothing','keepsake','other'].map(k=><option key={k} value={k}>{title(k)}</option>)}</select></label><label>Quantity<input type="number" min={1} max={100} required value={belonging.quantity} onChange={e=>setBelonging(v=>({...v,quantity:Number(e.target.value)}))}/></label><label>Notes<input maxLength={250} value={belonging.notes} onChange={e=>setBelonging(v=>({...v,notes:e.target.value}))}/></label><button disabled={busy} type="submit">Add belonging</button></form>}</section>}
+      {journalTab!=='belongings'&&<div className="family-events"><h4>{journalTab==='overview'?'Care log':'Journal history'}</h4>{(details?.events||[]).filter(e=>journalTab==='memories'?['memory','milestone'].includes(e.action):journalTab==='medical'?e.action==='checkup':journalTab==='activities'?['reading','walk','learning','play'].includes(e.action):true).map(e=><div key={e.id}><strong>{title(e.action)}</strong><span>{e.display_name} · {new Date(e.created_at).toLocaleString()}</span>{e.detail&&<small>{e.detail}</small>}</div>)}{!details?.events?.length&&<p>No care has been recorded yet.</p>}</div>}
     </div>
    </div>}
   <div className="family-self"><div><strong>Caregiver nursing availability</strong><p>Optional personal setting for fictional infant feeding care. Household status or physical attributes never enable this automatically.</p></div><button type="button" disabled={busy||readOnly||!settings} onClick={toggleNursing}>{settings?.nursing_available?'Available — disable':'Not available — enable'}</button></div>
