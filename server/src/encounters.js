@@ -1,5 +1,5 @@
 import {visibleCombatant} from './battle-map-access.js';
-import {validateTacticalState,tacticalView} from './tactical-state.js';
+import {validateTacticalState,tacticalView,positionOf,containsOverlay,visiblePosition} from './tactical-state.js';
 import {randomUUID,randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {readEventStory,sanitizeEventStory} from './event-story.js';
@@ -44,12 +44,17 @@ async function shape(pool,u,e){
  const [prefs]=!director&&owned.size?await pool.execute('SELECT adult_declaration,content_preferences FROM order_profile_preferences WHERE user_id=?',[u.id]):[[]];
  const [pauses]=!director&&owned.size?await pool.execute('SELECT paused FROM order_encounter_pauses WHERE encounter_id=? AND user_id=?',[e.id,u.id]):[[]];
  const eligible=movementEligibility(e,prefs[0],Boolean(pauses[0]?.paused));
+ const state=tacticalView(e.tactical_state,true),cols=e.map_columns||16,rows=e.map_rows||10;
+ const observers=combatants.filter(c=>owned.has(c.id)).map(c=>{const p=positionOf(c,cols,rows);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
+ const active=combatants[Number(e.turn_index)%Math.max(1,combatants.length)];
+ const visible=combatants.filter(c=>director||owned.has(c.id)||(!state.tokens?.[c.id]?.hidden&&visiblePosition(positionOf(c,cols,rows),observers,state,cols,rows)));
+ const activeId=visible.some(c=>c.id===active?.id)?active?.id:null;
  return {id:e.id,name:e.name,notes:gm(u,e)?e.notes:'',themes:unpack(e.themes),created_by:e.created_by,
-  status:e.status,archived_at:e.archived_at||null,turn_index:e.turn_index,round_number:e.round_number,
+  status:e.status,archived_at:e.archived_at||null,turn_index:e.turn_index,round_number:e.round_number,active_combatant_id:activeId,
   tactical_state:tacticalView(e.tactical_state,gm(u,e)),map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
-  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:combatants.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id),eligible&&!u.preview)).filter(Boolean)};
+  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id),eligible&&!u.preview)).filter(Boolean)};
 }
 export async function encounterRoute(pool,req,path){
  if(!pool)return err(503,'database_unavailable');
@@ -74,7 +79,7 @@ export async function encounterRoute(pool,req,path){
    [id,name,text(b.notes,5000),JSON.stringify(b.themes.filter(x=>typeof x==='string').slice(0,30)),u.id,text(b.notes,2400)]);
   return ok(id,201);
  }
- const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore))?$/.exec(path);
+ const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore|maps))?$/.exec(path);
  if(route){
   const [,id,action]=route,e=await getEvent(pool,id);
   if(!e||!await hasAccess(pool,u,e))return err(404,'encounter_not_found');
@@ -93,6 +98,12 @@ export async function encounterRoute(pool,req,path){
    if(typeof b?.paused!=='boolean')return err(400,'invalid_pause');
    await pool.execute('INSERT INTO order_encounter_pauses(encounter_id,user_id,paused) VALUES(?,?,?) ON DUPLICATE KEY UPDATE paused=VALUES(paused)',[id,u.id,b.paused?1:0]);
    return ok({status:'saved'});
+  }
+  if(action==='maps'&&req.method==='GET'){
+   if(!director)return err(403,'director_required');
+   const [pages]=await pool.execute('SELECT id,name FROM hydra_battle_maps WHERE encounter_id=? ORDER BY created_at',[id]);
+   const [templates]=await pool.execute('SELECT id,name FROM hydra_map_templates WHERE created_by=? ORDER BY name',[u.id]);
+   return ok({pages,templates});
   }
   if(!director&&!(action==='turn'&&req.method==='POST'))return err(403,'director_required');
   if(!action&&req.method==='DELETE'){
@@ -168,6 +179,30 @@ export async function encounterRoute(pool,req,path){
    const [changed]=await pool.execute('UPDATE order_encounters SET turn_index=?,round_number=? WHERE id=? AND turn_index=? AND round_number=?',[next,round,id,e.turn_index,e.round_number]);
    if(!changed.affectedRows&&(next!==current||round!==Number(e.round_number)))return err(409,'turn_changed');
    return ok({turn_index:next,round_number:round});
+  }
+  if(action==='maps'){
+   const name=text(b?.name,100);
+   if(b?.task==='save'||b?.task==='template'){
+    if(!name)return err(400,'map_name_required');
+    const layout={columns:e.map_columns,rows:e.map_rows,style:e.map_style,image:e.map_image_url,waymarks:unpack(e.waymarks)||{},tactical:tacticalView(e.tactical_state,true)};
+    // Reusable terrain must not carry encounter-specific token metadata or effects.
+    delete layout.tactical.tokens;layout.tactical.overlays=layout.tactical.overlays.filter(r=>r.resolveRound==null);
+    const pageId=randomUUID();
+    if(b.task==='save')await pool.execute('INSERT INTO hydra_battle_maps(id,encounter_id,name,layout_json) VALUES(?,?,?,?)',[pageId,id,name,JSON.stringify(layout)]);
+    else await pool.execute('INSERT INTO hydra_map_templates(id,name,layout_json,created_by) VALUES(?,?,?,?)',[pageId,name,JSON.stringify(layout),u.id]);
+    return ok({id:pageId});
+   }
+   if(!uuid(b?.mapId)||!['load','load_template','delete'].includes(b?.task))return err(400,'invalid_map_action');
+   if(b.task==='delete'){await pool.execute('DELETE FROM hydra_battle_maps WHERE id=? AND encounter_id=?',[b.mapId,id]);return ok({status:'deleted'})}
+   const [saved]=b.task==='load_template'?await pool.execute('SELECT layout_json FROM hydra_map_templates WHERE id=? AND created_by=?',[b.mapId,u.id]):await pool.execute('SELECT layout_json FROM hydra_battle_maps WHERE id=? AND encounter_id=?',[b.mapId,id]);
+   if(!saved.length)return err(404,'map_not_found');
+   const layout=unpack(saved[0].layout_json),tactical=validateTacticalState({...layout.tactical,tokens:tacticalView(e.tactical_state,true).tokens||{}});
+   const marks=validateWaymarks(layout.waymarks);
+   if(!tactical||marks===null||!int(layout.columns,8,30)||!int(layout.rows,6,20)||!['dungeon','forest','parchment'].includes(layout.style))return err(400,'invalid_map');
+   if(layout.image&&(typeof layout.image!=='string'||layout.image.length>1200||!layout.image.startsWith('https://')))return err(400,'invalid_map_image');
+   const cn=await pool.getConnection();
+   try{await cn.beginTransaction();await cn.execute('UPDATE order_encounters SET map_columns=?,map_rows=?,map_style=?,map_image_url=?,waymarks=?,tactical_state=? WHERE id=?',[layout.columns,layout.rows,layout.style,layout.image||null,JSON.stringify(marks),JSON.stringify(tactical),id]);await cn.execute('UPDATE order_combatants SET pos_x=NULL,pos_y=NULL,tile_x=NULL,tile_y=NULL WHERE encounter_id=?',[id]);await cn.commit()}catch(error){await cn.rollback();throw error}finally{cn.release()}
+   return ok({status:'loaded'});
   }
   if(action==='map'){
    const columns=int(b?.columns,8,30),rows=int(b?.rows,6,20);
