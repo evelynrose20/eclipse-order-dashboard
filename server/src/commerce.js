@@ -4,6 +4,7 @@ import {craftProfession,awardProfession} from './professions.js';
 import {workshopCharacterAllowed} from './workshop-eligibility.js';
 import {resolveSession} from './auth.js';
 import {syncWorkshopBuyOrders} from './workshop-exchange.js';
+import {vitaCertifications,vitaSellable} from './vita-catalog.js';
 import {creditTradeRevenue} from './treasury.js';
 import {authorizeFrontTrade,applyFrontTrade} from './fronts.js';
 
@@ -61,9 +62,11 @@ export async function commerceRoute(pool,req,path){
    pool.query('SELECT d.id,d.contract_id,d.account_id,a.display_name,d.quantity,d.reputation_change,d.front_id,d.created_at FROM fc_trade_deliveries d JOIN accounts a ON a.id=d.account_id ORDER BY d.id DESC LIMIT 60'),
    pool.query('SELECT id,name,faction_scope,public_visible,trade_enabled FROM order_factions '+(command?'WHERE archived_at IS NULL ':'WHERE public_visible=1 AND archived_at IS NULL ')+'ORDER BY name')
   ]);
-  const allowedIds=new Set(contracts.map(x=>Number(x.id)));
+  const vitaFlags=await vitaCertifications(pool);
+  const visibleContracts=contracts.filter(c=>c.item_kind!=='material'||!String(c.material_id||'').startsWith('vita-')||vitaSellable(c.material_id,vitaFlags));
+  const allowedIds=new Set(visibleContracts.map(x=>Number(x.id)));
   return ok({templates:templates.filter(t=>command||t.enabled).map(t=>({...t,enabled:!!t.enabled,ingredients:ingredients.filter(i=>i.template_id===t.id)})),
-   contracts:contracts.filter(c=>command||factions.some(f=>f.id===c.faction_id)),
+   contracts:visibleContracts.filter(c=>command||factions.some(f=>f.id===c.faction_id)),
    deliveries:deliveries.filter(d=>allowedIds.has(Number(d.contract_id))).map(d=>({...d,is_mine:d.account_id===actor.id,account_id:command?d.account_id:null})),
    factions});
  }
@@ -144,6 +147,7 @@ export async function commerceRoute(pool,req,path){
    !['material','equipment'].includes(b.item_kind)||!positive(b.required_quantity,100000)||
    !positive(b.rep_per_unit,20)||!Number.isInteger(b.sale_value_per_unit??0)||(b.sale_value_per_unit??0)<0||(b.sale_value_per_unit??0)>100000||!key(b.item_id))return fail(400,'invalid_trade_contract');
   const itemColumn=b.item_kind==='material'?'material_id':'equipment_template_id';
+  if(b.item_kind==='material'&&b.item_id.startsWith('vita-')&&!vitaSellable(b.item_id,await vitaCertifications(pool)))return fail(403,'vita_trade_locked');
   return transaction(pool,async conn=>{
    const [faction]=await conn.execute('SELECT id,trade_enabled,archived_at FROM order_factions WHERE id=?',[b.faction_id]);
    if(!faction.length)return fail(404,'faction_not_found');
@@ -189,6 +193,7 @@ export async function commerceRoute(pool,req,path){
    const contract=rows[0];
    if(!contract)return fail(404,'contract_not_found');
    if(contract.status!=='open')return fail(409,'contract_closed');
+   if(contract.item_kind==='material'&&String(contract.material_id||'').startsWith('vita-')&&!vitaSellable(contract.material_id,await vitaCertifications(conn)))return fail(403,'vita_trade_locked');
     const [[buyer]]=await conn.execute('SELECT trade_enabled FROM order_factions WHERE id=?',[contract.faction_id]);
     if(!buyer?.trade_enabled)return fail(409,'faction_trade_closed');
    const remaining=Number(contract.required_quantity)-Number(contract.delivered_quantity);
