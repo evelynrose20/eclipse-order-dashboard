@@ -34,13 +34,14 @@ export async function manufacturingRoute(pool,req,path){
  if(!flags.applied||!flags.controlled)return fail(403,'vita_manufacturing_locked');
  if(req.method==='GET'&&path==='/vita/manufacturing'){
   const [products]=await pool.execute('SELECT code,packed_material_id,certified_material_id,assay_material_id,assay_quantity FROM hydra_vita_qc_products ORDER BY code');
+  const visibleProducts=products.filter(p=>flags.special||p.code==='tonic');
   const [materials]=await pool.execute("SELECT m.id,m.name,COALESCE(s.quantity,0) AS quantity FROM fc_materials m LEFT JOIN fc_material_stock s ON s.material_id=m.id WHERE m.id LIKE 'vita-%' ORDER BY m.name");
   const [recipes]=await pool.execute("SELECT id,name,output_material,output_quantity,category_id FROM fc_recipes WHERE id IN (SELECT blueprint_id FROM fc_advanced_blueprints WHERE kind='recipe' AND blueprint_id IN (SELECT id FROM fc_recipes WHERE id LIKE 'vita-%')) AND (id LIKE 'vita-build-%' OR id LIKE 'vita-form-%' OR id LIKE 'vita-fill-%' OR id LIKE 'vita-pack-%' OR id='vita-reclaim-rejects') ORDER BY id");
   const [inputs]=await pool.execute("SELECT i.recipe_id,i.material_id,i.quantity FROM fc_recipe_inputs i WHERE i.recipe_id IN (SELECT id FROM fc_recipes WHERE id LIKE 'vita-build-%' OR id LIKE 'vita-form-%' OR id LIKE 'vita-fill-%' OR id LIKE 'vita-pack-%' OR id='vita-reclaim-rejects') ORDER BY i.recipe_id,i.material_id");
   const [grades]=await pool.execute("SELECT material_id,quality,quantity FROM fc_material_quality_stock WHERE quantity>0 AND material_id IN (SELECT packed_material_id FROM hydra_vita_qc_products)");
   const [history]=await pool.execute('SELECT b.id,b.product_code,b.grade,b.result,b.input_quantity,b.released_quantity,b.inspected_at,c.character_name AS inspector FROM hydra_vita_quality_batches b JOIN characters c ON c.id=b.character_id ORDER BY b.id DESC LIMIT 80');
   const [characters]=await pool.execute('SELECT id,character_name AS name FROM characters WHERE player_account_id=? ORDER BY character_name',[actor.id]);
-  return ok({products,materials,characters,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),grades,history,thresholds:PASS_CHANCE});
+  return ok({products:visibleProducts,materials,characters,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),grades,history,thresholds:PASS_CHANCE});
  }
  if(req.method!=='POST'||path!=='/vita/manufacturing/inspect')return fail(404,'not_found');
  const body=await read(req);
@@ -51,7 +52,7 @@ export async function manufacturingRoute(pool,req,path){
   const finish=async result=>{if(result.status===200)await db.commit();else await db.rollback();return result};
   if(!await workshopCharacterAllowed(db,actor,body.character_id))return await finish(fail(403,'workshop_rank_required'));
   const [[p]]=await db.execute('SELECT * FROM hydra_vita_qc_products WHERE code=?',[body.product_code]);
-  if(!p)return await finish(fail(404,'inspection_product_unknown'));
+  if(!p||p.code!=='tonic'&&!flags.special)return await finish(fail(404,'inspection_product_unknown'));
   // Recheck certification on the active connection before consuming resources.
   const certifications=await vitaCertifications(db);
   if(!certifications.applied||!certifications.controlled)return await finish(fail(403,'vita_manufacturing_locked'));
