@@ -47,11 +47,13 @@ async function shape(pool,u,e){
  const state=tacticalView(e.tactical_state,true),cols=e.map_columns||16,rows=e.map_rows||10;
  const observers=combatants.filter(c=>owned.has(c.id)).map(c=>{const p=positionOf(c,cols,rows);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
  const active=combatants[Number(e.turn_index)%Math.max(1,combatants.length)];
- const visible=combatants.filter(c=>director||owned.has(c.id)||(!state.tokens?.[c.id]?.hidden&&visiblePosition(positionOf(c,cols,rows),observers,state,cols,rows)));
+ const visible=combatants.filter(c=>director||owned.has(c.id)||(!state.tokens?.[c.id]?.hidden&&(!state.lighting&&!state.overlays.some(r=>r.kind==='fog')||visiblePosition(positionOf(c,cols,rows),observers,state,cols,rows))));
  const activeId=visible.some(c=>c.id===active?.id)?active?.id:null;
+ const obscured=[];
+ if(!director&&(state.lighting||state.overlays.some(r=>r.kind==='fog')))for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(!visiblePosition({x:(x+.5)/cols,y:(y+.5)/rows},observers,state,cols,rows))obscured.push(y*cols+x);
  return {id:e.id,name:e.name,notes:gm(u,e)?e.notes:'',themes:unpack(e.themes),created_by:e.created_by,
   status:e.status,archived_at:e.archived_at||null,turn_index:e.turn_index,round_number:e.round_number,active_combatant_id:activeId,
-  tactical_state:tacticalView(e.tactical_state,gm(u,e)),map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
+  tactical_state:tacticalView(e.tactical_state,gm(u,e)),obscured_cells:obscured,map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
   signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id),eligible&&!u.preview)).filter(Boolean)};
