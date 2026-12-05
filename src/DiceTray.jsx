@@ -13,8 +13,8 @@ const ROLLS=[
  {id:'disadvantage',name:'Disadvantage',formula:'2d20kl1+0',dc:true},
  {id:'custom',name:'Custom',formula:'1d20+0'}
 ];
-export default function DiceTray({encounter,canDirect,working,action,onOpenFull}){
- const [kind,setKind]=useState('ability');
+export default function DiceTray({encounter,canDirect,working,action,onOpenFull,canRoll=canDirect,requestedKind,compact=false}){
+ const [kind,setKind]=useState('custom');
  const [formula,setFormula]=useState('1d20+0');
  const [visibility,setVisibility]=useState('public');
  const [dc,setDc]=useState(12);
@@ -24,8 +24,9 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull}
  const [error,setError]=useState('');
  const [rolling,setRolling]=useState(false);
  const selected=ROLLS.find(r=>r.id===kind)||ROLLS[0];
+ useEffect(()=>{if(requestedKind){const preset=ROLLS.find(r=>r.id===requestedKind.kind);if(preset){setKind(preset.id);setFormula(preset.formula)}}},[requestedKind]);
  const parsed=parseDiceFormula(formula);
- const enabled=encounter.status==='active'&&!encounter.archived_at&&canDirect&&!working&&!rolling&&parsed.ok&&(!selected.target||target);
+ const enabled=encounter.status==='active'&&!encounter.archived_at&&canRoll&&!working&&!rolling&&parsed.ok&&(!selected.target||target);
  useEffect(()=>{
   let mounted=true;
   const refresh=async()=>{
@@ -45,23 +46,24 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull}
   }catch(e){setError(e.message)}
   finally{setRolling(false)}
  }
- return <section className="compact-dice-tray" aria-label="Quick dice tray">
-  <div className="dice-tray-heading"><div><span>DICE TRAY</span><h3>Make a roll</h3></div><button type="button" className="dice-tray-expand" onClick={onOpenFull}>All dice tools <span aria-hidden="true">↗</span></button></div>
+ return <section className={'compact-dice-tray'+(compact?' tabletop-dice':'')} aria-label="Quick dice tray">
+  <div className="dice-tray-heading"><div><span>DICE TRAY</span>{!compact&&<h3>Make a roll</h3>}</div><button type="button" className="dice-tray-expand" onClick={onOpenFull}>All dice tools <span aria-hidden="true">↗</span></button></div>
+  {compact&&<div className="tabletop-die-buttons" role="group" aria-label="Dice sizes">{[4,6,8,10,12,20,100].map(s=><button type="button" key={s} aria-pressed={kind==='custom'&&parsed.sides===s} onClick={()=>{setKind('custom');setFormula('1d'+s)}}>D{s}</button>)}</div>}
   <div className="dice-tray-preset-grid" role="group" aria-label="Roll type">
-   {ROLLS.map(roll=><button key={roll.id} type="button" aria-pressed={kind===roll.id} className={'dice-tray-preset '+(kind===roll.id?'active':'')} onClick={()=>{setKind(roll.id);setFormula(roll.formula)}}>{roll.name}</button>)}
+   {(compact?ROLLS.filter(r=>['ability','attack','damage','healing'].includes(r.id)):ROLLS).map(roll=><button key={roll.id} type="button" aria-pressed={kind===roll.id} className={'dice-tray-preset '+(kind===roll.id?'active':'')} onClick={()=>{setKind(roll.id);setFormula(roll.formula)}}>{roll.name}</button>)}
   </div>
   <div className="dice-tray-roll-fields">
    <label><span>Dice formula</span><input value={formula} maxLength={24} onChange={e=>setFormula(e.target.value)} aria-invalid={!parsed.ok}/></label>
    {selected.dc&&<label><span>DC</span><input type="number" min="0" max="99" value={dc} onChange={e=>setDc(e.target.value)}/></label>}
-   {selected.target&&<label className="dice-tray-wide"><span>Target</span><select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose target</option>{encounter.combatants.map(c=><option key={c.id} value={c.id}>{c.name} · AC {c.ac}</option>)}</select></label>}
+   {selected.target&&<label className="dice-tray-wide"><span>Target</span><select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose target</option>{encounter.combatants.map(c=><option key={c.id} value={c.id}>{c.name}{c.ac!=null?' · AC '+c.ac:''}</option>)}</select></label>}
    {canDirect&&<label className="dice-tray-wide"><span>Visibility</span><select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Public roll</option><option value="gm_private">GM only</option></select></label>}
   </div>
   {!parsed.ok&&<p className="dice-tray-validation" role="alert">{parsed.error}</p>}
   <button type="button" className="dice-tray-roll-button" disabled={!enabled} onClick={roll}><i className="fa-solid fa-dice-d20"/> {rolling?'Rolling…':'Roll '+selected.name}</button>
-  {latest&&<div className="dice-tray-result" role="status"><span>LAST ROLL</span><strong>{latest.total}</strong><small>{latest.formula}{latest.target_dc!=null?' · DC '+latest.target_dc:''}</small></div>}
-  <div className="dice-tray-recent"><div><strong>Recent rolls</strong><span>{history.length?history.length+' shown':''}</span></div>
+  {(latest||history.length>0)&&<div className="dice-tray-result" role="status"><span>LAST ROLL</span><strong>{(latest||history.at(0)).total}</strong><small>{(latest||history.at(0)).formula}</small></div>}
+  {!compact&&<div className="dice-tray-recent"><div><strong>Recent rolls</strong><span>{history.length?history.length+' shown':''}</span></div>
    {history.length?history.map((entry,i)=><div className="dice-tray-history-row" key={entry.id||i}><span>{entry.formula}</span><strong>{entry.total}</strong></div>):<p>No rolls yet.</p>}
-  </div>
+  </div>}
   {error&&<p className="dice-tray-validation" role="alert">{error}</p>}
  </section>;
 }
