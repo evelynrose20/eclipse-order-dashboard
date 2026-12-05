@@ -45,7 +45,7 @@ export default function PlayerBattleView({preview=false,userId,characters=[],cla
    </div>
   </header>
   {error&&<div className="alert" role="alert">{error}</div>}
-  {chosen?<TabletopWorkspace key={chosen.id} encounter={chosen} canDirect={false} canRoll={canRoll} macroOwner={userId} onNext={canRoll&&chosen.combatants[chosen.turn_index%Math.max(1,chosen.combatants.length)]?.character_id?()=>action(()=>encounterTurn(chosen.id,'next',{expectedTurn:Number(chosen.turn_index),expectedRound:Number(chosen.round_number)})):undefined} working={working} action={action} readOnly={preview} playerView onRefresh={()=>setRevision(n=>n+1)} onError={setError} onPause={participant&&!preview?()=>action(()=>pauseEncounter(chosen.id,!check?.paused)):undefined} paused={check?.paused} renderDice={()=> !preview&&participant?<DicePanel encounter={chosen} characters={characters} userId={userId} check={check} working={working} action={action} canDirect={false} previewOnly={preview} classCatalog={classCatalog}/>:<p>Only participating characters can make rolls.</p>}/>:
+  {chosen?<TabletopWorkspace key={chosen.id} encounter={chosen} canDirect={false} canRoll={canRoll} macroOwner={userId} onNext={canRoll&&chosen.combatants.find(c=>c.id===chosen.active_combatant_id)?.character_id?()=>action(()=>encounterTurn(chosen.id,'next',{expectedTurn:Number(chosen.turn_index),expectedRound:Number(chosen.round_number)})):undefined} working={working} action={action} readOnly={preview} playerView onRefresh={()=>setRevision(n=>n+1)} onError={setError} onPause={participant&&!preview?()=>action(()=>pauseEncounter(chosen.id,!check?.paused)):undefined} paused={check?.paused} renderDice={()=> !preview&&participant?<DicePanel encounter={chosen} characters={characters} userId={userId} check={check} working={working} action={action} canDirect={false} previewOnly={preview} classCatalog={classCatalog}/>:<p>Only participating characters can make rolls.</p>}/>:
    <div className="encounter-studio-empty"><span aria-hidden="true"><i className="fa-solid fa-dice-d20"/></span><h3>{loading?'Opening the battle map…':'No battle in progress'}</h3><p>{loading?'':'The map will appear here when an encounter begins.'}</p></div>}
  </div>;
 }
@@ -55,7 +55,7 @@ export function TabletopWorkspace({encounter,canDirect=false,canRoll=canDirect,w
  const dialog=React.useRef(null);
  useEffect(()=>{if(diceOpen&&dialog.current&&!dialog.current.open)dialog.current.showModal()},[diceOpen]);
  useEffect(()=>{let live=true;async function load(){try{const rows=await encounterRolls(encounter.id);if(live)setHistory((readOnly?rows.filter(r=>r.visibility==='public'):rows).slice().reverse())}catch(e){if(live)onError(e.message)}}load();const timer=setInterval(load,10000);return()=>{live=false;clearInterval(timer)}},[encounter.id,readOnly]);
- const roster=encounter.combatants||[],active=encounter.status==='active'?roster[encounter.turn_index%Math.max(1,roster.length)]:null;
+ const roster=encounter.combatants||[],active=encounter.status==='active'?roster.find(c=>c.id===encounter.active_combatant_id):null;
  const pick=kind=>setRequestedKind({kind});
  return <section className="hydra-tabletop">
   <div className="hydra-tabletop-grid">
