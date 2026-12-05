@@ -1,3 +1,4 @@
+import {tacticalView,positionOf,visiblePosition} from './tactical-state.js';
 import {evaluateExpression,parseExpression} from './dice-expression.js';
 import {randomUUID,randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
@@ -58,7 +59,54 @@ export async function diceRoute(pool,req,path){
    const blocked=await rollBlockReason(pool,u,e);
    if(blocked)return err(blocked==='encounter_not_active'||blocked==='encounter_archived'?409:403,blocked);
    const b=await read(req);
-   return createRoll(pool,u,e.id,b,gm(u,e));
+   const director=gm(u,e);
+   if(!director&&b?.visibility==='gm_private')return err(403,'gm_only_roll');
+   if(!director||b?.abilityIndex!=null){
+    const cn=await pool.getConnection();
+    try{
+     await cn.beginTransaction();
+     const [[locked]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[e.id]);
+     if(!locked){await cn.rollback();return err(404,'encounter_not_found')}
+     const reason=await rollBlockReason(cn,u,locked);
+     if(reason){await cn.rollback();return err(403,reason)}
+     const state=tacticalView(locked.tactical_state,true);
+     const [roster]=await cn.execute('SELECT b.*,c.player_account_id FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? ORDER BY b.initiative DESC,b.created_at ASC',[e.id]);
+     const active=roster[Number(locked.turn_index)%Math.max(1,roster.length)];
+     const ability=b?.abilityIndex!=null;
+     const charged=!director&&state.actionEconomy===true&&(ability||['attack','damage','healing'].includes(b?.kind));
+     const actor=ability?roster.find(c=>c.id===b.actorId):active;
+     let meta=actor&&(state.tokens?.[actor.id]||{portrait:'',size:1,facing:0,mp:0,maxMp:0});
+     if((ability||charged)&&(!actor||(!director&&(actor.player_account_id!==u.id||Number(actor.hp)<=0||actor.id!==active?.id)))){await cn.rollback();return err(403,'not_your_turn')}
+     const round=Number(locked.round_number),turn=Number(locked.turn_index);
+     const used=meta?.actionRound===round&&meta?.actionTurn===turn?meta.actionsUsed||0:0;
+     if(charged&&used>=1){await cn.rollback();return err(409,'action_already_used')}
+     let cost=0,body=b;
+     if(ability){
+      if(!Number.isInteger(b.abilityIndex)||b.abilityIndex<0){await cn.rollback();return err(400,'invalid_ability')}
+      const entry=meta.abilities?.[b.abilityIndex];
+      if(!entry){await cn.rollback();return err(404,'ability_not_found')}
+      cost=entry.mpCost||0;
+      if((meta.mp||0)<cost){await cn.rollback();return err(409,'insufficient_mp')}
+      if(entry.kind==='attack'&&!b.target_id){await cn.rollback();return err(400,'target_required')}
+      body={...b,formula:entry.formula,kind:entry.kind,target_dc:null};
+     }
+     // Do not accept hidden targets from member-supplied identifiers.
+     if(!director&&body.target_id){
+      const target=roster.find(c=>c.id===body.target_id);
+      const observers=roster.filter(c=>c.player_account_id===u.id).map(c=>{const p=positionOf(c,locked.map_columns||16,locked.map_rows||10);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
+      if(!target||(target.player_account_id!==u.id&&(state.tokens?.[target.id]?.hidden||((state.lighting||state.overlays.some(r=>r.kind==='fog'))&&!visiblePosition(positionOf(target,locked.map_columns||16,locked.map_rows||10),observers,state,locked.map_columns||16,locked.map_rows||10))))){await cn.rollback();return err(404,'target_not_found')}
+     }
+     const result=await createRoll(cn,u,e.id,body,director);
+     if(result.status>=400){await cn.rollback();return result}
+     if(ability||charged){
+      meta={...meta,mp:(meta.mp||0)-cost,...(charged?{actionRound:round,actionTurn:turn,actionsUsed:used+1}:{})};
+      state.tokens={...state.tokens,[actor.id]:meta};
+      await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),e.id]);
+     }
+     await cn.commit();return result;
+    }catch(error){await cn.rollback();throw error}finally{cn.release()}
+   }
+   return createRoll(pool,u,e.id,b,director);
   }
  }
  const requests=/^\/encounters\/([a-f0-9-]{36})\/roll-requests$/.exec(path);

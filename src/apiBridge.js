@@ -60,3 +60,11 @@ export const saveTacticalState=(id,state)=>useLocal?local.saveTacticalState(id,s
 
 export const listBattleMaps=id=>local.listBattleMaps(id);
 export const battleMapAction=(id,body)=>local.battleMapAction(id,body);
+
+export const getDiceMacros=(...args)=>local.getDiceMacros(...args);
+export const saveDiceMacros=(...args)=>local.saveDiceMacros(...args);
+export const getCharacterJournal=(...args)=>local.getCharacterJournal(...args);
+export const saveCharacterJournal=(...args)=>local.saveCharacterJournal(...args);
+export const listHandouts=(...args)=>local.listHandouts(...args);
+export const handoutAction=(...args)=>local.handoutAction(...args);
+export const reorderInitiative=(...args)=>local.reorderInitiative(...args);

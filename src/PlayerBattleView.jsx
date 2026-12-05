@@ -1,6 +1,7 @@
 import {useBattleLive} from './useBattleLive.js';
 import React,{useEffect,useMemo,useState} from 'react';
-import {listEncounters,encounterCheck,pauseEncounter,encounterRolls,encounterTurn,listGMRequests,resolveGMRoll} from './apiBridge.js';
+import {listEncounters,encounterCheck,pauseEncounter,encounterRolls,encounterTurn,listGMRequests,resolveGMRoll,reorderInitiative} from './apiBridge.js';
+import TabletopRecords from './TabletopRecords.jsx';
 import BattleMap from './BattleMap.jsx';
 import DiceTray from './DiceTray.jsx';
 import {DicePanel} from './EncounterDice.jsx';
@@ -53,6 +54,8 @@ export default function PlayerBattleView({preview=false,userId,characters=[],cla
 export function TabletopWorkspace({encounter,canDirect=false,canRoll=canDirect,working,action,onRefresh,onError,readOnly=false,playerView=false,onNext,onManage,onPause,paused,renderDice,macroOwner}){
  const [requestedKind,setRequestedKind]=useState(null),[logOpen,setLogOpen]=useState(false),[history,setHistory]=useState([]),[diceOpen,setDiceOpen]=useState(false);
  const dialog=React.useRef(null);
+ const [recordsOpen,setRecordsOpen]=useState(false);
+ async function moveInitiative(index,delta){const order=roster.map(c=>c.id),next=index+delta;if(next<0||next>=order.length)return;[order[index],order[next]]=[order[next],order[index]];await action(()=>reorderInitiative(encounter.id,order));}
  const [requests,setRequests]=useState([]),[characterId,setCharacterId]=useState('');
  const own=(encounter.combatants||[]).filter(c=>c.character_id);
  const character=own.find(c=>c.id===characterId)||own.find(c=>c.id===encounter.active_combatant_id)||own[0];
@@ -70,13 +73,15 @@ export function TabletopWorkspace({encounter,canDirect=false,canRoll=canDirect,w
    </div>
    <aside className="hydra-tabletop-rail">
     <header><strong>Initiative</strong><small>Round {encounter.round_number||1}</small></header>
-    <div className="hydra-tabletop-turns">{roster.map(c=><div key={c.id} className={'hydra-tabletop-turn '+(active?.id===c.id?'current':'')}><span>{c.initiative}</span><div><strong>{c.name}</strong>{Number.isFinite(Number(c.hp))&&c.hp!=null&&c.max_hp!=null&&<div className={'hydra-tabletop-hp '+(c.kind==='npc'?'hostile':'')} role="meter" aria-label={c.name+' health'} aria-valuemin={0} aria-valuemax={Number(c.max_hp)} aria-valuenow={Number(c.hp)}><i style={{width:Math.max(0,Math.min(100,100*c.hp/Math.max(1,c.max_hp)))+'%'}}/></div>}</div></div>)}{!roster.length&&<small>No combatants yet.</small>}</div>
-    {playerView&&character&&<section className="tabletop-my-character"><strong>My character</strong>{own.length>1&&<select value={character.id} onChange={e=>setCharacterId(e.target.value)}>{own.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}<span>{character.name} · {character.hp}/{character.max_hp} HP</span>{character.token_meta?.maxMp>0&&<span>MP {character.token_meta.mp}/{character.token_meta.maxMp}</span>}{(character.token_meta?.effects||[]).map((e,i)=><small key={i}>{e.name} · {Math.max(0,e.until-encounter.round_number)} rounds</small>)}{(character.token_meta?.abilities||[]).map((a,i)=><button key={i} type="button" disabled={!canRoll} onClick={()=>setRequestedKind({kind:a.kind,formula:a.formula})}>{a.name} · {a.formula}</button>)}</section>}
+    <div className="hydra-tabletop-turns">{roster.map((c,index)=><div key={c.id} className={'hydra-tabletop-turn '+(active?.id===c.id?'current':'')}><span>{c.initiative}</span><div><strong>{c.name}</strong>{Number.isFinite(Number(c.hp))&&c.hp!=null&&c.max_hp!=null&&<div className={'hydra-tabletop-hp '+(c.kind==='npc'?'hostile':'')} role="meter" aria-label={c.name+' health'} aria-valuemin={0} aria-valuemax={Number(c.max_hp)} aria-valuenow={Number(c.hp)}><i style={{width:Math.max(0,Math.min(100,100*c.hp/Math.max(1,c.max_hp)))+'%'}}/></div>}</div>{canDirect&&!readOnly&&<span className="tabletop-order-buttons"><button type="button" aria-label={'Move '+c.name+' up'} disabled={working||index===0} onClick={()=>moveInitiative(index,-1)}>↑</button><button type="button" aria-label={'Move '+c.name+' down'} disabled={working||index===roster.length-1} onClick={()=>moveInitiative(index,1)}>↓</button></span>}</div>)}{!roster.length&&<small>No combatants yet.</small>}</div>
+    {playerView&&character&&<section className="tabletop-my-character"><strong>My character</strong>{own.length>1&&<select value={character.id} onChange={e=>setCharacterId(e.target.value)}>{own.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}<span>{character.name} · {character.hp}/{character.max_hp} HP</span>{encounter.tactical_state?.actionEconomy&&<span>Actions: {character.token_meta?.actionsRemaining??1}/1</span>}{character.token_meta?.maxMp>0&&<span>MP {character.token_meta.mp}/{character.token_meta.maxMp}</span>}{(character.token_meta?.effects||[]).map((e,i)=><small key={i}>{e.name} · {Math.max(0,e.until-encounter.round_number)} rounds</small>)}{(character.token_meta?.abilities||[]).map((a,i)=><button key={i} type="button" disabled={!canRoll} onClick={()=>setRequestedKind({kind:a.kind,formula:a.formula,actorId:character.id,abilityIndex:i,mpCost:a.mpCost})}>{a.name} · {a.formula}{a.mpCost?' · '+a.mpCost+' MP':''}</button>)}</section>}
+    {!readOnly&&<button type="button" onClick={()=>setRecordsOpen(true)}>Journal & handouts</button>}
     {onManage&&<button type="button" onClick={onManage}>Manage combatants</button>}
     <DiceTray encounter={encounter} canDirect={canDirect} canRoll={canRoll&&!readOnly} working={working} action={action} compact readOnly={readOnly} macroOwner={macroOwner} publicOnly={playerView||readOnly} requestedKind={requestedKind} onOpenFull={()=>setDiceOpen(true)}/>
    </aside>
   </div>
   <div className="hydra-tabletop-log"><header><strong>Combat log</strong><button type="button" aria-expanded={logOpen} onClick={()=>setLogOpen(v=>!v)}>{logOpen?'Collapse':'Expand'} <i className={'fa-solid fa-chevron-'+(logOpen?'down':'up')}/></button></header>{(logOpen?history:history.slice(0,1)).map(r=><div key={r.id}>{r.kind||'Roll'} · {r.formula} = <strong>{r.total}</strong>{r.outcome?' · '+r.outcome:''}{r.visibility==='gm_private'?' · GM only':''}</div>)}{!history.length&&<small>No rolls recorded.</small>}</div>
+  {recordsOpen&&<TabletopRecords encounterId={encounter.id} characterId={playerView?character?.character_id:undefined} canDirect={canDirect} readOnly={readOnly} onClose={()=>setRecordsOpen(false)}/>}
   {diceOpen&&<dialog className="hydra-tabletop-dialog" ref={dialog} onCancel={()=>setDiceOpen(false)}><button type="button" onClick={()=>setDiceOpen(false)}>Close</button>{renderDice?.()}</dialog>}
  </section>
 }
