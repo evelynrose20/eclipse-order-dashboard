@@ -72,3 +72,5 @@
 .hydra-floating-dice .tabletop-spellbook{display:grid;gap:7px}.tabletop-spellbook>button{display:grid;gap:4px;text-align:left}.tabletop-spellbook small{color:#b6a4ad}.tabletop-spellbook strong{color:#dfc4a5}
 
 .hydra-floating-dice .combat-status-editor .combat-status-check{display:flex;align-items:center;justify-content:flex-start;gap:9px;line-height:1.4;cursor:pointer}.hydra-floating-dice .combat-status-editor .combat-status-check input[type=checkbox]{appearance:auto;width:16px;height:16px;min-height:0;flex:0 0 16px;margin:0;padding:0;accent-color:#a35a65}.hydra-floating-dice .combat-status-editor textarea{width:100%;box-sizing:border-box;min-height:72px;resize:vertical}
+
+.hydra-floating-dice.hydra-floating-wide{width:min(540px,calc(100vw - 16px));max-height:calc(100dvh - 16px)}.hydra-floating-wide .hydra-floating-dice-body{flex:1 1 auto;min-height:0;overflow:auto}
