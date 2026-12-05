@@ -1,3 +1,4 @@
+import {populateClassCombat} from './combat-class-abilities.js';
 import {movementDistance,movementBlocked} from './movement-budget.js';
 import {tacticalView,positionOf,visiblePosition} from './tactical-state.js';
 import {evaluateExpression,parseExpression} from './dice-expression.js';
@@ -52,8 +53,8 @@ export async function diceRoute(pool,req,path){
   const e=await getEvent(pool,rolls[1]);
   if(!e||!await hasAccess(pool,u,e))return err(404,'encounter_not_found');
   if(req.method==='GET'){
-   const [rows]=gm(u,e)?await pool.execute('SELECT * FROM order_encounter_rolls WHERE encounter_id=? ORDER BY id DESC LIMIT 150',[e.id]):
-    await pool.execute('SELECT * FROM order_encounter_rolls WHERE encounter_id=? AND visibility="public" ORDER BY id DESC LIMIT 150',[e.id]);
+   const [rows]=gm(u,e)?await pool.execute('SELECT r.*,COALESCE(c.character_name,a.display_name) AS roller_name FROM order_encounter_rolls r LEFT JOIN order_roll_requests q ON q.result_roll_id=r.id LEFT JOIN characters c ON c.id=q.character_id LEFT JOIN accounts a ON a.id=r.rolled_by WHERE r.encounter_id=? ORDER BY r.id DESC LIMIT 150',[e.id]):
+    await pool.execute('SELECT r.*,COALESCE(c.character_name,a.display_name) AS roller_name FROM order_encounter_rolls r LEFT JOIN order_roll_requests q ON q.result_roll_id=r.id LEFT JOIN characters c ON c.id=q.character_id LEFT JOIN accounts a ON a.id=r.rolled_by WHERE r.encounter_id=? AND r.visibility="public" ORDER BY r.id DESC LIMIT 150',[e.id]);
    return ok(rows.reverse().map(r=>({...r,target_dc:!gm(u,e)&&r.kind==='attack'?null:r.target_dc,rolls:unpack(r.rolls)})));
   }
   if(req.method==='POST'){
@@ -71,7 +72,8 @@ export async function diceRoute(pool,req,path){
      const reason=await rollBlockReason(cn,u,locked);
      if(reason){await cn.rollback();return err(403,reason)}
      const state=tacticalView(locked.tactical_state,true);
-     const [roster]=await cn.execute('SELECT b.*,c.player_account_id FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? ORDER BY b.initiative DESC,b.created_at ASC',[e.id]);
+     const [roster]=await cn.execute('SELECT b.*,c.player_account_id,c.sheet_json FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? ORDER BY b.initiative DESC,b.created_at ASC',[e.id]);
+     await populateClassCombat(cn,state,roster);
      const active=roster[Number(locked.turn_index)%Math.max(1,roster.length)];
      const ability=b?.abilityIndex!=null;
      let charged=!director&&state.actionEconomy===true&&(ability||['attack','damage','healing'].includes(b?.kind));
