@@ -21,10 +21,10 @@ const tokenPoint=(c,cols,rows)=>{
 };
 const locationStyle=p=>({left:(p.x*100)+'%',top:(p.y*100)+'%'});
 
-function Token({combatant,canDirect,selected,position,playerView=false,onInspect,onSelect,active=false}){
+function Token({combatant,canDirect,selected,position,playerView=false,onInspect,onSelect,dragPreview=false,active=false}){
  const hp=combatant.health_percent??(combatant.hp!=null&&combatant.max_hp!=null?Math.max(0,Math.min(100,combatant.hp/Math.max(1,combatant.max_hp)*100)):null);
  return <button type="button" data-token={combatant.id} disabled={!canDirect&&!onInspect} onContextMenu={e=>{if(onInspect){e.preventDefault();onInspect()}}} onDoubleClick={onInspect} onClick={onSelect}
-  className={'map-token map-floating '+(combatant.kind==='npc'?'enemy':combatant.kind==='ally'?'npc-ally':'player-token ally')+(selected?' selected':'')+(active?' tabletop-active-token':'')+((combatant.defeated===true||combatant.hp!=null&&Number(combatant.hp)===0)?' defeated':'')}
+  className={'map-token map-floating '+(dragPreview?'token-drag-preview ':'')+(combatant.kind==='npc'?'enemy':combatant.kind==='ally'?'npc-ally':'player-token ally')+(selected?' selected':'')+(active?' tabletop-active-token':'')+((combatant.defeated===true||combatant.hp!=null&&Number(combatant.hp)===0)?' defeated':'')}
   style={{...locationStyle(position),'--token-scale':combatant.token_meta?.size||1}}
   title={playerView?combatant.name:combatant.name+' · '+combatant.hp+'/'+combatant.max_hp+' HP · AC '+combatant.ac}
   aria-label={playerView?combatant.name:combatant.name+' '+combatant.hp+' of '+combatant.max_hp+' HP'}>
@@ -240,7 +240,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
    {MARK_IDS.filter(id=>marks[id]).map(id=><button key={id} type="button" data-waymark={id} className={'waymark-onboard mark-'+id+(placingMark===id?' active':'')}
       disabled={!canDirect} style={locationStyle(preview?.mark===id?preview:marks[id])} title={'Waymark '+id}>{id}</button>)}
    {onBoard.map(c=><Token key={c.id} combatant={c} playerView={playerView} active={activeId===c.id} canDirect={movable(c.id)} onInspect={targetMode?()=>onTarget?.(c.id):canDirect?()=>openInspect(c):()=>onTarget?.(c.id)} onSelect={canDirect&&!targetMode&&!groundMode&&tool==='select'?()=>onSelectCombatant?.(c.id):undefined} selected={selected===c.id||selectedCombatantId===c.id||spellSelection?.target===c.id}
-     position={canDirect&&encounter.status==='draft'&&preview?.token===c.id?preview:tokenPoint(c,cols,rows)}/>)}
+     dragPreview={canDirect&&encounter.status==='draft'&&preview?.token===c.id} position={canDirect&&encounter.status==='draft'&&preview?.token===c.id?preview:tokenPoint(c,cols,rows)}/>)}
   </div>
   </div>
   {moveProposal&&proposalFrom&&<div className="tabletop-movement-confirm"><strong>{proposalDistance} {tactical.unit} · {proposedToken.token_meta?.moveRemaining??30} remaining</strong><button type="button" disabled={saving||!movable(moveProposal.id)||proposalDistance>(proposedToken.token_meta?.moveRemaining??30)} onClick={async()=>{if(await placeToken(moveProposal.id,moveProposal.p))setMoveProposal(null)}}>Confirm move</button><button type="button" onClick={()=>{setMoveProposal(null);setPreview(null)}}>Cancel</button></div>}
