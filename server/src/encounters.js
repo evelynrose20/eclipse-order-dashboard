@@ -94,7 +94,7 @@ export async function encounterRoute(pool,req,path){
    await pool.execute('INSERT INTO order_encounter_pauses(encounter_id,user_id,paused) VALUES(?,?,?) ON DUPLICATE KEY UPDATE paused=VALUES(paused)',[id,u.id,b.paused?1:0]);
    return ok({status:'saved'});
   }
-  if(!director)return err(403,'director_required');
+  if(!director&&!(action==='turn'&&req.method==='POST'))return err(403,'director_required');
   if(!action&&req.method==='DELETE'){
    if(!e.archived_at)return err(409,'archive_before_delete');
    const [result]=await pool.execute('DELETE FROM order_encounters WHERE id=? AND archived_at IS NOT NULL',[id]);
@@ -135,6 +135,15 @@ export async function encounterRoute(pool,req,path){
    return ok({status:'saved'});
   }
   if(action==='turn'){
+   if(!director){
+    if(b?.action!=='next'||e.status!=='active'||e.archived_at)return err(403,'director_required');
+    const [turns]=await pool.execute('SELECT b.id,c.player_account_id FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? ORDER BY b.initiative DESC,b.created_at ASC',[id]);
+    if(!turns.length||turns[Number(e.turn_index)%turns.length]?.player_account_id!==u.id)return err(403,'not_your_turn');
+    const [prefs]=await pool.execute('SELECT adult_declaration,content_preferences FROM order_profile_preferences WHERE user_id=?',[u.id]);
+    const [pauses]=await pool.execute('SELECT 1 FROM order_encounter_pauses WHERE encounter_id=? AND paused=1 LIMIT 1',[id]);
+    if(!prefs[0]?.adult_declaration||pauses.length||(unpack(e.themes)||[]).some(t=>unpack(prefs[0].content_preferences)?.[t]!==true))return err(403,'participant_required');
+    if(b.expectedTurn!==Number(e.turn_index)||b.expectedRound!==Number(e.round_number))return err(409,'turn_changed');
+   }
    if(!['next','previous','reset','start','finish'].includes(b?.action))return err(400,'invalid_turn_action');
    if(b.action==='finish'){
     if(!['active','paused'].includes(e.status))return err(409,'start_event_before_finishing');
@@ -149,13 +158,15 @@ export async function encounterRoute(pool,req,path){
     await pool.execute('UPDATE order_encounters SET status="active",turn_index=0,round_number=1 WHERE id=?',[id]);
     return ok({status:'active'});
    }
-   const [combatants]=await pool.execute('SELECT id FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[id]);
+   const [combatants]=await pool.execute('SELECT id,hp FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[id]);
    const n=combatants.length;
    if(!n)return err(409,'no_combatants');
    const current=Number(e.turn_index);
-   const next=b.action==='reset'?0:b.action==='previous'?(current+n-1)%n:(current+1)%n;
-   const round=b.action==='reset'?1:b.action==='next'&&next===0?Number(e.round_number)+1:Math.max(1,Number(e.round_number)-(b.action==='previous'&&current===0?1:0));
-   await pool.execute('UPDATE order_encounters SET turn_index=?,round_number=? WHERE id=?',[next,round,id]);
+   let next=b.action==='reset'?0:b.action==='previous'?(current+n-1)%n:(current+1)%n;
+   if(b.action==='next'&&combatants.some(c=>Number(c.hp)>0)){for(let i=0;i<n&&Number(combatants[next].hp)<=0;i++)next=(next+1)%n;}
+   const round=b.action==='reset'?1:b.action==='next'&&next<=current?Number(e.round_number)+1:Math.max(1,Number(e.round_number)-(b.action==='previous'&&current===0?1:0));
+   const [changed]=await pool.execute('UPDATE order_encounters SET turn_index=?,round_number=? WHERE id=? AND turn_index=? AND round_number=?',[next,round,id,e.turn_index,e.round_number]);
+   if(!changed.affectedRows&&(next!==current||round!==Number(e.round_number)))return err(409,'turn_changed');
    return ok({turn_index:next,round_number:round});
   }
   if(action==='map'){
@@ -184,8 +195,10 @@ export async function encounterRoute(pool,req,path){
    return ok({status:'saved'});
   }
   if(action==='initiative'){
-   const [rows]=await pool.execute('SELECT id FROM order_combatants WHERE encounter_id=?',[id]);
-   for(const c of rows)await pool.execute('UPDATE order_combatants SET initiative=? WHERE id=?',[randomInt(1,21),c.id]);
+   if(e.status!=='draft')return err(409,'initiative_already_started');
+   const [rows]=await pool.execute('SELECT b.id,m.initiative_bonus FROM order_combatants b LEFT JOIN order_monster_templates m ON m.id=b.monster_template_id WHERE b.encounter_id=?',[id]);
+   const meta=tacticalView(e.tactical_state,true).tokens||{};
+   for(const c of rows)await pool.execute('UPDATE order_combatants SET initiative=? WHERE id=?',[Math.max(-100,Math.min(100,randomInt(1,21)+Number(meta[c.id]?.initiativeBonus??c.initiative_bonus??0))),c.id]);
    await pool.execute('UPDATE order_encounters SET turn_index=0,round_number=1 WHERE id=?',[id]);
    return ok({status:'rolled'});
   }
