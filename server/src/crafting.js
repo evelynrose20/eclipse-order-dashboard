@@ -62,6 +62,7 @@ const zonePayload=b=>{
  !Number.isInteger(b.minimum_level)||b.minimum_level<1||b.minimum_level>100||
  !['low','moderate','high','extreme'].includes(b.danger)||
  !Number.isInteger(b.sort_order)||b.sort_order<0||b.sort_order>999||
+ (b.profession_id!=null&&b.profession_id!==''&&(!validId(b.profession_id)||!Number.isInteger(b.profession_level)||b.profession_level<1||b.profession_level>20))||
  typeof b.enabled!=='boolean'||!Array.isArray(b.materials)||b.materials.length<1||b.materials.length>60||
  new Set(b.materials.map(x=>x.material_id)).size!==b.materials.length||
  b.materials.some(x=>!validId(x.material_id)||!Number.isInteger(x.minimum_level)||x.minimum_level<b.minimum_level||x.minimum_level>100))return null;
@@ -160,6 +161,7 @@ export async function craftingRoute(pool,req,path){
    try{await conn.execute('INSERT INTO fc_expedition_zones(id,name,description,minimum_level,danger,enabled,sort_order) VALUES(?,?,?,?,?,?,?)',[b.id,b.name.trim(),b.description.trim(),b.minimum_level,b.danger,b.enabled?1:0,b.sort_order])}
    catch(e){if(e.code==='ER_DUP_ENTRY')return fail(409,'zone_exists');throw e}
    for(const material of b.materials)await conn.execute('INSERT INTO fc_expedition_zone_materials(zone_id,material_id,minimum_level) VALUES(?,?,?)',[b.id,material.material_id,material.minimum_level]);
+   if(Object.hasOwn(b,'profession_id')){if(b.profession_id){const [[p]]=await conn.execute('SELECT id FROM fc_professions WHERE id=?',[b.profession_id]);if(!p)return fail(400,'profession_not_found');await conn.execute('INSERT INTO fc_expedition_profession_rules(zone_id,profession_id,required_level) VALUES(?,?,?) ON DUPLICATE KEY UPDATE profession_id=VALUES(profession_id),required_level=VALUES(required_level)',[b.id,b.profession_id,b.profession_level])}else await conn.execute('DELETE FROM fc_expedition_profession_rules WHERE zone_id=?',[b.id])}
    return ok({status:'created'});
   });
  }

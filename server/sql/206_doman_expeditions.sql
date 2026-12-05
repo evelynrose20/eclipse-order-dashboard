@@ -258,4 +258,22 @@ INSERT IGNORE INTO fc_advanced_blueprints(kind,blueprint_id,discovery,station_id
 ('recipe','doman-azure-focus','public','workbench',1,1),
 ('recipe','doman-blackwood-lumber','public','workbench',1,1),
 ('recipe','doman-obsidian-plate','public','forge',1,1);
+INSERT IGNORE INTO fc_expedition_zone_materials(zone_id,material_id,minimum_level) VALUES
+ ('namai-fields','doman-tea',1),('yanxia-river','doman-lotus',1),('doman-bamboo-grove','doman-ebony',2),('namai-terraces','doman-silk',3),('doman-copper-cut','doman-iron',4),('one-river-shallows','doman-mica',7);
+INSERT IGNORE INTO fc_materials(id,name,category,description) VALUES
+ ('doman-practice-fitting','Practice Metal Fitting','refined','Basic metalwork component.'),
+ ('doman-practice-bead','Practice Stone Bead','refined','Basic lapidary component.'),
+ ('doman-practice-plate','Practice Armor Plate','refined','Basic armor component.'),
+ ('doman-practice-thread','Practice Thread','refined','Basic textile component.'),
+ ('doman-practice-wood','Practice Wooden Peg','refined','Basic woodworking component.');
+INSERT IGNORE INTO fc_recipes(id,name,description,output_material,output_quantity,minimum_level,category_id) VALUES
+ ('doman-practice-fitting','Shape Metal Fitting','Basic workshop component.','doman-practice-fitting',1,1,'doman-crafts'),
+ ('doman-practice-bead','Shape Stone Bead','Basic workshop component.','doman-practice-bead',1,1,'doman-crafts'),
+ ('doman-practice-plate','Shape Armor Plate','Basic workshop component.','doman-practice-plate',1,1,'doman-crafts'),
+ ('doman-practice-thread','Spin Practice Thread','Basic workshop component.','doman-practice-thread',1,1,'doman-crafts'),
+ ('doman-practice-wood','Carve Wooden Peg','Basic workshop component.','doman-practice-wood',1,1,'doman-crafts');
+INSERT IGNORE INTO fc_recipe_inputs(recipe_id,material_id,quantity) VALUES
+ ('doman-practice-fitting','iron-ore',1),('doman-practice-bead','doman-clay',1),('doman-practice-plate','iron-ore',1),('doman-practice-thread','wild-herbs',1),('doman-practice-wood','doman-bamboo',1);
+INSERT IGNORE INTO fc_profession_blueprints(kind,blueprint_id,profession_id,required_level,xp_reward) VALUES
+ ('recipe','doman-practice-fitting','blacksmith',1,10),('recipe','doman-practice-bead','goldsmith',1,10),('recipe','doman-practice-plate','armorer',1,10),('recipe','doman-practice-thread','weaver',1,10),('recipe','doman-practice-wood','carpenter',1,10);
 INSERT IGNORE INTO schema_migrations(version) VALUES('206_doman_expeditions');
