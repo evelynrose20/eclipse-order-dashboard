@@ -47,6 +47,14 @@ const EXPANSION_TRACKS={
    {title:'I · Ingredient studies',days:0,rolls:true,objectives:['Document the stability of refined biological components','Investigate experimental restorative and botanical formulations','Identify limitations and adverse fictional reactions']},
    {title:'II · Controlled formulation trials',days:1,rolls:true,objectives:['Prepare a laboratory batch under RNA supervision','Document grades, labeling and production losses','Validate medicines and botanical media without promising guaranteed effects']},
    {title:'III · Commercial authorization',days:1,rolls:false,objectives:['Create a batch traceability and quality-control record','Approve export packaging and buyer disclosure rules','Submit medical supply and Garden distribution protocols to RNA review']}
+  ]},
+ 'controlled-production':{
+  title:'Project VITA VII — Controlled Production',
+  description:'Expand Hydra into a vertically integrated alchemical manufacturer. Unlock component preparation, multistep formulas, filling, packaging, batch certification and premium consignment sales.',
+  plan:[
+   {title:'I · Production architecture',days:0,rolls:true,objectives:['Design separate component, formulation and filling workstations','Document batches and the need for traceable intermediate stock','Submit a production chain with character roles and material costs']},
+   {title:'II · Inspection protocols',days:1,rolls:true,objectives:['Run a fictional assay comparison for different crafting grades','Establish reject handling and recycling','Prove that incomplete packages cannot enter trade']},
+   {title:'III · Commercial validation',days:1,rolls:false,objectives:['Perform a witnessed trial across all manufacturing stages','Create and inspect a sealed premium batch','Approve final labeling, quality release and faction distribution']}
   ]}
 };
 export const VITA_TANK_UPGRADE_COST=[['iron-ingot',5],['moonstone',3],['veiled-essence',2]];
