@@ -9,6 +9,12 @@ import DiscordAccessPage from './DiscordAccessPage.jsx';
 const API=(import.meta.env.VITE_ECLIPSE_API_URL||'').replace(/\/+$/,'');
 const storageKey='eclipse-order-local-session';
 const ERROR_MESSAGES={
+ vita_track_not_found:'This VITA research branch has not been seeded. Refresh Project VITA.',
+ vita_upgrade_maxed:'This tank or assembly has reached its highest upgrade level.',
+ invalid_output_upgrade:'Choose an eligible character and assembly for the upgrade.',
+ vita_research_upgrade_required:'Output upgrades must be researched and purchased in RNA → Project VITA III.',
+ character_not_opted_in:'The character must enable chamber participation before equipment upgrades can be applied.',
+
  vita_reagents_required:'Project VITA needs its research materials delivered before this phase can advance.',
  vita_project_already_exists:'Project VITA I has already been opened in the RNA registry.',
  vita_project_not_active:'Start the current VITA research phase in RNA before contributing materials.',
