@@ -1,3 +1,4 @@
+import {medicalEquipmentList,changeMedicalEquipment} from './medical-equipment.js';
 import {listCharacterConditions,resolveCharacterCondition} from './character-conditions.js';
 import {resolveSession} from './auth.js';
 const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
@@ -50,7 +51,9 @@ export async function infirmaryRoute(pool,req,path){
   const [appointments]=await pool.execute('SELECT ap.*,p.character_name AS patient_name,d.character_name AS practitioner_name,(p.player_account_id=?) AS patient_owned,(d.player_account_id=?) AS practitioner_owned FROM hydra_medical_appointments ap JOIN characters p ON p.id=ap.patient_id JOIN characters d ON d.id=ap.practitioner_id WHERE p.player_account_id=? OR (d.player_account_id=? AND EXISTS(SELECT 1 FROM hydra_medical_practitioners mp WHERE mp.character_id=ap.practitioner_id AND mp.active=1)) ORDER BY ap.scheduled_at DESC,ap.id DESC',[a.id,a.id,a.id,a.id]);
   const [materials]=manage?await pool.query('SELECT m.id,m.name,m.category,COALESCE(s.quantity,0) AS quantity FROM fc_materials m LEFT JOIN fc_material_stock s ON s.material_id=m.id ORDER BY m.name'):[[]];
   const [candidates]=manage?await pool.query('SELECT c.id,c.character_name AS name FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status="approved" ORDER BY c.character_name'):[[]];
-  return ok({manage,rooms:rooms.map(r=>({...r,requirements:parse(r.requirements),cost:roomCost(parse(r.requirements),r.level)})),history:history.map(r=>({...r,requirements:parse(r.requirements)})),staff,own,records,appointments,materials,candidates});
+  const equipment=await medicalEquipmentList(pool);
+  const [equipmentHistory]=await pool.query('SELECT h.id,h.material_id,h.action,h.quantity,h.created_at,m.name FROM hydra_medical_equipment_history h JOIN fc_materials m ON m.id=h.material_id ORDER BY h.id DESC LIMIT 100');
+  return ok({equipment,equipmentHistory,manage,rooms:rooms.map(r=>({...r,requirements:parse(r.requirements),cost:roomCost(parse(r.requirements),r.level)})),history:history.map(r=>({...r,requirements:parse(r.requirements)})),staff,own,records,appointments,materials,candidates});
  }
  const record=/^\/infirmary\/records\/([a-f0-9-]{36})$/.exec(path);
  if(record&&req.method==='GET'){
@@ -96,6 +99,7 @@ export async function infirmaryRoute(pool,req,path){
    }
    return fail(400,'invalid_checkup_action');
   }
+  if(path==='/infirmary/equipment'){if(!manage)return fail(403,'command_required');return changeMedicalEquipment(db,a,b);}
   if(path==='/infirmary/room'){
    if(!manage)return fail(403,'command_required');
    const [[r]]=await db.execute('SELECT * FROM hydra_medical_rooms WHERE id=? FOR UPDATE',[b.id]);

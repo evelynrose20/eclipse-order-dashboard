@@ -204,7 +204,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='chamber'&&chamberAccess&&<ThrallChamber request={request}/>}
     {tab==='rna-research'&&<RNAWorkspace request={request} readOnly={playerPreview}/>}
     {tab==='lineage-research'&&<GenesisWorkspace request={request} participantOnly={playerPreview||!staff} readOnly={playerPreview}/>}
-    {tab==='infirmary'&&<Infirmary request={request} readOnly={playerPreview} onHandbook={()=>setTab('handbook')}/>}
+    {tab==='infirmary'&&<Infirmary request={request} readOnly={playerPreview} onHandbook={()=>setTab('handbook')} onWorkshop={()=>{setWorkshopStart('overview');setTab('workshop')}}/>}
     {tab==='family'&&<FamilyCare request={request} readOnly={playerPreview}/>}
     {tab==='fronts'&&<Fronts request={request} characters={visibleCharacters} userId={profile.id} canManage={canManage(profile.role)||['gilded_talon','high_claw'].includes(profile.order_ranks?.golden_claws)} canApproveSite={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='freight'&&admin&&<HouseholdSupply request={request} onNavigate={setTab}/>}

@@ -361,6 +361,10 @@ export const handbookChapters=[
       {
         "heading": "Confidential sexual and reproductive checkup history",
         "body": "The comprehensive initial checkup includes optional Sexual health & history and Reproductive health & history sections. Follow-up checkups include a focused confidential update. These sections record fictional patient-reported history, relevant concerns, screening, prior treatments, fertility and pregnancy history. Patients may leave any field blank or enter Not disclosed. A practitioner needs separate sensitive clinical history access; the system saves confidential findings independently of general findings and the patient approves them separately. No automatic reproductive changes occur."
+      },
+      {
+        "heading": "Medical equipment and clinical measurements",
+        "body": "Open The Infirmary → Equipment to browse instruments by department and review room requirements, installed quantities and available stock. In Workshop → Recipes, select the Medical equipment category and craft the desired instrument using the listed profession and station. Finished equipment enters Household Stores. Command staff install equipment from the Equipment register; a constructed room at the required level and available finished stock are necessary. Returning installed equipment restores the unit to stores. Installation history and the material ledger record transfers. No equipment is supplied automatically. Weight and physique are optional fictional observations, not calculated from character appearance. A clinical scale supports agreed measurements; reproductive equipment supports anatomy-appropriate clinical investigations. Instrument readiness is recorded now; automated diagnostics and minigames are a later phase."
       }
     ]
   },
@@ -385,6 +389,10 @@ export const handbookChapters=[
       {
         "heading": "Construction versus clinical capabilities",
         "body": "Only field and examination-room checkups are operational in this release. The other departments may be built and upgraded, but do not unlock treatment, surgery, laboratory automation, inpatient recovery or reproductive interventions yet. Medical entries are historical records, not mechanical changes to character health."
+      },
+      {
+        "heading": "Medical equipment and clinical measurements",
+        "body": "Open The Infirmary → Equipment to browse instruments by department and review room requirements, installed quantities and available stock. In Workshop → Recipes, select the Medical equipment category and craft the desired instrument using the listed profession and station. Finished equipment enters Household Stores. Command staff install equipment from the Equipment register; a constructed room at the required level and available finished stock are necessary. Returning installed equipment restores the unit to stores. Installation history and the material ledger record transfers. No equipment is supplied automatically. Weight and physique are optional fictional observations, not calculated from character appearance. A clinical scale supports agreed measurements; reproductive equipment supports anatomy-appropriate clinical investigations. Instrument readiness is recorded now; automated diagnostics and minigames are a later phase."
       }
     ]
   }
