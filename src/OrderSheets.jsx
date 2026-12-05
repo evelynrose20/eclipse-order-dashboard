@@ -1,5 +1,6 @@
 import React from 'react';
 import './order-sheets.css';
+import './character-journal.css';
 
 export const ACCOUNT_ROLES = {
   domina:{label:'Household Administrator',description:'All records, member roles and administrative assignments'},
@@ -42,40 +43,19 @@ export function FullDndSheet({character}){
   const proficiency=Number(character.proficiency_bonus || Math.min(6,2+Math.floor(((Number(character.level)||1)-1)/4)));
   const skills=character.skills && typeof character.skills==='object' && !Array.isArray(character.skills) ? character.skills : {};
   const saves=character.saving_throws && typeof character.saving_throws==='object' && !Array.isArray(character.saving_throws) ? character.saving_throws : {};
-  return <div className="full-dnd">
-    <div className="full-banner"><span>COMPLETE CHARACTER DOSSIER</span><strong>{character.collar_bound?'Restricted for assigned player':'Unbound character'}</strong></div>
-    <div className="sheet-metadata">
-      {[
-        ['Class',character.class_name],['Level',character.level],['Species',character.species],
-        ['Background',character.background],['Alignment',character.alignment],['XP',character.experience]
-      ].map(([label,value])=><div key={label}><small>{label.toUpperCase()}</small><strong>{value || '—'}</strong></div>)}
+  return <div className="full-dnd journal-sheet">
+    <div className="journal-sheet-identity">{[['Job',character.class_name],['Level',character.level],['Species',character.species],['Alignment',character.alignment],['XP',character.experience]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value??'—'}</strong></div>)}</div>
+    <div className="journal-sheet-core">
+     <section className="journal-attributes" aria-label="Ability scores">{ABILITIES.map(([key,label])=><div className="journal-ability" key={key}><small>{label}</small><strong>{signed(mod(character[key]))}</strong><span>{character[key]??10}</span></div>)}</section>
+     <section className="journal-checks"><h3>Saving throws</h3><div className="journal-proficiency">Proficiency bonus <strong>{signed(proficiency)}</strong></div>{ABILITIES.map(([key,label])=><div className="journal-check" key={key}><span className={'journal-trained '+(saves[key]?'trained':'')} aria-label={saves[key]?'Proficient':'Not proficient'}/><span>{label}</span><strong>{signed(mod(character[key])+(saves[key]?proficiency:0))}</strong></div>)}<h3>Skills</h3>{SKILLS.map(([name,key])=><div className="journal-check" key={name}><span className={'journal-trained '+(skills[name]?'trained':'')} aria-label={skills[name]?'Proficient':'Not proficient'}/><span>{name} <small>{key.toUpperCase()}</small></span><strong>{signed(mod(character[key])+(skills[name]?proficiency:0))}</strong></div>)}</section>
+     <section className="journal-combat"><div className="journal-combat-values">{[['Armor class',character.armor_class??10],['Initiative',signed(mod(character.dex))],['Speed',(character.speed??30)+' yalms']].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
+     {[[ 'HP',character.hp,character.max_hp],['MP',character.spell_points,character.max_spell_points]].map(([label,value,max])=><div className="journal-resource" key={label}><small>{label}</small><strong>{value??'—'} / {max??'—'}</strong>{Number(max)>0&&value!=null&&<div className={'journal-meter '+label.toLowerCase()}><span style={{width:Math.max(0,Math.min(100,Number(value)/Number(max)*100))+'%'}}/></div>}</div>)}
+     <div className="journal-combat-values">{[['Temp HP',character.temp_hp??0],['Hit dice',character.hit_dice||'—'],['Ability points',character.ability_points??0]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
+     <TextSection label="Unlocked class abilities" value={Array.isArray(character.class_features)?character.class_features.join(' · '):''}/><TextSection label="Features & traits" value={character.features}/><TextSection label="Conditions" value={character.conditions}/><TextSection label="Proficiencies & languages" value={character.proficiencies}/>
+     </section>
     </div>
-    {character.progression_version===1&&<section className="panel"><h2>Class progression</h2><p>Level {character.level||1} · {Number(character.experience||0).toLocaleString()} XP · {character.ability_points||0} ability points to spend</p><p><strong>Unlocked class abilities:</strong> {Array.isArray(character.class_features)?character.class_features.join(' · '):'None yet'}</p></section>}
-    <div className="combat-stats">
-      {[
-        ['Armor Class',character.armor_class ?? 10],['Initiative',signed(mod(character.dex))],
-        ['Speed',(character.speed ?? 30)+' ft'],['Proficiency',signed(proficiency)],
-        ['Hit Points',(character.hp ?? 20)+' / '+(character.max_hp ?? character.hp ?? 20)],
-        ['Temp HP',character.temp_hp ?? 0],['Hit Dice',character.hit_dice || '—']
-      ].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}
-    </div>
-    <div className="full-grid">
-      <section className="panel"><h2>Ability scores & saving throws</h2>
-        <div className="dnd-ability-grid">{ABILITIES.map(([key,label])=><div className="ability-card" key={key}>
-          <small>{label}</small><strong>{character[key]??10}</strong><span>{signed(mod(character[key]))}</span>
-          <p>Save {signed(mod(character[key])+(saves[key]?proficiency:0))}{saves[key]?' · proficient':''}</p>
-        </div>)}</div>
-      </section>
-      <section className="panel"><h2>Skills & proficiencies</h2><div className="skills-grid">{SKILLS.map(([name,key])=><div className="skill" key={name}><span>{name}</span><strong>{signed(mod(character[key])+(skills[name]?proficiency:0))}</strong></div>)}</div></section>
-    </div>
-    <div className="full-grid">
-      <section className="panel"><TextSection label="Features & traits" value={character.features}/><TextSection label="Proficiencies & languages" value={character.proficiencies}/><TextSection label="Conditions" value={character.conditions}/></section>
-      <section className="panel"><TextSection label="Additional spell notes" value={character.spells}/><TextSection label="Personal effects (RP only)" value={character.inventory}/></section>
-    </div>
-    <section className="panel"><h2>Personality & character history</h2><div className="full-grid personality-grid">
-      <TextSection label="Personality traits" value={character.personality}/><TextSection label="Ideals" value={character.ideals}/>
-      <TextSection label="Bonds" value={character.bonds}/><TextSection label="Flaws" value={character.flaws}/>
-    </div></section>
+    <details className="journal-sheet-notes"><summary>Additional spell notes & personal effects</summary><TextSection label="Additional spell notes" value={character.spells}/><TextSection label="Personal effects (RP only)" value={character.inventory}/></details>
+    <details className="journal-sheet-notes"><summary>Personality & character history</summary><TextSection label="Background" value={character.background}/>{[['Personality',character.personality],['Ideals',character.ideals],['Bonds',character.bonds],['Flaws',character.flaws]].map(([label,value])=><TextSection key={label} label={label} value={value}/>)}</details>
   </div>;
 }
 export function MemberDirectory({members,currentRole,onChangeRole,onChangeStanding}){
