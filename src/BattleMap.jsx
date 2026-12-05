@@ -21,9 +21,9 @@ const tokenPoint=(c,cols,rows)=>{
 };
 const locationStyle=p=>({left:(p.x*100)+'%',top:(p.y*100)+'%'});
 
-function Token({combatant,canDirect,selected,position,playerView=false,onInspect,active=false}){
+function Token({combatant,canDirect,selected,position,playerView=false,onInspect,onSelect,active=false}){
  const hp=combatant.health_percent??(combatant.hp!=null&&combatant.max_hp!=null?Math.max(0,Math.min(100,combatant.hp/Math.max(1,combatant.max_hp)*100)):null);
- return <button type="button" data-token={combatant.id} disabled={!canDirect&&!onInspect} onContextMenu={e=>{if(onInspect){e.preventDefault();onInspect()}}} onDoubleClick={onInspect}
+ return <button type="button" data-token={combatant.id} disabled={!canDirect&&!onInspect} onContextMenu={e=>{if(onInspect){e.preventDefault();onInspect()}}} onDoubleClick={onInspect} onClick={onSelect}
   className={'map-token map-floating '+(combatant.kind==='npc'?'enemy':combatant.kind==='ally'?'npc-ally':'player-token ally')+(selected?' selected':'')+(active?' tabletop-active-token':'')+((combatant.defeated===true||combatant.hp!=null&&Number(combatant.hp)===0)?' defeated':'')}
   style={{...locationStyle(position),'--token-scale':combatant.token_meta?.size||1}}
   title={playerView?combatant.name:combatant.name+' · '+combatant.hp+'/'+combatant.max_hp+' HP · AC '+combatant.ac}
@@ -32,7 +32,7 @@ function Token({combatant,canDirect,selected,position,playerView=false,onInspect
   {combatant.token_meta?.effects?.length>0&&<span className="token-effects" title={combatant.token_meta.effects.map(e=>e.name).join(', ')}>{combatant.token_meta.effects.length}</span>}{combatant.token_meta?.maxMp>0&&<span className="token-mp" title={'MP '+combatant.token_meta.mp+'/'+combatant.token_meta.maxMp}><i style={{width:(100*combatant.token_meta.mp/combatant.token_meta.maxMp)+'%'}}/></span>}{hp!=null&&<><span className="token-health" role="meter" aria-label={combatant.name+' health'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hp}><span style={{width:hp+'%'}}/></span>{(combatant.defeated===true||combatant.hp!=null&&Number(combatant.hp)===0)?<span className="token-hp">Defeated</span>:combatant.hp!=null&&<span className="token-hp">{combatant.hp} HP</span>}</>}
  </button>;
 }
-export default function BattleMap({encounter,canDirect,onRefresh,onError,playerView=false,readOnly=false,tabletop=false,activeId,actionBar,onTarget,spellSelection,onGround,onCancelTarget}){
+export default function BattleMap({encounter,canDirect,onRefresh,onError,playerView=false,readOnly=false,tabletop=false,activeId,actionBar,onTarget,spellSelection,onGround,onCancelTarget,selectedCombatantId,onSelectCombatant}){
  const [selected,setSelected]=useState(null);
  const [moveProposal,setMoveProposal]=useState(null);
  const [inspect,setInspect]=useState(null),[hpDelta,setHpDelta]=useState(1);
@@ -238,7 +238,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
    <TacticalOverlay overlays={[...tactical.overlays,...(sketch?[sketch]:[])]} cols={cols} rows={rows} director={canDirect} selectedIndex={overlayIndex}/>
    {MARK_IDS.filter(id=>marks[id]).map(id=><button key={id} type="button" data-waymark={id} className={'waymark-onboard mark-'+id+(placingMark===id?' active':'')}
       disabled={!canDirect} style={locationStyle(preview?.mark===id?preview:marks[id])} title={'Waymark '+id}>{id}</button>)}
-   {onBoard.map(c=><Token key={c.id} combatant={c} playerView={playerView} active={activeId===c.id} canDirect={movable(c.id)} onInspect={targetMode?()=>onTarget?.(c.id):canDirect?()=>openInspect(c):()=>onTarget?.(c.id)} selected={selected===c.id||spellSelection?.target===c.id}
+   {onBoard.map(c=><Token key={c.id} combatant={c} playerView={playerView} active={activeId===c.id} canDirect={movable(c.id)} onInspect={targetMode?()=>onTarget?.(c.id):canDirect?()=>openInspect(c):()=>onTarget?.(c.id)} onSelect={canDirect&&!targetMode&&!groundMode&&tool==='select'?()=>onSelectCombatant?.(c.id):undefined} selected={selected===c.id||selectedCombatantId===c.id||spellSelection?.target===c.id}
      position={canDirect&&encounter.status==='draft'&&preview?.token===c.id?preview:tokenPoint(c,cols,rows)}/>)}
   </div>
   </div>
