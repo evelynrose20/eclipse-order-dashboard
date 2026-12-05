@@ -1,71 +1,26 @@
-
-.vita-research{display:grid;gap:16px;color:#eddae0}
-.vita-head{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(115deg,#250f21,#4d1a2e 63%,#170d1a);border:1px solid #82536e;border-radius:13px;padding:24px;gap:15px}
-.vita-head small{color:#d6a8b9;font-size:10px;font-weight:800;letter-spacing:.13em}
-.vita-head h2{font:600 34px Georgia,serif;margin:7px 0;color:#ffdded}
-.vita-head p{color:#dec0ce;font-size:13px;max-width:720px}
-.vita-head>i{font-size:40px;color:#d493b8}
-.vita-card{padding:21px;border-radius:11px;background:linear-gradient(140deg,#271724,#1b1420);border:1px solid #744863;display:grid;gap:13px}
-.vita-card h3{font:600 23px Georgia,serif;margin:0;color:#f2d2e3}
-.vita-card h4{font-size:15px;margin:0;color:#e8c0d6}
-.vita-card p{line-height:1.6;font-size:13px;color:#c9b5c0;margin:0}
-.vita-section-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-.vita-section-head>span{font-size:11px;color:#deb2ca;font-weight:700}
-.vita-state{border:1px solid #8e5c76;padding:6px 10px;border-radius:5px}
-.vita-state.ready{border-color:#88a08e;color:#b7d7bd}
-.vita-card button{width:max-content;max-width:100%;min-height:35px;border:1px solid #bc82a0;color:#fbe5ef;background:#713c60;border-radius:6px;padding:9px 13px;cursor:pointer;font:inherit;font-size:12px}
-.vita-card button:disabled{opacity:.45;cursor:not-allowed}
-.vita-card input,.vita-card select{min-height:38px;border:1px solid #795670;border-radius:6px;background:#1a101d;color:#f5dce9;padding:7px 10px;box-sizing:border-box;width:100%;font:inherit}
-.vita-phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
-.vita-phases li{border:1px solid #6c445f;background:#1d111f;border-radius:7px;padding:12px;display:grid;gap:6px}
-.vita-phases li.active{border-color:#cf89b3;background:#3f1b32}
-.vita-phases li.complete{border-color:#6c9780}
-.vita-phases li strong{font-size:13px}
-.vita-phases li small{font-size:11px;color:#cfaec1}
-.vita-tank-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
-.vita-tank{display:flex;align-items:center;gap:15px;border:1px solid #72435e;background:#1c111f;border-radius:9px;padding:12px}
-.vita-tank>div:last-child{display:grid;gap:6px;min-width:0}
-.vita-tank strong{font-size:15px;color:#f6d5e5}
-.vita-tank small{font-size:11px;color:#cca5ba;overflow-wrap:anywhere}
-.vita-tank span{font-size:13px;color:#dbb2c7}
-.vita-tank-art{height:105px;width:65px;min-width:65px;border:3px solid #af7b9e;border-radius:10px 10px 19px 19px;position:relative;display:grid;place-items:center;overflow:hidden;color:#e2a8cf;background:#23132b}
-.vita-tank-art>i{font-size:36px;z-index:2}
-.vita-tank-art>span{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(#9f4d86,#672f70);opacity:.65}
-.vita-costs{display:flex;gap:10px 18px;flex-wrap:wrap;border-top:1px solid #6c435e;padding-top:12px;font-size:12px;color:#d5abc4}
-.vita-costs strong{width:100%;color:#f1d3e3}
-.vita-costs small{color:#ad8a9d}
-.vita-controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
-.vita-controls label{display:grid;gap:5px;flex:1 1 160px;font-size:11px;color:#ddbad0;font-weight:700}
-.vita-controls button{min-height:38px}
-.vita-held{display:grid;gap:9px;border-top:1px solid #61405b;padding-top:12px}
-.vita-held-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px;border:1px solid #68425a;border-radius:7px}
-.vita-held-row>div:first-child{display:grid;gap:4px}
-.vita-held-row strong{font-size:13px}
-.vita-held-row small{font-size:11px;color:#bba3b2}
-.vita-held-row>div:last-child{display:flex;gap:8px;align-items:center}
-.vita-held-row input{max-width:76px}
-.vita-ledger{display:grid;gap:7px}
-.vita-ledger>div{display:grid;grid-template-columns:95px 1fr auto;gap:10px;border-bottom:1px solid #593d50;padding-bottom:9px;font-size:12px}
-.vita-ledger small{color:#b3a0ab}
-.vita-alert{color:#ffb5be!important}.vita-notice{color:#bbebcd!important}
-@media(max-width:750px){.vita-phases{grid-template-columns:1fr}.vita-ledger>div{grid-template-columns:1fr}.vita-head{padding:16px}.vita-head>i{display:none}}
-
-.vita-research-reagents{display:grid;gap:10px;padding:14px;border:1px solid #75415b;border-radius:8px;background:#1b101b}
-.vita-research-reagents .vita-held-row{background:#281725}
-.vita-research-reagents .vita-held-row>div:first-child{flex:1;min-width:170px}
-.vita-research-reagents .vita-held-row>div:last-child{display:flex;align-items:center;gap:8px}
-.vita-reagent-complete{color:#b6d7b7;border:1px solid #679576;background:#21362a;padding:7px 12px;border-radius:6px;font-size:11px;font-weight:700}
-.vita-hint,.vita-research-state{font-size:12px;color:#d6b7c8}
-
-.vita-head .vita-refresh{border:1px solid #af6e92;border-radius:7px;background:#59263f;color:#ffe3ee;padding:9px 13px;cursor:pointer;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:7px}
-.vita-head .vita-refresh:disabled{opacity:.5;cursor:not-allowed}
-
-/* Seeded research tracks and upgrade purchase controls. */
-.vita-track{display:grid;gap:13px;padding:15px;border:1px solid #76516b;border-radius:9px;background:linear-gradient(120deg,#1a101c,#2a1828)}
-.vita-track>p{max-width:860px}
-.vita-track .vita-phases li{min-height:65px}
-.vita-track .vita-research-reagents{background:#241629}
-.vita-track .vita-research-reagents h4{font-family:Georgia,serif;font-size:16px}
-.vita-track .vita-held-row{background:#211422}
-.vita-research .vita-card>.vita-research-reagents{margin-top:12px}
-.vita-research .vita-card .vita-costs{margin:8px 0}
+.vita-research{display:grid;gap:16px;color:#e8d9d8;min-width:0}
+.vita-research button{font:inherit;cursor:pointer}.vita-research button:disabled{opacity:.44;cursor:not-allowed}
+.vita-research .vita-hub-header{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 26px;border:1px solid #68363d;border-left:3px solid #bd545c;background:linear-gradient(110deg,#25171b,#171214)}
+.vita-hub-header small,.vita-detail-heading small{color:#df8584;font-size:10px;font-weight:800;letter-spacing:.12em}
+.vita-hub-header h2{font:400 34px var(--imperial-heading,'Arial Narrow',sans-serif);margin:5px 0;color:#f0e7e1}
+.vita-hub-header p{font-size:13px;color:#c6b9b7;margin:0;line-height:1.5}
+.vita-hub-actions{display:flex;gap:20px;align-items:center}.vita-hub-actions>div{display:grid;gap:3px;text-align:right}.vita-hub-actions strong{font-size:22px;color:#f1dcdc;font-variant-numeric:tabular-nums}.vita-hub-actions small{font-size:10px;letter-spacing:0}
+.vita-hub-actions button,.vita-hub-panel button,.vita-project-detail .vita-back,.vita-hub-nav button,.vita-equipment-nav button{border:1px solid #70373e;color:#f0e7e1;background:#25171b;padding:9px 13px;font-size:12px}
+.vita-hub-actions button:hover,.vita-hub-panel button:hover:not(:disabled),.vita-project-detail .vita-back:hover,.vita-hub-nav button:hover,.vita-equipment-nav button:hover{border-color:#bd545c;background:#342024}
+.vita-hub-nav{display:flex;gap:7px;border-bottom:1px solid #66333a;padding-bottom:12px}.vita-hub-nav button{display:flex;gap:9px;align-items:center}.vita-hub-nav button.active,.vita-equipment-nav button.active{border-color:#bd545c;background:#682d35;color:#fff}
+.vita-hub-heading{display:flex;gap:8px;flex-direction:column}.vita-hub-heading h3{font:400 25px var(--imperial-heading,'Arial Narrow',sans-serif);margin:0}.vita-hub-heading p,.vita-hub-panel p{font-size:12px;line-height:1.65;color:#c7b8b6;margin:0}
+.vita-project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.vita-project-tile{width:100%;text-align:left;display:grid;align-content:start;gap:12px;min-height:188px;background:linear-gradient(140deg,#211519,#171214);border:1px solid #5f363c;border-left:3px solid #923943;padding:18px;color:#f0e7e1;transition:border-color .18s,background .18s}
+.vita-project-tile:hover,.vita-project-tile:focus-visible{border-color:#bd545c;background:#2b1a1e}
+.vita-project-tile-top{display:flex;justify-content:space-between;align-items:center;color:#df8584;font-size:10px;letter-spacing:.12em;font-weight:800}.vita-project-tile-top i{font-size:19px;opacity:.7}.vita-project-tile>strong{font:400 22px var(--imperial-heading,'Arial Narrow',sans-serif)}.vita-project-tile p{color:#c8b8b6;line-height:1.55;font-size:12px;flex:1;margin:0}
+.vita-project-tile-bottom{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid #553239;padding-top:11px;font-size:11px;color:#d9c5c3}
+.vita-pill{display:inline-flex;align-items:center;border:1px solid #82515a;color:#e4c4c6;background:#321f23;padding:5px 9px;font-size:10px;text-transform:uppercase;letter-spacing:.035em;white-space:nowrap}.vita-pill.certified{background:#1b3228;border-color:#487b5d;color:#b6dfc1}
+.vita-project-detail{display:grid;gap:13px;max-width:1100px}.vita-project-detail .vita-back{justify-self:start;background:transparent;border-color:transparent;padding:7px 0;color:#d8abab}
+.vita-detail-heading{display:flex;align-items:start;justify-content:space-between;gap:14px;padding:21px;background:#211519;border:1px solid #5d363c}.vita-detail-heading h3{font:400 28px var(--imperial-heading,'Arial Narrow',sans-serif);margin:5px 0}.vita-detail-heading p{font-size:13px;color:#cbbaba;line-height:1.6;max-width:750px;margin:0}
+.vita-hub-panel{background:#201619;border:1px solid #643941;padding:18px;display:grid;gap:15px;min-width:0}.vita-hub-panel h4{margin:0;font:400 20px var(--imperial-heading,'Arial Narrow',sans-serif);color:#f0dfdc}.vita-panel-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}.vita-panel-heading>span{color:#d59a9f;font-size:11px}.vita-hub-panel button{justify-self:start}.vita-muted{color:#bbaaab!important;font-size:11px!important}
+.vita-phase-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.vita-phase-step{display:flex;align-items:start;gap:10px;padding:12px;border:1px solid #513137;background:#181215}.vita-phase-step>span{display:grid;place-items:center;flex:0 0 24px;height:24px;border:1px solid #61414b;font-size:11px;color:#d3a4a9}.vita-phase-step.current{border-color:#bd545c;background:#321d24}.vita-phase-step.complete{border-color:#4d7860}.vita-phase-step.complete>span{color:#b6dfc1;border-color:#4d7860}.vita-phase-step>div{display:grid;gap:6px}.vita-phase-step strong{font-size:12px}.vita-phase-step small{font-size:10px;color:#b9a6a7;line-height:1.45}
+.vita-input-list{display:grid;gap:8px}.vita-input-row{border:1px solid #4e3035;background:#191315;padding:11px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.vita-input-row>div:first-child{display:grid;gap:5px;flex:1;min-width:180px}.vita-input-row strong{font-size:12px}.vita-input-row small{color:#ad9c9e;font-size:10px}.vita-input-meter{height:4px;background:#3b292e;overflow:hidden;max-width:300px}.vita-input-meter span{display:block;height:100%;background:#bd545c}.vita-input-action{display:flex;gap:7px;align-items:center}.vita-input-action input{max-width:78px}.vita-done{color:#a8e2c2;font-size:11px}.vita-certified-panel{grid-template-columns:auto 1fr;align-items:start;border-color:#4a7158}.vita-certified-panel>i{color:#a8e2c2;font-size:23px}.vita-certified-panel>div{display:grid;gap:10px}
+.vita-hub-panel input,.vita-hub-panel select{min-height:38px;padding:8px;background:#151113;border:1px solid #70414a;color:#f0e7e1;box-sizing:border-box;font:inherit;font-size:12px;width:100%;border-radius:2px}
+.vita-equipment-nav{display:flex;gap:8px;flex-wrap:wrap}.vita-tank-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:11px}.vita-tank{border:1px solid #5b373e;display:flex;gap:15px;padding:15px;background:#191315}.vita-tank>div:last-child{display:grid;gap:6px;align-content:start;min-width:0}.vita-tank strong{font-size:13px}.vita-tank small{color:#b8a5a7;font-size:10px;overflow-wrap:anywhere}.vita-tank span{font-size:12px;color:#e0b1b5}.vita-tank-art{width:55px;min-width:55px;height:100px;border:2px solid #ae7881;border-radius:3px 3px 10px 10px;background:#2b1921;position:relative;display:grid;place-items:center;overflow:hidden;color:#e6b7c2}.vita-tank-art i{z-index:1}.vita-tank-art>span{position:absolute;bottom:0;left:0;right:0;background:#92394380}
+.vita-costs{display:flex;gap:10px 18px;flex-wrap:wrap;border-top:1px solid #503037;padding-top:13px;font-size:11px;color:#d2acae}.vita-costs strong{width:100%;color:#e7d6d3}.vita-costs small{color:#aa9a99}.vita-controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.vita-controls label{display:grid;gap:5px;flex:1 1 170px;font-size:11px;color:#d8c4c1}.vita-controls button{min-height:38px}.vita-held{display:grid;gap:8px;border-top:1px solid #55343b;padding-top:14px}.vita-held-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px;background:#191315;border:1px solid #503139;flex-wrap:wrap}.vita-held-row>div:first-child{display:grid;gap:5px}.vita-held-row strong{font-size:12px}.vita-held-row small{color:#b4a1a0;font-size:10px}.vita-held-row>div:last-child{display:flex;gap:7px;align-items:center}.vita-held-row input{max-width:75px}.vita-history summary{cursor:pointer;color:#dcb5b6;font-size:13px}.vita-ledger{display:grid;gap:7px}.vita-ledger>div{display:grid;grid-template-columns:100px 1fr auto;gap:10px;font-size:11px;border-bottom:1px solid #4d3034;padding-bottom:9px}.vita-ledger small{color:#ab999a}.vita-alert{color:#ffb4bb}.vita-notice{color:#a8e2c2}
+@media(max-width:800px){.vita-phase-steps{grid-template-columns:1fr}.vita-research .vita-hub-header{padding:17px}.vita-hub-header{flex-wrap:wrap}.vita-hub-actions{width:100%;justify-content:space-between}.vita-ledger>div{grid-template-columns:1fr}.vita-detail-heading{flex-wrap:wrap}}
