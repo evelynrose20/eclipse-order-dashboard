@@ -24,7 +24,7 @@ export async function settleVitaSpoilage(pool){
   for(const ch of ['upper','lower']){
    const amount=Number(machine?.[ch+'_volume']||0);
    if(amount<=0||!machine[ch+'_expires_at'])continue;
-   const [[status]]=await db.execute('SELECT ?<=UTC_TIMESTAMP(3) AS due',[machine[ch+'_expires_at']]);
+   const [[status]]=await db.execute('SELECT '+ch+'_expires_at<=UTC_TIMESTAMP(3) AS due FROM order_thrall_chamber WHERE id=1');
    if(!status.due)continue;
    const sql='UPDATE order_thrall_chamber SET '+ch+'_volume=0,'+ch+'_expires_at=NULL,'+ch+'_source_character_id=NULL'+(ch==='lower'?",lower_material_type='unclassified'":'')+',revision=revision+1 WHERE id=1';
    await db.execute(sql);
