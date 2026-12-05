@@ -83,7 +83,8 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const groundPoint=spellSelection?.ground||groundHover;
  const combatants=encounter.combatants||[];
  const mapEditable=!readOnly&&['draft','active','paused'].includes(encounter.status)&&!encounter.archived_at;
- const movable=id=>mapEditable&&(canDirect||combatants.some(c=>c.id===id&&c.can_move));
+ const deployable=id=>mapEditable&&canDirect&&combatants.some(c=>c.id===id&&!tokenPoint(c,cols,rows));
+ const movable=id=>mapEditable&&combatants.some(c=>c.id===id&&(canDirect?(encounter.status==='draft'||(encounter.status==='active'&&c.can_control===true&&c.id===activeId&&Number(c.hp)>0)):c.can_move));
  const canMove=!readOnly&&['draft','active','paused'].includes(encounter.status)&&!encounter.archived_at&&(canDirect||combatants.some(c=>c.can_move));
  const marks=encounter.waymarks||{};
  const pathProposal=moveProposal||(preview?.token&&encounter.status!=='draft'?{id:preview.token,p:snapPoint(preview)}:null);
@@ -112,7 +113,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const onBoard=combatants.filter(c=>tokenPoint(c,cols,rows));
  const offBoard=combatants.filter(c=>!tokenPoint(c,cols,rows));
  async function placeToken(id,p){
-  if(!movable(id)||saving||(!canDirect&&!p))return false;
+  if((!movable(id)&&!(p&&deployable(id)))||saving||(!canDirect&&!p))return false;
   setSaving(true);
   try{const before=tokenPoint(combatants.find(c=>c.id===id)||{},cols,rows);p=snapPoint(p);await moveEncounterToken(id,p?.x??null,p?.y??null);setUndo(old=>[...old,{id,point:before}].slice(-50));setRedo([]);setSelected(null);await onRefresh();return true}
   catch(e){onError(e.message);return false}finally{setSaving(false);setPreview(null)}
@@ -170,7 +171,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   if(e.target.closest('[data-token],[data-waymark]'))return;
   const p=point(e,board.current);
   if(placingMark)void saveMarks({...marks,[placingMark]:p});
-  else if(selected){if(canDirect&&encounter.status==='draft')void placeToken(selected,p);else setMoveProposal({id:selected,p:snapPoint(p)})}
+  else if(selected){if(canDirect&&(encounter.status==='draft'||deployable(selected)))void placeToken(selected,p);else setMoveProposal({id:selected,p:snapPoint(p)})}
  }
  function keyDown(e){
   if(tool!=='move'||!canMove||saving||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
@@ -243,14 +244,14 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   </div>
   </div>
   {moveProposal&&proposalFrom&&<div className="tabletop-movement-confirm"><strong>{proposalDistance} {tactical.unit} · {proposedToken.token_meta?.moveRemaining??30} remaining</strong><button type="button" disabled={saving||!movable(moveProposal.id)||proposalDistance>(proposedToken.token_meta?.moveRemaining??30)} onClick={async()=>{if(await placeToken(moveProposal.id,moveProposal.p))setMoveProposal(null)}}>Confirm move</button><button type="button" onClick={()=>{setMoveProposal(null);setPreview(null)}}>Cancel</button></div>}
-  {tabletop&&<div className="tabletop-action-bar"><button type="button" onClick={()=>{onCancelTarget?.();setTool('select');setSelected(null);setPlacingMark(null);setMoveProposal(null);setPreview(null)}}>Select</button><button type="button" disabled={!canMove} onClick={()=>{onCancelTarget?.();setTool('move');if(!canDirect)setSelected(combatants.find(c=>c.can_move)?.id||null)}}>Move</button>{actionBar}</div>}
+  {tabletop&&<div className="tabletop-action-bar"><button type="button" onClick={()=>{onCancelTarget?.();setTool('select');setSelected(null);setPlacingMark(null);setMoveProposal(null);setPreview(null)}}>Select</button><button type="button" disabled={!canMove} onClick={()=>{onCancelTarget?.();setTool('move');setSelected(canDirect?(movable(selectedCombatantId)?selectedCombatantId:null):combatants.find(c=>c.can_move)?.id||null)}}>Move</button>{actionBar}</div>}
   {!playerView&&<div className="map-legend"><span className="map-legend-ally"/> Players <span className="map-legend-npc-ally"/> NPC allies <span className="map-legend-enemy"/> Enemies <span className="map-legend-hint">{placingMark?'Tap a location to place waymark '+placingMark+'.':selected?'Tap a location to move the selected combatant.':'Select or drag a token.'}</span></div>}
   {canDirect&&!playerView&&offBoard.length>0&&<div className="map-reserve"><div><h3>Off-map combatants <small>({offBoard.length})</small></h3><p className="muted">Choose one below, then tap anywhere on the map to place it.</p></div>
-   <div className="map-reserve-items">{offBoard.map(c=><button key={c.id} className={'map-reserve-token '+(selected===c.id?'selected':'')} disabled={!canDirect||saving}
-    onClick={()=>{setTool('move');setSelected(c.id);setPlacingMark(null)}}>{c.kind==='npc'?'◆':c.kind==='ally'?'✦':'●'} {c.name} · {c.hp}/{c.max_hp} HP</button>)}
+   <div className="map-reserve-items">{offBoard.map(c=><button key={c.id} className={'map-reserve-token '+(selected===c.id?'selected':'')} disabled={!deployable(c.id)||saving}
+    onClick={()=>{onCancelTarget?.();setTool('move');setSelected(c.id);setPlacingMark(null);setMoveProposal(null);setPreview(null)}}>{c.kind==='npc'?'◆':c.kind==='ally'?'✦':'●'} {c.name} · {c.hp}/{c.max_hp} HP</button>)}
     {!offBoard.length&&<span className="muted">All combatants are on the map.</span>}
    </div>
-   {selected&&canDirect&&<button className="mini-btn" disabled={saving} onClick={()=>placeToken(selected,null)}>Remove selected token from map</button>}
+   {selected&&canDirect&&<button className="mini-btn" disabled={saving||encounter.status!=='draft'} onClick={()=>placeToken(selected,null)}>Remove selected token from map</button>}
   </div>}
   <div className="map-measure-label">Map: {cols*tactical.scale} × {rows*tactical.scale} {tactical.unit} · {tactical.scale} {tactical.unit}/square{canDirect&&<button type="button" className="mini-btn" onClick={()=>setSettingsOpen(true)}>Resize map</button>}{(targetMode||groundMode)&&<> · {groundMode?'Choose area center':'Choose a target'} <button type="button" className="mini-btn" onClick={onCancelTarget}>Cancel targeting</button></>}</div>
   {measurement&&<div className="map-measure-label" role="status">Distance: {Math.round(measureDistance*tactical.scale*10)/10} {tactical.unit} <button type="button" className="mini-btn" onClick={()=>setMeasurement(null)}>Clear</button></div>}
