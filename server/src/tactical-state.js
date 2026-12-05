@@ -15,8 +15,8 @@ export function validateTacticalState(value){
   if(!value.tokens||typeof value.tokens!=='object'||Array.isArray(value.tokens)||Object.keys(value.tokens).length>200)return null;
   for(const [id,m] of Object.entries(value.tokens)){
    if(!/^[a-f0-9-]{36}$/.test(id)||!m||typeof m.portrait!=='string'||m.portrait.length>1200||m.portrait&&!/^https:\/\/[^\s"'<>]+$/.test(m.portrait)||![.75,1,1.5,2].includes(m.size)||!Number.isFinite(m.facing)||m.facing<0||m.facing>=360)return null;
-   const initiativeBonus=m.initiativeBonus??0,mp=m.mp??0,maxMp=m.maxMp??0,vision=m.vision??6;
-   if(![initiativeBonus,mp,maxMp,vision].every(Number.isInteger)||Math.abs(initiativeBonus)>100||mp<0||mp>maxMp||maxMp>999999||vision<0||vision>100)return null;
+   const initiativeBonus=m.initiativeBonus??null,mp=m.mp??0,maxMp=m.maxMp??0,vision=m.vision??6;
+   if(![mp,maxMp,vision].every(Number.isInteger)||(initiativeBonus!==null&&(!Number.isInteger(initiativeBonus)||Math.abs(initiativeBonus)>100))||mp<0||mp>maxMp||maxMp>999999||vision<0||vision>100)return null;
    const effects=m.effects??[],abilities=m.abilities??[];
    if(!Array.isArray(effects)||effects.length>20||effects.some(e=>!e||typeof e.name!=='string'||!e.name.trim()||e.name.length>50||!Number.isInteger(e.until)||e.until<1||e.until>100000))return null;
    if(!Array.isArray(abilities)||abilities.length>20||abilities.some(a=>!a||typeof a.name!=='string'||!a.name.trim()||a.name.length>60||typeof a.formula!=='string'||a.formula.length>120||!['attack','damage','healing','custom'].includes(a.kind)))return null;
@@ -24,10 +24,39 @@ export function validateTacticalState(value){
    tokens[id]={portrait:m.portrait,size:m.size,facing:m.facing,initiativeBonus,mp,maxMp,vision,hidden:m.hidden===true,effects:effects.map(({name,until})=>({name,until})),abilities:abilities.map(({name,formula,kind})=>({name,formula,kind}))};
   }
  }
- return {lighting:value.lighting===true,snap:value.snap,unit:value.unit,scale:value.scale,overlays,...(value.playerMove!==undefined?{playerMove:value.playerMove===true}:{}),...(value.tokens!==undefined?{tokens}:{})};
+ return {...(value.lighting!==undefined?{lighting:value.lighting===true}:{}),snap:value.snap,unit:value.unit,scale:value.scale,overlays,...(value.playerMove!==undefined?{playerMove:value.playerMove===true}:{}),...(value.tokens!==undefined?{tokens}:{})};
 }
 export function tacticalView(raw,director){
  let value;try{const saved=typeof raw==='string'?JSON.parse(raw):raw;value=validateTacticalState(saved&&{...saved,overlays:saved.overlays})}catch{}
  value=value||{snap:false,unit:'yalms',scale:1,overlays:[]};
  const {tokens,...publicState}=value;return {...publicState,...(director&&tokens?{tokens}:{}),overlays:value.overlays.filter(r=>director||!r.hidden)};
+}
+
+export function positionOf(c,cols,rows){
+ if(c.pos_x!=null&&c.pos_y!=null)return {x:Number(c.pos_x),y:Number(c.pos_y)};
+ if(c.tile_x!=null&&c.tile_y!=null)return {x:(Number(c.tile_x)+.5)/cols,y:(Number(c.tile_y)+.5)/rows};
+ return null;
+}
+export function containsOverlay(r,p,cols,rows){
+ if(!p)return false;
+ const x=(p.x-r.x)*cols,y=(p.y-r.y)*rows,dx=(r.ex-r.x)*cols,dy=(r.ey-r.y)*rows,d=Math.hypot(x,y),radius=Math.hypot(dx,dy);
+ if(['fog','rectangle'].includes(r.kind))return p.x>=Math.min(r.x,r.ex)&&p.x<=Math.max(r.x,r.ex)&&p.y>=Math.min(r.y,r.ey)&&p.y<=Math.max(r.y,r.ey);
+ if(r.kind==='circle'||r.kind==='light')return d<=radius;
+ if(r.kind==='donut')return d<=radius&&d>=radius/2;
+ if(r.kind==='cone')return d<=radius&&(d===0||(x*dx+y*dy)/(d*radius)>=Math.SQRT1_2);
+ if(r.kind==='line'&&radius){const t=(x*dx+y*dy)/(radius*radius);return t>=0&&t<=1&&Math.abs(x*dy-y*dx)/radius<=.175}
+ return false;
+}
+function blocked(a,b,w){
+ const cross=(x,y,z)=>(y.x-x.x)*(z.y-x.y)-(y.y-x.y)*(z.x-x.x);
+ const c={x:w.x,y:w.y},d={x:w.ex,y:w.ey};
+ return cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;
+}
+export function visiblePosition(p,observers,state,cols,rows){
+ if(!p)return false;
+ if(state.overlays.some(r=>r.kind==='fog'&&containsOverlay(r,p,cols,rows)))return false;
+ if(!state.lighting)return true;
+ const walls=state.overlays.filter(r=>r.kind==='wall');
+ const lit=state.overlays.some(r=>r.kind==='light'&&containsOverlay(r,p,cols,rows)&&!walls.some(w=>blocked(r,p,w)));
+ return observers.some(o=>!walls.some(w=>blocked(o,p,w))&&(lit||Math.hypot((o.x-p.x)*cols,(o.y-p.y)*rows)<=o.vision));
 }
