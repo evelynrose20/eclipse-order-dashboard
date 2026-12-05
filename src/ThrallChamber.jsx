@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import './thrall-chamber.css';
 import VitaResearch from './VitaResearch.jsx';
 import VitaRefinement from './VitaRefinement.jsx';
+import VitaManufacturing from './VitaManufacturing.jsx';
 import RNAWorkspace from './RNAWorkspace.jsx';
 
 const channels=[{id:'upper',label:'Lacteal Reservoir',material:'Breast milk',icon:'flask'},{id:'lower',label:'Secondary Reservoir',material:'Biological collection',icon:'vial'}];
@@ -36,7 +37,7 @@ export default function ThrallChamber({request}){
  const canManage=Boolean(data?.can_manage);
  const canConfigureFluids=Boolean(data?.can_configure_fluids);
  const certified=code=>Boolean(vita?.tracks?.some(t=>t.code===code&&t.unlocked_at));
- const onChamberTab=tab=>{setView(tab);if(['vita','preservation','optimization','refinement'].includes(tab))request('/vita').then(setVita).catch(()=>setVita(null))};
+ const onChamberTab=tab=>{setView(tab);if(['vita','preservation','optimization','refinement','manufacturing'].includes(tab))request('/vita').then(setVita).catch(()=>setVita(null))};
  async function act(action,fields={},message='Updated'){
   if(!canManage)return;
   setBusy(true);setError('');setNotice('');
@@ -74,7 +75,7 @@ export default function ThrallChamber({request}){
     <div><small>ARCHIVED BATCHES</small><strong>{data.batches.length}</strong><span>Most recent records</span></div>
    </div>
    <nav className="chamber-tabs" aria-label="Chamber workspace">
-    {[['console','Control room','sliders'],['inventory','Batch inventory','flask-vial'],...(vita?[['vita','VITA Research','book-open']]:[]),...(vita?.unlocked?[['preservation','Preservation tanks','flask']]:[]),...(certified('production-research')?[['optimization','Output upgrades','gauge-high']]:[]),...(certified('fractionation')?[['refinement','Refinement Lab','microscope']]:[]),['history','Activity ledger','clock-rotate-left']].map(([id,label,icon])=><button key={id} type="button" className={view===id?'selected':''} onClick={()=>onChamberTab(id)} aria-current={view===id?'page':undefined}><i className={'fa-solid fa-'+icon}/> {label}</button>)}
+    {[['console','Control room','sliders'],['inventory','Batch inventory','flask-vial'],...(vita?[['vita','VITA Research','book-open']]:[]),...(vita?.unlocked?[['preservation','Preservation tanks','flask']]:[]),...(certified('production-research')?[['optimization','Output upgrades','gauge-high']]:[]),...(certified('fractionation')?[['refinement','Refinement Lab','microscope']]:[]),...(certified('controlled-production')?[['manufacturing','Manufacturing','industry']]:[]),['history','Activity ledger','clock-rotate-left']].map(([id,label,icon])=><button key={id} type="button" className={view===id?'selected':''} onClick={()=>onChamberTab(id)} aria-current={view===id?'page':undefined}><i className={'fa-solid fa-'+icon}/> {label}</button>)}
     <button type="button" className="chamber-refresh" onClick={()=>load().catch(e=>setError(e.message))}><i className="fa-solid fa-arrows-rotate"/> Refresh</button>
    </nav>
    {view==='vita'&&vita&&<VitaResearch request={request} mode="projects" onOpenProject={id=>{setRnaProject(id);setView('vita-dossier')}}/>}
@@ -82,6 +83,7 @@ export default function ThrallChamber({request}){
    {view==='preservation'&&vita?.unlocked&&<VitaResearch request={request} mode="equipment" initialEquipmentTab="tanks"/>}
    {view==='optimization'&&certified('production-research')&&<VitaResearch request={request} mode="equipment" initialEquipmentTab="optimization"/>}
    {view==='refinement'&&certified('fractionation')&&<VitaRefinement request={request}/>}
+   {view==='manufacturing'&&certified('controlled-production')&&<VitaManufacturing request={request}/>}
    {view==='console'&&<>
     <div className="chamber-layout">
      <section className="chamber-card chamber-machine">
