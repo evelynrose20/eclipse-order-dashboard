@@ -7,6 +7,40 @@ const PLAN=[
  {title:'II · Sealed vessel prototype',days:1,rolls:true,objectives:['Design a sealed alchemical storage vessel','Document moonstone resonance and stabilizing reagents','Complete a successful prototype integrity trial']},
  {title:'III · House certification',days:1,rolls:false,objectives:['Write standard operating procedures','Complete a witnessed long-term storage trial','Submit the prototype for RNA approval']}
 ];
+const EXPANSION_TRACKS={
+ 'reservoir-expansion':{
+  title:'Project VITA II — Expanded Preservation',
+  description:'Reinforce the sealed-vessel lattice and establish permanently preserved storage at higher capacities. Unlocks paid +25 unit expansion modules per tank.',
+  plan:[
+   {title:'I · Reinforcement schematics',days:0,rolls:true,objectives:['Document the standard 25-unit vessel limits','Draw reinforcement and pressure-control schematics','Verify structural materials for an expanded tank']},
+   {title:'II · Alchemical capacity trial',days:1,rolls:true,objectives:['Prepare reinforced alchemical containment rings','Test enhanced moonstone resonance','Record a successful simulated capacity trial']},
+   {title:'III · Certified expansion module',days:1,rolls:false,objectives:['Demonstrate a 50-unit prototype safely','Complete an independent inspection','Submit revised maintenance procedures for RNA approval']}
+  ]},
+ 'production-research':{
+  title:'Project VITA III — Chamber Optimization',
+  description:'Research optional, character-consented equipment efficiency upgrades. Unlocks material-funded daily output capacity tiers for both active assembly channels; character participation remains voluntary.',
+  plan:[
+   {title:'I · Baseline output survey',days:0,rolls:true,objectives:['Collect voluntarily supplied baseline samples from both channels','Document ordinary daily production profiles','Identify limitations in the apparatus calibration']},
+   {title:'II · Equipment calibration trial',days:1,rolls:true,objectives:['Build a noninvasive calibration prototype','Study reagent and conduit losses','Run a monitored efficiency trial with player participation']},
+   {title:'III · Opt-in upgrade certification',days:1,rolls:false,objectives:['Document repeatable equipment settings','Approve safeguards and individual participation permissions','Submit validated upgrade blueprints for RNA approval']}
+  ]}
+};
+export const VITA_TANK_UPGRADE_COST=[['iron-ingot',5],['moonstone',3],['veiled-essence',2]];
+export const VITA_OUTPUT_UPGRADE_COST=[['iron-ingot',2],['moonstone',2],['veiled-essence',2]];
+export const VITA_MAX_TANK_LEVEL=4;
+async function seedVitaTracks(pool,actor){
+ return tx(pool,async db=>{
+  const [[owner]]=await db.execute("SELECT id FROM accounts WHERE account_role='domina' AND is_active=1 ORDER BY id LIMIT 1");
+  for(const [code,def] of Object.entries(EXPANSION_TRACKS)){
+   const [[row]]=await db.execute('SELECT code,rna_project_id FROM hydra_vita_research_tracks WHERE code=? FOR UPDATE',[code]);
+   if(!row||row.rna_project_id)continue;
+   const [created]=await db.execute("INSERT INTO hydra_rna_projects(owner_id,title,description,visibility,plan,research_type) VALUES(?,?,?,'household',?,'Project VITA')",
+    [owner?.id||actor.id,def.title,def.description,JSON.stringify(def.plan)]);
+   await db.execute('UPDATE hydra_vita_research_tracks SET rna_project_id=? WHERE code=?',[created.insertId,code]);
+  }
+  return ok({seeded:true});
+ });
+}
 export const VITA_TANK_COST=[['iron-ingot',8],['moonstone',4],['veiled-essence',3]];
 export const vitaAvailableSpace=(capacity,used)=>Math.max(0,Math.round((Number(capacity)-Number(used))*10)/10);
 const validQty=n=>typeof n==='number'&&Number.isFinite(n)&&n>0&&n<=1000&&Math.round(n*10)===n*10;
@@ -31,6 +65,7 @@ export async function vitaRoute(pool,req,path){
  const admin=actor.account_role==='domina';
  if(!rna)return fail(403,'rna_required');
  if(req.method==='GET'&&path==='/vita'){
+  await seedVitaTracks(pool,actor);
   const project=await projectFor(pool,actor);
   const [tanks]=await pool.execute('SELECT t.id,t.name,t.capacity,t.created_at,COALESCE(SUM(c.quantity),0) AS used FROM hydra_vita_tanks t LEFT JOIN hydra_vita_contents c ON c.tank_id=t.id GROUP BY t.id,t.name,t.capacity,t.created_at ORDER BY t.id');
   const [contents]=await pool.execute('SELECT c.id,c.tank_id,c.material_id,c.quantity,c.preserved_at,c.source_character_id,COALESCE(ch.character_name,\'Unattributed\') AS source_name FROM hydra_vita_contents c LEFT JOIN characters ch ON ch.id=c.source_character_id WHERE c.quantity>0 ORDER BY c.id');
@@ -40,8 +75,11 @@ export async function vitaRoute(pool,req,path){
   const [lots]=await pool.execute("SELECT id,material_id,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_chamber_workshop_lots WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
   const [history]=await pool.execute('SELECT action,detail,created_at FROM hydra_vita_activity ORDER BY id DESC LIMIT 30');
   const [research_inputs]=await pool.execute('SELECT phase_index,material_id,required_quantity,contributed_quantity FROM hydra_vita_research_inputs ORDER BY phase_index,material_id');
+  const [tracks]=await pool.execute("SELECT t.code,t.title,t.description,t.unlocked_at,p.id AS project_id,p.state,p.phase_index,p.plan,p.owner_id,r.state AS review_state FROM hydra_vita_research_tracks t LEFT JOIN hydra_rna_projects p ON p.id=t.rna_project_id LEFT JOIN hydra_rna_reviews r ON r.project_id=p.id ORDER BY t.code");
+  const [track_inputs]=await pool.execute('SELECT track_code,phase_index,material_id,required_quantity,contributed_quantity FROM hydra_vita_track_inputs ORDER BY track_code,phase_index,material_id');
+  const [eligible_characters]=await pool.execute("SELECT c.id,c.character_name AS name,COALESCE(p.upper_enhancement,0) AS upper_enhancement,COALESCE(p.lower_enhancement,0) AS lower_enhancement FROM characters c JOIN order_thrall_contribution_preferences p ON p.character_id=c.id WHERE p.allow_seating=1 ORDER BY c.character_name LIMIT 300");
   const [[certificate]]=await pool.execute('SELECT unlocked_at FROM hydra_vita_project WHERE id=1');
-  return ok({project:project&&{...project,plan:typeof project.plan==='string'?JSON.parse(project.plan):project.plan},unlocked:Boolean(certificate?.unlocked_at),rna,admin,tanks,contents,batches,reservoirs,stock,lots,history,research_inputs,cost:VITA_TANK_COST,capacity_per_tank:25});
+  return ok({project:project&&{...project,plan:typeof project.plan==='string'?JSON.parse(project.plan):project.plan},unlocked:Boolean(certificate?.unlocked_at),rna,admin,tanks,contents,batches,reservoirs,stock,lots,history,research_inputs,tracks:tracks.map(t=>({...t,plan:typeof t.plan==='string'?JSON.parse(t.plan):t.plan})),track_inputs,eligible_characters,tank_upgrade_cost:VITA_TANK_UPGRADE_COST,output_upgrade_cost:VITA_OUTPUT_UPGRADE_COST,max_tank_level:VITA_MAX_TANK_LEVEL,cost:VITA_TANK_COST,capacity_per_tank:25});
  }
  if(req.method!=='POST'||path!=='/vita')return fail(404,'not_found');
  const b=await body(req);
@@ -55,6 +93,67 @@ export async function vitaRoute(pool,req,path){
   await db.execute('INSERT INTO hydra_vita_activity(actor_id,action,detail) VALUES(?,?,?)',[actor.id,'initiate','Opened Project VITA I in RNA']);
   return ok({project_id:created.insertId});
  });
+ if(b.action==='contribute_track'){
+  if(typeof b.track_code!=='string'||!Object.hasOwn(EXPANSION_TRACKS,b.track_code)||typeof b.material_id!=='string'||!Number.isInteger(b.quantity)||b.quantity<=0||b.quantity>100)return fail(400,'invalid_research_input');
+  return tx(pool,async db=>{
+   const [[track]]=await db.execute('SELECT rna_project_id FROM hydra_vita_research_tracks WHERE code=? FOR UPDATE',[b.track_code]);
+   if(!track?.rna_project_id)return fail(404,'vita_track_not_found');
+   const [[p]]=await db.execute('SELECT phase_index,state FROM hydra_rna_projects WHERE id=? FOR UPDATE',[track.rna_project_id]);
+   if(p?.state!=='active')return fail(409,'vita_project_not_active');
+   const phase=Number(p.phase_index);
+   const [[input]]=await db.execute('SELECT required_quantity,contributed_quantity FROM hydra_vita_track_inputs WHERE track_code=? AND phase_index=? AND material_id=? FOR UPDATE',[b.track_code,phase,b.material_id]);
+   if(!input||Number(input.contributed_quantity)+b.quantity>Number(input.required_quantity))return fail(409,'vita_reagent_limit');
+   const [[stock]]=await db.execute('SELECT quantity FROM fc_material_stock WHERE material_id=? FOR UPDATE',[b.material_id]);
+   if(Number(stock?.quantity||0)<b.quantity)return fail(409,'vita_insufficient_resources');
+   if(Object.values(VITA_MATERIALS).includes(b.material_id)){
+    const [lots]=await db.execute('SELECT quantity FROM order_chamber_workshop_lots WHERE material_id=? AND quantity>0 AND expires_at>UTC_TIMESTAMP(3) FOR UPDATE',[b.material_id]);
+    if(lots.reduce((n,l)=>n+Number(l.quantity),0)<b.quantity)return fail(409,'vita_samples_expired');
+    await consumeVitaLots(db,b.material_id,b.quantity);
+   }
+   await db.execute('UPDATE fc_material_stock SET quantity=quantity-? WHERE material_id=?',[b.quantity,b.material_id]);
+   await db.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,note) VALUES(?,?,?,?,?,?)',[b.material_id,-b.quantity,Number(stock.quantity)-b.quantity,'upgrade',actor.id,'VITA '+b.track_code+' phase '+(phase+1)]);
+   await db.execute('UPDATE hydra_vita_track_inputs SET contributed_quantity=contributed_quantity+? WHERE track_code=? AND phase_index=? AND material_id=?',[b.quantity,b.track_code,phase,b.material_id]);
+   await db.execute('INSERT INTO hydra_vita_activity(actor_id,action,detail) VALUES(?,?,?)',[actor.id,'research','Contributed '+b.quantity+' × '+b.material_id+' to '+b.track_code]);
+   return ok({saved:true});
+  });
+ }
+ if(b.action==='upgrade_tank'||b.action==='upgrade_output'){
+  if(!admin)return fail(403,'admin_required');
+  return tx(pool,async db=>{
+   const code=b.action==='upgrade_tank'?'reservoir-expansion':'production-research';
+   const [[track]]=await db.execute('SELECT unlocked_at FROM hydra_vita_research_tracks WHERE code=?',[code]);
+   if(!track?.unlocked_at)return fail(403,'vita_research_locked');
+   const cost=b.action==='upgrade_tank'?VITA_TANK_UPGRADE_COST:VITA_OUTPUT_UPGRADE_COST;
+   if(b.action==='upgrade_tank'){
+    if(!Number.isSafeInteger(b.tank_id)||b.tank_id<1)return fail(400,'invalid_tank');
+    const [[tank]]=await db.execute('SELECT id,capacity,upgrade_level FROM hydra_vita_tanks WHERE id=? FOR UPDATE',[b.tank_id]);
+    if(!tank)return fail(404,'tank_not_found');
+    if(Number(tank.upgrade_level)>=VITA_MAX_TANK_LEVEL)return fail(409,'vita_upgrade_maxed');
+   }else{
+    if(!['upper','lower'].includes(b.channel)||typeof b.character_id!=='string'||!/^[0-9a-f-]{36}$/i.test(b.character_id))return fail(400,'invalid_output_upgrade');
+    const [[char]]=await db.execute('SELECT p.character_id,p.allow_seating,p.upper_enhancement,p.lower_enhancement FROM order_thrall_contribution_preferences p JOIN characters c ON c.id=p.character_id WHERE p.character_id=? FOR UPDATE',[b.character_id]);
+    if(!char?.allow_seating)return fail(403,'character_not_opted_in');
+    if(Number(char[b.channel+'_enhancement'])>=4)return fail(409,'vita_upgrade_maxed');
+   }
+   for(const [material,n] of cost){
+    const [[stock]]=await db.execute('SELECT quantity FROM fc_material_stock WHERE material_id=? FOR UPDATE',[material]);
+    if(Number(stock?.quantity||0)<n)return fail(409,'vita_insufficient_resources');
+   }
+   for(const [material,n] of cost){
+    await db.execute('UPDATE fc_material_stock SET quantity=quantity-? WHERE material_id=?',[n,material]);
+    const [[stock]]=await db.execute('SELECT quantity FROM fc_material_stock WHERE material_id=?',[material]);
+    await db.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,note) VALUES(?,?,?,?,?,?)',[material,-n,stock.quantity,'upgrade',actor.id,'VITA '+code+' equipment upgrade']);
+   }
+   if(b.action==='upgrade_tank'){
+    await db.execute('UPDATE hydra_vita_tanks SET capacity=capacity+25,upgrade_level=upgrade_level+1 WHERE id=?',[b.tank_id]);
+    await db.execute('INSERT INTO hydra_vita_activity(actor_id,action,detail) VALUES(?,?,?)',[actor.id,'tank_upgrade','Expanded preservation tank #'+b.tank_id+' by 25 units']);
+   }else{
+    await db.execute('UPDATE order_thrall_contribution_preferences SET '+b.channel+'_enhancement='+b.channel+'_enhancement+1 WHERE character_id=?',[b.character_id]);
+    await db.execute('INSERT INTO hydra_vita_activity(actor_id,action,detail) VALUES(?,?,?)',[actor.id,'output_upgrade','Improved '+b.channel+' output tier for character '+b.character_id]);
+   }
+   return ok({saved:true});
+  });
+ }
  const project=await projectFor(pool,actor);
  if(b.action==='contribute'){
   if(!project||project.state!=='active')return fail(409,'vita_project_not_active');
