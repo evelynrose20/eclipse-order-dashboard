@@ -96,6 +96,8 @@ export async function rnaRoute(pool,req,path){
    const [r]=await c.execute("INSERT INTO hydra_household_records(kind,title,detail,category,state,author_id) VALUES('petition',?,?,'research','submitted',?)",['RNA #'+p.id+' · Resource request', 'Requested gil: '+b.gil+'\n'+b.detail.trim(),a.id]);
    await c.execute('INSERT INTO hydra_rna_petitions(record_id,project_id,requested_gil) VALUES(?,?,?)',[r.insertId,p.id,b.gil]);
   }else if(b.action==='start'&&p.state==='draft'||b.action==='resume'&&p.state==='paused'){
+   const [[industrial]]=await c.execute('SELECT code FROM hydra_vita_research_tracks WHERE code=? AND rna_project_id=?',['controlled-production',p.id]);
+   if(industrial){const [[prerequisite]]=await c.execute('SELECT unlocked_at FROM hydra_vita_research_tracks WHERE code=?',['applied-alchemy']);if(!prerequisite?.unlocked_at)return fail(403,'vita_applied_alchemy_required')}
    await c.execute("UPDATE hydra_rna_projects SET state='active',active_since=UTC_TIMESTAMP() WHERE id=?",[p.id]);
   }else if(b.action==='pause'&&p.state==='active'){
    await c.execute("UPDATE hydra_rna_projects SET state='paused',elapsed_seconds=?,active_since=NULL WHERE id=?",[seconds,p.id]);
