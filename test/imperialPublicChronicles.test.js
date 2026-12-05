@@ -21,7 +21,7 @@ test('complete published timeline is embedded in the homepage, not linked away a
  assert.match(chronicles,/The record awaits its first published chapter/);
 });
 test('homepage keeps chronological section numbering around the inserted lore section',()=>{
- for(const [number,label] of [['01','HYDRA'],['02','A HOUSE KEPT IN SHADOW'],['04','THE HOUSE BRANCHES'],['05','HOW WE ROLEPLAY'],['06','THE PRICE OF THE OATH'],['07','BEYOND THE MASK'],['08','FIND HYDRA'],['09',"AN INVITATION TO THE HOUSE"],['11','QUESTIONS BEFORE THE OATH']])
+ for(const [number,label] of [['01','HYDRA'],['02','A HOUSE KEPT IN SHADOW'],['04','THE HOUSEHOLD REGISTER'],['05','HOW WE ROLEPLAY'],['06','THE PRICE OF THE OATH'],['07','BEYOND THE MASK'],['08','FIND HYDRA'],['09',"AN INVITATION TO THE HOUSE"],['11','QUESTIONS BEFORE THE OATH']])
   assert.ok(homepage.includes('<SectionTag number="'+number+'">'+label+'</SectionTag>'),label);
  assert.match(chronicles,/public-section-tag"><span>03<\/span>/);
  assert.match(homepage,/<SectionTag number="10">\{recruitment/);
@@ -35,10 +35,10 @@ test('imperial identity spans public website, member portal and standalone archi
  assert.match(timelineCss,/@media\(max-width:900px\)/);
  assert.match(timelineCss,/\.imperial-chronicles-reading/);
 });
-test('New Cassia remains the RP home and the existing estate stays a distinct visit address',()=>{
+test('Doma remains the RP home and the existing estate stays a distinct visit address',()=>{
  assert.match(homepage,/DOMA · THE MOUNTAIN SANCTUARY/);
- assert.match(homepage,/\['WORLD','Dynamis'\]/);
- assert.match(homepage,/\['DATA CENTER','Seraph'\]/);
+ assert.match(homepage,/\['WORLD','Seraph'\]/);
+ assert.match(homepage,/\['DATA CENTER','Dynamis'\]/);
  assert.match(homepage,/\['PLOT','41'\]/);
 });
 
