@@ -5,6 +5,7 @@ import {geneticsAction,getGardenGenetics,harvestYield,gardenStage} from './garde
 import {workshopEligible,workshopCharacterAllowed} from './workshop-eligibility.js';
 import {randomInt,randomUUID} from 'node:crypto';
 import {resolveSession} from './auth.js';
+import {consumeVitaLots} from './chamber-spoilage.js';
 
 const fail=(status,error)=>({status,body:{error}});
 const ok=(body)=>({status:200,body});
@@ -26,6 +27,7 @@ async function stockChange(conn,materialId,delta,activity,actor,characterId=null
  const previous=Number(rows[0].quantity),next=previous+delta;
  if(next<0||next>100000000)return false;
  await conn.execute('UPDATE fc_material_stock SET quantity=? WHERE material_id=?',[next,materialId]);
+ if(delta<0)await consumeVitaLots(conn,materialId,-delta);
  await conn.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,character_id,note) VALUES(?,?,?,?,?,?,?)',
   [materialId,delta,next,activity,actor,characterId,note.slice(0,250)]);
  return true;
