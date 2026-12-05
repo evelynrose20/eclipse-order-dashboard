@@ -176,6 +176,11 @@ export async function infirmaryRoute(pool,req,path){
    const treatment=b.category==='combat-treatment'||Object.hasOwn(b.payload,'Combat condition ID');
    if(treatment&&(owner||b.category!=='combat-treatment'||b.scope!=='general'||!uuid(b.payload['Combat condition ID'])))return fail(403,'independent_practitioner_required');
    if(treatment){const conditions=await listCharacterConditions(db,b.patient_id);if(!conditions.some(c=>c.id===b.payload['Combat condition ID']&&!c.resolved_at))return fail(409,'condition_not_active');}
+   if(Object.hasOwn(b.payload,'Recovery plan reference')){
+    const plan=b.payload['Recovery plan reference'];if(!uuid(plan)||self)return fail(400,'invalid_recovery_reference');
+    const [[p]]=await db.execute('SELECT p.*,l.condition_id FROM hydra_medical_treatment_plans p LEFT JOIN hydra_medical_treatment_links l ON l.plan_id=p.id WHERE p.id=? FOR UPDATE',[plan]);
+    if(!p||p.state!=='active'||p.patient_id!==b.patient_id||p.practitioner_id!==b.author_character_id||p.scope!==b.scope||!['follow-up-checkup','examination','laboratory','aetheric-health','augmentations','combat-treatment','confidential-checkup'].includes(b.category)||(p.condition_id&&b.payload['Combat condition ID']!==p.condition_id))return fail(409,'invalid_recovery_reference');
+   }
    const checkup=['initial-checkup','follow-up-checkup','confidential-checkup'].includes(b.category);
    if(checkup&&(!await practitioner(db,b.author_character_id,a)||!integer(b.appointment_id,1,Number.MAX_SAFE_INTEGER)||b.scope!==(b.category==='confidential-checkup'?'private':'general')))return fail(403,'practitioner_checkup_required');
    if(!self&&(!await practitioner(db,b.author_character_id,a)||!await scopeAllowed(db,b.patient_id,b.author_character_id,b.scope)))return fail(403,'medical_access_required');
