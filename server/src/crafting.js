@@ -294,8 +294,9 @@ export async function craftingRoute(pool,req,path){
   const [eligibleCharacters]=await pool.execute("SELECT c.id,c.collar_bound,cor.rank_code AS servitude_rank FROM characters c LEFT JOIN character_order_ranks cor ON cor.character_id=c.id AND cor.rank_code IN (SELECT code FROM order_rank_catalog WHERE track='servitude') WHERE c.player_account_id=?",[user.id]);
   const [vita_lots]=await pool.execute("SELECT material_id,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_chamber_workshop_lots WHERE quantity>0 ORDER BY expires_at,id");
   const [vita_spoilage]=await pool.execute("SELECT material_id,quantity,location,created_at FROM order_vita_spoilage_log ORDER BY id DESC LIMIT 20");
+  const [vita_garden_treated_today]=await pool.execute('SELECT plot_id,material_id FROM hydra_vita_garden_treatments WHERE treatment_date=UTC_DATE()');
   const vitaFlags=await vitaCertifications(pool);
-  return ok({vita_lots,vita_spoilage,workshop_bound_character_ids:eligibleCharacters.filter(c=>Number(c.collar_bound)).map(c=>c.id),workshop_eligible_character_ids:eligibleCharacters.filter(workshopEligible).map(c=>c.id),materials:materials.filter(m=>vitaItemUnlocked(m.id,vitaFlags)),categories,recipes:recipes.filter(r=>vitaItemUnlocked(r.id,vitaFlags)&&vitaItemUnlocked(r.output_material,vitaFlags)).map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
+  return ok({vita_lots,vita_spoilage,vita_garden_treated_today,vita_garden_unlocked:vitaFlags.applied,workshop_bound_character_ids:eligibleCharacters.filter(c=>Number(c.collar_bound)).map(c=>c.id),workshop_eligible_character_ids:eligibleCharacters.filter(workshopEligible).map(c=>c.id),materials:materials.filter(m=>vitaItemUnlocked(m.id,vitaFlags)),categories,recipes:recipes.filter(r=>vitaItemUnlocked(r.id,vitaFlags)&&vitaItemUnlocked(r.output_material,vitaFlags)).map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
  }
  if(path==='/workshop/recruit'&&req.method==='POST'){
   const body=await read(req);
@@ -488,6 +489,29 @@ export async function craftingRoute(pool,req,path){
    await conn.execute('DELETE FROM fc_garden_bed_genetics WHERE plot_id=?',[plotId]);
    await conn.execute('UPDATE fc_garden_plots SET crop_material=?,growth=0,health=80,last_growth_at=UTC_TIMESTAMP() WHERE id=?',[b.crop_material,plotId]);
    return ok({status:'replanted',plot_id:plotId,crop_material:b.crop_material});
+  });
+ }
+ const vitaGarden=/^\/workshop\/garden\/(\d+)\/vita$/.exec(path);
+ if(vitaGarden&&req.method==='POST'){
+  const b=await read(req),plotId=Number(vitaGarden[1]);
+  const treatment={ 'vita-reclaimed-medium':[3,3], 'vita-garden-culture':[8,5], 'vita-root-treatment':[4,10] };
+  if(!Number.isInteger(plotId)||plotId<1||plotId>255||!treatment[b?.material_id]||!validUuid(b?.character_id))return fail(400,'invalid_vita_garden_treatment');
+  return withTransaction(pool,async conn=>{
+   const certifications=await vitaCertifications(conn);
+   if(!certifications.applied||!vitaItemUnlocked(b.material_id,certifications))return fail(403,'vita_garden_locked');
+   if(!await checkCharacter(conn,user,b.character_id,{wilderness:true}))return fail(403,'workshop_rank_required');
+   await advanceGardenGrowth(conn,plotId);
+   const [[plot]]=await conn.execute('SELECT id,growth,health FROM fc_garden_plots WHERE id=? FOR UPDATE',[plotId]);
+   if(!plot)return fail(404,'plot_not_found');
+   const [[used]]=await conn.execute('SELECT id FROM hydra_vita_garden_treatments WHERE plot_id=? AND treatment_date=UTC_DATE() FOR UPDATE',[plotId]);
+   if(used)return fail(409,'vita_plot_already_treated');
+   const [growth,health]=treatment[b.material_id];
+   const actualGrowth=Math.min(growth,100-Number(plot.growth)),actualHealth=Math.min(health,100-Number(plot.health));
+   if(actualGrowth<=0&&actualHealth<=0)return fail(409,'vita_plot_at_full_health');
+   if(!await stockChange(conn,b.material_id,-1,'craft_input',user.id,b.character_id,'VITA Garden treatment · plot '+plotId))return fail(409,'insufficient_materials');
+   await conn.execute('UPDATE fc_garden_plots SET growth=LEAST(100,growth+?),health=LEAST(100,health+?) WHERE id=?',[growth,health,plotId]);
+   await conn.execute('INSERT INTO hydra_vita_garden_treatments(plot_id,treatment_date,material_id,character_id,account_id,growth_gain,health_gain) VALUES(?,UTC_DATE(),?,?,?,?,?)',[plotId,b.material_id,b.character_id,user.id,actualGrowth,actualHealth]);
+   return ok({status:'applied',growth_gain:actualGrowth,health_gain:actualHealth,plot_id:plotId});
   });
  }
  const plotPath=/^\/workshop\/garden\/(\d+)\/(care|harvest)$/.exec(path);
