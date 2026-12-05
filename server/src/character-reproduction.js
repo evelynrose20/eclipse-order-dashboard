@@ -87,8 +87,7 @@ export async function reproductionRoute(pool,req,path){
    pregnancy_start_day:profile.pregnancy_start_day,pregnancy_total_days:profile.pregnancy_total_days};
   const progress=pregnancyProgress(profile);let observations=[];
   if(owner&&progress){
-   const frequency=profile.medical_event_frequency||'off';
-   if(frequency!=='off'&&progress.days>0){const slot=Math.floor(Math.min(progress.days,progress.total_days)/Math.max(1,Math.ceil(progress.total_days/6)));if(slot>0){const candidates=['No new observation','Unusual fatigue','Persistent nausea','Possible anemia','Elevated blood pressure','Possible glucose imbalance','Aetheric depletion','Elemental instability','Unusual aetheric resonance'];const chance=frequency==='frequent'?55:25;const observation=randomInt(100)<chance?candidates[randomInt(1,candidates.length)]:candidates[0];await pool.execute('INSERT IGNORE INTO character_pregnancy_observations(character_id,pregnancy_anchor,pregnancy_slot,observation) VALUES(?,?,?,?)',[id,profile.pregnancy_anchor,slot,observation]);}}
+   await generatePregnancyObservations(pool,id,profile,progress);
    const [rows]=await pool.execute('SELECT pregnancy_slot,observation,created_at FROM character_pregnancy_observations WHERE character_id=? AND pregnancy_anchor=? AND observation<>? ORDER BY pregnancy_slot DESC',[id,profile.pregnancy_anchor,'No new observation']);observations=rows;
   }
   return ok({observations,profile:full?{...profile,cycle_anchor:cycleProfile.cycle_anchor}:publicIC,cycle,pregnancy:pregnancyProgress(profile),rolls,history,
@@ -194,4 +193,18 @@ export async function recordApprovedConception(db,character,actor,b,lineageId=nu
    
    return ok({roll:{id:insert.insertId,event_key:b.event_key,roll_d100:value,chance,success,rank_code:character.rank_code||null,cycle_phase:status.phase,lineage_case_id:lineageId},replayed:false});
 
+}
+
+export async function generatePregnancyObservations(pool,id,profile,progress){
+ const frequency=profile.medical_event_frequency||'off';
+ if(frequency==='off'||!progress||progress.days<=0)return;
+ const slot=Math.floor(Math.min(progress.days,progress.total_days)/Math.max(1,Math.ceil(progress.total_days/6)));
+ if(slot<1)return;
+ const candidates=['Unusual fatigue','Persistent nausea','Possible anemia','Elevated blood pressure','Possible glucose imbalance','Aetheric depletion','Elemental instability','Unusual aetheric resonance'];
+ const observation=randomInt(100)<(frequency==='frequent'?55:25)?candidates[randomInt(candidates.length)]:'No new observation';
+ await pool.execute('INSERT IGNORE INTO character_pregnancy_observations(character_id,pregnancy_anchor,pregnancy_slot,observation) VALUES(?,?,?,?)',[id,dateKey(profile.pregnancy_anchor),slot,observation]);
+}
+export async function pregnancyMedicalTick(pool){
+ const [rows]=await pool.execute("SELECT * FROM character_reproductive_profiles WHERE pregnancy_status='active' AND medical_event_frequency<>'off'");
+ for(const profile of rows)await generatePregnancyObservations(pool,profile.character_id,profile,pregnancyProgress(profile));
 }
