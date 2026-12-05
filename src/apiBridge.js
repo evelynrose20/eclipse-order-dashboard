@@ -72,3 +72,6 @@ export const reorderInitiative=(...args)=>local.reorderInitiative(...args);
 export const rollSingleInitiative=(...args)=>local.rollSingleInitiative(...args);
 
 export const changeCombatStatus=(id,data)=>useLocal?local.changeCombatStatus(id,data):Promise.reject(new Error('Status controls require the Hydra member portal.'));
+
+export const listCombatConsumables=(...args)=>useLocal?local.listCombatConsumables(...args):Promise.resolve([]);
+export const useCombatConsumable=(...args)=>useLocal?local.useCombatConsumable(...args):Promise.reject(new Error('Combat consumables require the household portal.'));
