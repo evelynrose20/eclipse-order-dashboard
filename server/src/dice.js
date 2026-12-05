@@ -74,24 +74,34 @@ export async function diceRoute(pool,req,path){
      const [roster]=await cn.execute('SELECT b.*,c.player_account_id FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? ORDER BY b.initiative DESC,b.created_at ASC',[e.id]);
      const active=roster[Number(locked.turn_index)%Math.max(1,roster.length)];
      const ability=b?.abilityIndex!=null;
-     const charged=!director&&state.actionEconomy===true&&(ability||['attack','damage','healing'].includes(b?.kind));
+     let charged=!director&&state.actionEconomy===true&&(ability||['attack','damage','healing'].includes(b?.kind));
      const actor=ability?roster.find(c=>c.id===b.actorId):active;
      let meta=actor&&(state.tokens?.[actor.id]||{portrait:'',size:1,facing:0,mp:0,maxMp:0});
-     if((ability||charged)&&(!actor||(!director&&(actor.player_account_id!==u.id||Number(actor.hp)<=0||actor.id!==active?.id)))){await cn.rollback();return err(403,'not_your_turn')}
+     const reaction=ability&&meta?.abilities?.[b.abilityIndex]?.reaction===true;
+     if(reaction)charged=false;
+     if((ability||charged)&&(!actor||Number(actor.hp)<=0||(!director&&(actor.player_account_id!==u.id||(!reaction&&actor.id!==active?.id))))){await cn.rollback();return err(403,'not_your_turn')}
      const round=Number(locked.round_number),turn=Number(locked.turn_index);
      const used=meta?.actionRound===round&&meta?.actionTurn===turn?meta.actionsUsed||0:0;
      if(charged&&used>=1){await cn.rollback();return err(409,'action_already_used')}
-     let cost=0,body=b,entry=null;
+     let cost=0,body=b,entry=null,areaTargets=null;
      if(ability){
       if(!Number.isInteger(b.abilityIndex)||b.abilityIndex<0){await cn.rollback();return err(400,'invalid_ability')}
       entry=meta.abilities?.[b.abilityIndex];
       if(!entry){await cn.rollback();return err(404,'ability_not_found')}
       if((entry.readyRound||0)>round){await cn.rollback();return err(409,'ability_on_cooldown')}
+      if(reaction&&entry.reactionRound===round){await cn.rollback();return err(409,'reaction_already_used')}
       cost=entry.mpCost||0;
       if((meta.mp||0)<cost){await cn.rollback();return err(409,'insufficient_mp')}
       const mode=entry.targetMode??(entry.kind==='attack'?'target':'none');
       const targetId=mode==='self'?actor.id:mode==='target'?b.target_id:null;
       if(mode==='target'&&!targetId){await cn.rollback();return err(400,'target_required')}
+      if(mode==='ground'){
+       const p=b.ground,cols=locked.map_columns||16,rows=locked.map_rows||10,from=positionOf(actor,cols,rows);
+       if(!p||![p.x,p.y].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1)||!from){await cn.rollback();return err(400,'ground_target_required')}
+       if(movementDistance(from,p,cols,rows,state.scale)>entry.range||movementBlocked(from,p,state.overlays)){await cn.rollback();return err(409,'ground_target_unreachable')}
+       areaTargets=roster.filter(c=>{const to=positionOf(c,cols,rows);return to&&movementDistance(p,to,cols,rows,state.scale)<=entry.radius&&!movementBlocked(p,to,state.overlays)});
+       if(!areaTargets.length){await cn.rollback();return err(409,'no_targets_in_area')}
+      }
       if(mode==='target'){
        const victim=roster.find(c=>c.id===targetId),cols=locked.map_columns||16,rows=locked.map_rows||10;
        if(!victim){await cn.rollback();return err(404,'target_not_found')}
@@ -110,11 +120,18 @@ export async function diceRoute(pool,req,path){
       const observers=roster.filter(c=>c.player_account_id===u.id).map(c=>{const p=positionOf(c,locked.map_columns||16,locked.map_rows||10);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
       if(!target||(target.player_account_id!==u.id&&(state.tokens?.[target.id]?.hidden||((state.lighting||state.overlays.some(r=>r.kind==='fog'))&&!visiblePosition(positionOf(target,locked.map_columns||16,locked.map_rows||10),observers,state,locked.map_columns||16,locked.map_rows||10))))){await cn.rollback();return err(404,'target_not_found')}
      }
+     // Delayed abilities are prepared first, then manually released on a later turn.
+     if(entry?.castRounds&&!entry.castReady){
+      meta={...meta,abilities:meta.abilities.map((a,i)=>i===b.abilityIndex?{...a,castReady:round+a.castRounds}:a),...(charged?{actionRound:round,actionTurn:turn,actionsUsed:used+1}:{})};
+      state.tokens={...state.tokens,[actor.id]:meta};
+      await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),e.id]);await cn.commit();return ok({casting:true,readyRound:round+entry.castRounds});
+     }
+     if(entry?.castReady>round){await cn.rollback();return err(409,'cast_not_ready')}
      const result=await createRoll(cn,u,e.id,body,director);
      if(result.status>=400){await cn.rollback();return result}
      if(entry){
-      const victim=roster.find(c=>c.id===body.target_id),hit=entry.kind!=='attack'||result.body.outcome==='success';
-      if(victim&&hit){
+      const victims=areaTargets||roster.filter(c=>c.id===body.target_id),hit=entry.kind!=='attack'||result.body.outcome==='success';
+      for(const victim of victims){if(!hit)continue;
        let hpRoll=result.body,kind=entry.kind;
        if(kind==='attack'&&entry.damageFormula){
         const damage=await createRoll(cn,u,e.id,{formula:entry.damageFormula,kind:'damage',target_id:victim.id,visibility:body.visibility},director);
@@ -125,7 +142,7 @@ export async function diceRoute(pool,req,path){
         const delta=kind==='damage'?-hpRoll.total:hpRoll.total;
         await cn.execute('UPDATE order_combatants SET hp=LEAST(max_hp,GREATEST(0,hp+?)) WHERE id=? AND encounter_id=?',[delta,victim.id,e.id]);
         await cn.execute('UPDATE order_encounter_rolls SET hp_applied=1 WHERE id=?',[hpRoll.id]);
-        result.body.hpDelta=delta;
+        if(!areaTargets)result.body.hpDelta=delta;
        }
        if(entry.effect){
         const effect=entry.effect;
@@ -138,10 +155,10 @@ export async function diceRoute(pool,req,path){
          if(!director||b.confirmPersistent!==true){await cn.rollback();return err(403,'persistent_condition_requires_gm_approval')}
          await cn.execute('INSERT INTO hydra_character_conditions(id,character_id,encounter_id,source_roll_id,name,description) VALUES(?,?,?,?,?,?)',[randomUUID(),victim.character_id,e.id,result.body.id,effect.name,effect.description]);
         }
-        result.body.effect=effect.name;
+        if(!areaTargets)result.body.effect=effect.name;
        }
       }
-      meta={...meta,abilities:meta.abilities.map((a,i)=>i===b.abilityIndex?{...a,readyRound:round+(a.cooldown||0)}:a)};
+      meta={...meta,abilities:meta.abilities.map((a,i)=>i===b.abilityIndex?{...a,readyRound:round+(a.cooldown||0),castReady:0,reactionRound:reaction?round:a.reactionRound}:a)};
      }
      if(ability||charged){
       meta={...meta,mp:(meta.mp||0)-cost,...(charged?{actionRound:round,actionTurn:turn,actionsUsed:used+1}:{})};
