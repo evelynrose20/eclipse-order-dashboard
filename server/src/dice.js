@@ -1,3 +1,4 @@
+import {sheetCheck} from './sheet-check.js';
 import {abilityArea} from './ability-area.js';
 import {attackOutcome} from './combat-hit.js';
 import {populateClassCombat} from './combat-class-abilities.js';
@@ -65,6 +66,14 @@ export async function diceRoute(pool,req,path){
    const b=await read(req);
    const director=gm(u,e);
    if(!director&&b?.visibility==='gm_private')return err(403,'gm_only_roll');
+   if(b?.sheetCheck){
+    const cn=await pool.getConnection();try{await cn.beginTransaction();const [[locked]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[e.id]);if(!locked||await rollBlockReason(cn,u,locked)){await cn.rollback();return err(403,'combat_actions_unavailable')}
+    const [[actor]]=await cn.execute('SELECT b.id,c.sheet_json,c.collar_bound,c.player_account_id,c.handler_account_id FROM order_combatants b JOIN characters c ON c.id=b.character_id WHERE b.id=? AND b.encounter_id=?',[b.actorId,e.id]);
+    if(!actor||actor.player_account_id!==u.id||(actor.collar_bound&&!['domina','high_command'].includes(u.account_role)&&!(u.account_role==='handler'&&actor.handler_account_id===u.id))){await cn.rollback();return err(403,'character_owner_required')}
+    const check=sheetCheck(unpack(actor.sheet_json),b.sheetCheck.kind,b.sheetCheck.key);if(!check){await cn.rollback();return err(400,'invalid_sheet_check')}
+    const result=await createRoll(cn,u,e.id,{...check,visibility:'public'},false);if(result.status>=400){await cn.rollback();return result}await cn.commit();return result;
+    }catch(error){await cn.rollback();throw error}finally{cn.release()}
+   }
    if(!director||b?.abilityIndex!=null){
     const cn=await pool.getConnection();
     try{
