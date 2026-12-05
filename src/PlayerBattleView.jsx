@@ -1,3 +1,4 @@
+import FloatingDiceWindow from './FloatingDiceWindow.jsx';
 import {useBattleLive} from './useBattleLive.js';
 import React,{useEffect,useMemo,useState} from 'react';
 import {listEncounters,encounterCheck,pauseEncounter,encounterRolls,encounterTurn,listGMRequests,resolveGMRoll,reorderInitiative,rollAllInitiative,rollSingleInitiative} from './apiBridge.js';
@@ -53,7 +54,6 @@ export default function PlayerBattleView({preview=false,userId,characters=[],cla
 
 export function TabletopWorkspace({encounter,canDirect=false,canRoll=canDirect,working,action,onRefresh,onError,readOnly=false,playerView=false,onNext,onManage,onPause,paused,renderDice,macroOwner}){
  const [requestedKind,setRequestedKind]=useState(null),[logOpen,setLogOpen]=useState(false),[history,setHistory]=useState([]),[diceOpen,setDiceOpen]=useState(false);
- const dialog=React.useRef(null);
  const [recordsOpen,setRecordsOpen]=useState(false);
  const [initiativeResult,setInitiativeResult]=useState('');
  async function rollInitiative(c){const result=await action(()=>c?rollSingleInitiative(encounter.id,c.id):rollAllInitiative(encounter.id));if(result){setInitiativeResult(c?c.name+' · '+result.formula+' = '+result.total:'Initiative rolled for '+(result.results?.length??encounter.combatants.length)+' combatants');await onRefresh?.()}}
@@ -66,7 +66,6 @@ export function TabletopWorkspace({encounter,canDirect=false,canRoll=canDirect,w
  const refreshRollFeed=React.useCallback(async()=>{if(readOnly)return;try{const [rollResult,checkResult]=await Promise.allSettled([encounterRolls(encounter.id),listGMRequests(encounter.id)]);if(checkResult.status==='fulfilled')setRequests(checkResult.value);if(rollResult.status==='rejected')throw rollResult.reason;const rolls=rollResult.value;const sorted=rolls.filter(r=>canDirect||r.visibility==='public').sort((a,b)=>Number(b.id)-Number(a.id));setHistory(sorted);const newest=sorted[0];if(seenRoll.current!==null&&newest&&Number(newest.id)>seenRoll.current)setRollNotice(newest);seenRoll.current=Math.max(seenRoll.current||0,Number(newest?.id)||0)}catch(e){onError(e.message)}},[encounter.id,canDirect,readOnly]);
  useBattleLive(refreshRollFeed,!readOnly);
  useEffect(()=>{void refreshRollFeed();const timer=setInterval(refreshRollFeed,2000);return()=>clearInterval(timer)},[refreshRollFeed]);
- useEffect(()=>{if(diceOpen&&dialog.current&&!dialog.current.open)dialog.current.showModal()},[diceOpen]);
  const roster=encounter.combatants||[],active=encounter.status==='active'?roster.find(c=>c.id===encounter.active_combatant_id):null;
  const pick=kind=>setRequestedKind({kind});
  return <section className="hydra-tabletop">
@@ -91,6 +90,6 @@ export function TabletopWorkspace({encounter,canDirect=false,canRoll=canDirect,w
   </div>
   <div className="hydra-tabletop-log"><header><strong>Combat log</strong><button type="button" aria-expanded={logOpen} onClick={()=>setLogOpen(v=>!v)}>{logOpen?'Collapse':'Expand'} <i className={'fa-solid fa-chevron-'+(logOpen?'down':'up')}/></button></header>{(logOpen?history:history.slice(0,1)).map(r=><div key={r.id}>{r.roller_name||'Roll'} · {r.kind||'Roll'} · {r.formula} = <strong>{r.total}</strong>{r.outcome?' · '+r.outcome:''}{r.visibility==='gm_private'?' · GM only':''}</div>)}{!history.length&&<small>No rolls recorded.</small>}</div>
   {recordsOpen&&<TabletopRecords encounterId={encounter.id} characterId={playerView?character?.character_id:undefined} canDirect={canDirect} readOnly={readOnly} onClose={()=>setRecordsOpen(false)}/>}
-  {diceOpen&&<dialog className="hydra-tabletop-dialog" ref={dialog} onCancel={()=>setDiceOpen(false)}><button type="button" onClick={()=>setDiceOpen(false)}>Close</button>{renderDice?.()}</dialog>}
+  {diceOpen&&<FloatingDiceWindow onClose={()=>setDiceOpen(false)}>{renderDice?.()}</FloatingDiceWindow>}
  </section>
 }
