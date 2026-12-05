@@ -41,11 +41,9 @@ export default function CharacterProgression({character,canCommand,request,onRef
  const nextXp=level<20?100*level*(level+1):null;
  const features=Array.isArray(character.class_features)?character.class_features:[];
  const nextAbilityLevel=[4,8,12,16,19].find(value=>value>level);
- return <section className="panel" style={{marginTop:20}}>
-  <div className="panel-heading"><div><h2>Character advancement</h2><p>Earn experience from completed events. Ability improvements unlock as you gain levels.</p></div></div>
+ return <section className="journal-advancement" aria-label="Character advancement">
+  <div className="journal-xp"><div><small>Level {level} / 20</small><strong>{experience.toLocaleString()} XP</strong></div><div className="journal-meter"><span style={{width:(nextXp===null?100:Math.max(0,Math.min(100,100*(experience-100*(level-1)*level)/(nextXp-100*(level-1)*level))))+'%'}}/></div><small>{nextXp===null?'Maximum level reached':Math.max(0,nextXp-experience).toLocaleString()+' XP to level '+(level+1)}</small></div>
   <div className="dossier-stats" aria-label="Advancement results">
-   <div><span>Level</span><strong>{level} / 20</strong></div>
-   <div><span>Experience</span><strong>{experience.toLocaleString()}</strong></div>
    <div><span>Proficiency bonus</span><strong>+{Number(character.proficiency_bonus)||2}</strong></div>
    <div><span>Available ability points</span><strong>{spendable}</strong></div>
    <div><span>Maximum HP</span><strong>{character.max_hp??'—'}</strong></div>
@@ -60,8 +58,8 @@ export default function CharacterProgression({character,canCommand,request,onRef
     <select value={ability} onChange={e=>setAbility(e.target.value)}>{options.map(([id,label])=><option key={id} value={id} disabled={Number(character[id])>=20}>{label} ({character[id]})</option>)}</select>
    </label><button type="button" className="btn secondary" disabled={readOnly||busy||Number(character[ability])>=20} onClick={()=>perform('ability',{ability},'Ability improved.')}>Spend ability point</button>
   </div>:<p className="muted">No ability points available. Your next improvements arrive as you level up.</p>}
-  {canCommand&&!readOnly&&<div className="dossier-integrated" style={{marginTop:16}}>
-   <h3>Mission XP verification</h3>
+  {canCommand&&!readOnly&&<details className="journal-sheet-notes"><summary>Staff · Mission XP verification</summary><div className="dossier-integrated">
+   
    <p className="muted">Preview rewards before granting XP to a confirmed participant of a completed mission.</p>
    <div className="inline-sheet-grid">
     <label className="field"><span>Completed mission</span><select value={missionId} onChange={e=>{setMissionId(e.target.value);setPreview(null)}}><option value="">Select a mission</option>{missions.map(m=><option key={m.id} value={m.id}>{m.title||m.name||'Mission'} </option>)}</select></label>
@@ -73,7 +71,7 @@ export default function CharacterProgression({character,canCommand,request,onRef
     <div className="dossier-field dossier-field-wide"><span>Newly unlocked perks</span><div>{(preview.after.class_features||[]).filter(feature=>!(preview.before.class_features||[]).includes(feature)).join(' · ')||'No new perks at this level.'}</div></div>
    </div>}
    {!missions.length&&<p className="muted">No completed missions available. Finish a mission before awarding XP.</p>}
-  </div>}
+  </div></details>}
   {notice&&<div className="alert" role="status">{notice}</div>}
  </section>;
 }
