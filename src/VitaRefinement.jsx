@@ -44,7 +44,7 @@ export default function VitaRefinement({request,readOnly=false}){
  const [recipeId,setRecipeId]=useState(''),[sourceId,setSourceId]=useState(''),[transfer,setTransfer]=useState({});
  const [clock,setClock]=useState(Date.now()),settledJob=useRef(null);
  async function load(){setData(await request('/vita/refinement'))}
- useEffect(()=>{let live=true;request('/vita/refinement').then(v=>{if(live)setData(v)}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[request]);
+ useEffect(()=>{let live=true;request('/vita/refinement').then(v=>{if(live)setData(v)}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[]);
  useEffect(()=>{const id=setInterval(()=>setClock(Date.now()),600);return()=>clearInterval(id)},[]);
  const recipes=data?.recipes||[],selected=recipes.find(r=>r.code===recipeId)||recipes[0];
  const sources=availableSources(data,selected);
