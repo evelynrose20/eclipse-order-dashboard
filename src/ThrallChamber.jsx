@@ -189,7 +189,7 @@ export default function ThrallChamber({request}){
        <div className="chamber-reservoir-top"><strong>{c.label}</strong><span>{fluid(volume)} / {fluid(capacity)} fluid units</span></div>
        <div className="chamber-tank" role="progressbar" aria-label={c.label} aria-valuenow={volume} aria-valuemin={0} aria-valuemax={capacity}><div style={{width:pct+'%'}}/></div>
        <small>{c.id==='lower'?(lowerTypes[machine.lower_material_type]||'Unclassified'):c.material} · {pct}% of capacity</small>
-       <small className="chamber-vita-expiry">{shelfStatus(machine[c.id+'_expires_at'],volume)}{volume>0&&machine[c.id+'_expires_at']?' · '+stamp(machine[c.id+'_expires_at']):''}</small>
+       <small className="chamber-vita-expiry">{shelfStatus(machine[c.id+'_expiry_utc'],volume)}{volume>0&&machine[c.id+'_expiry_utc']?' · '+stamp(machine[c.id+'_expiry_utc']):''}</small>
        {canManage&&<div className="chamber-record">
         <button type="button" disabled={busy||volume<=0} onClick={()=>{setBatch({channel:c.id,quantity:volume,classification:'Unclassified',notes:''});setShowBatch(true)}}>Decant batch</button>
        </div>}
@@ -224,7 +224,7 @@ export default function ThrallChamber({request}){
            <div className="chamber-batch-white-fluid" style={{height:quantity>0?'max(3px, '+pct+'%)':'0%'}}><div className="chamber-fluid-wave"/></div>
            <div className="chamber-glass-shine"/>
           </div>
-          <div className="chamber-batch-tank-metrics"><strong>{fluid(quantity)} <small>fluid units available</small></strong><span className="chamber-vita-expiry">{shelfStatus(b.expires_at,quantity)}{quantity>0&&b.expires_at?' · '+stamp(b.expires_at):''}</span><span>{fluid(b.drained_total||0)} units transferred to Workshop</span><span>From: {b.source_name||'Unattributed / legacy'}</span><span>{stamp(b.created_at)}</span><small>{b.classification||'Unclassified'}</small></div>
+          <div className="chamber-batch-tank-metrics"><strong>{fluid(quantity)} <small>fluid units available</small></strong><span className="chamber-vita-expiry">{shelfStatus(b.expiry_utc,quantity)}{quantity>0&&b.expiry_utc?' · '+stamp(b.expiry_utc):''}</span><span>{fluid(b.drained_total||0)} units transferred to Workshop</span><span>From: {b.source_name||'Unattributed / legacy'}</span><span>{stamp(b.created_at)}</span><small>{b.classification||'Unclassified'}</small></div>
          </div>
          {canManage&&<div className="chamber-batch-tank-controls">
           <button type="button" disabled={busy||!canAddFromReservoir} title={canAddFromReservoir?'Add from the matching live collection reservoir':'Requires matching source and material in the collection reservoir'} onClick={()=>{setBatch({channel,quantity:reservoirVolume,classification:b.classification||'Unclassified',notes:''});setShowBatch(true)}}><i className="fa-solid fa-plus"/> Add more</button>
