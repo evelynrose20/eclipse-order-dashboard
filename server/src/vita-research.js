@@ -137,7 +137,10 @@ export async function vitaRoute(pool,req,path){
     const [[remaining]]=await db.execute('SELECT quantity FROM fc_material_stock WHERE material_id=?',[material]);
     await db.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,note) VALUES(?,?,?,?,?,?)',[material,-b.quantity,remaining.quantity,'upgrade',actor.id,'Sealed in VITA preservation tank #'+tank.id]);
    }else return fail(400,'invalid_preservation_source');
-   await db.execute('INSERT INTO hydra_vita_contents(tank_id,material_id,source_character_id,quantity) VALUES(?,?,?,?)',[tank.id,material,source,b.quantity]);
+   // Consolidate compatible preserved samples so fractions remain recoverable as whole workshop units.
+   const [[existing]]=await db.execute('SELECT id FROM hydra_vita_contents WHERE tank_id=? AND material_id=? AND source_character_id <=> ? AND quantity>0 ORDER BY id LIMIT 1 FOR UPDATE',[tank.id,material,source]);
+   if(existing)await db.execute('UPDATE hydra_vita_contents SET quantity=quantity+? WHERE id=?',[b.quantity,existing.id]);
+   else await db.execute('INSERT INTO hydra_vita_contents(tank_id,material_id,source_character_id,quantity) VALUES(?,?,?,?)',[tank.id,material,source,b.quantity]);
    await db.execute('INSERT INTO hydra_vita_activity(actor_id,action,detail) VALUES(?,?,?)',[actor.id,'preserve','Sealed '+b.quantity+' units of '+material+' in tank #'+tank.id]);
    return ok({saved:true});
   }
