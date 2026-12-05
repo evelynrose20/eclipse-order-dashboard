@@ -3,7 +3,7 @@ import MaterialPicker from './MaterialPicker.jsx';
 import {listCombatConsumables,useCombatConsumable} from './apiBridge.js';
 import FloatingDiceWindow from './FloatingDiceWindow.jsx';
 function Meter({label,value,max,tone}){const valid=Number.isFinite(Number(value))&&value!=null;const pct=valid&&Number(max)>0?Math.max(0,Math.min(100,100*Number(value)/Number(max))):0;return <div className="combat-resource"><div><span>{label}</span><strong>{valid?value:'—'} / {max??'—'}</strong></div><div className="combat-resource-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={Number(max)||1} aria-valuenow={Math.min(Number(max)||1,Math.max(0,Number(value)||0))}><span className={tone} style={{width:pct+'%'}}/></div></div>}
-export default function PlayerCombatPanel({character,own,encounter,onSelect,onOpenSpells,onNext,canRoll,working,director=false,onRefresh}){
+export default function PlayerCombatPanel({character,own,encounter,onSelect,onOpenSpells,onNext,canRoll,working,director=false,onRefresh,onOpenSheet}){
  const m=character.token_meta||{},round=Number(encounter.round_number),turn=character.id===encounter.active_combatant_id&&encounter.status==='active';
  const [statusOpen,setStatusOpen]=useState(false);
  const [itemsOpen,setItemsOpen]=useState(false),[items,setItems]=useState([]),[item,setItem]=useState(''),[itemBusy,setItemBusy]=useState(false),[itemError,setItemError]=useState(''),[itemNotice,setItemNotice]=useState('');
@@ -23,6 +23,7 @@ export default function PlayerCombatPanel({character,own,encounter,onSelect,onOp
  {!!conditions.length&&<section><h3>Combat conditions</h3>{conditions.map((name,i)=><article key={i}><strong>{name}</strong></article>)}</section>}
  {!!persistent.length&&<section><h3>Persistent medical conditions</h3>{persistent.map(e=><article key={e.id}><strong>{e.name}</strong>{e.description&&<p>{e.description}</p>}<small>Remains until medical recovery is confirmed.</small></article>)}</section>}
  </div></FloatingDiceWindow>}
+ {character.character_id&&onOpenSheet&&<button type="button" onClick={onOpenSheet}><i className="fa-solid fa-scroll"/> Character sheet</button>}
  {character.character_id&&<button type="button" onClick={()=>setItemsOpen(true)}><i className="fa-solid fa-flask"/> Combat items</button>}
  {itemsOpen&&<FloatingDiceWindow title={'Combat items — '+character.name} onClose={()=>setItemsOpen(false)}><div className="combat-cast-command"><small>Reserved workshop goods</small>{items.length>0?<><MaterialPicker options={items} value={item} onChange={setItem} ariaLabel="Choose combat consumable" disabled={itemBusy}/>{selectedItem&&<p>{selectedItem.description} · {selectedItem.quantity} available</p>}<button type="button" className="tabletop-primary" disabled={working||itemBusy||!selectedItem||!!itemBlocked} onClick={consume}>{itemBusy?'Using…':'Use '+(selectedItem?.name||'item')}</button></>:<p>No crafted combat consumables in your reserved goods.</p>}{itemBlocked&&<small>{itemBlocked}</small>}{itemNotice&&<p role="status">{itemNotice}</p>}{itemError&&<p role="alert">{itemError}</p>}</div></FloatingDiceWindow>}
  <button type="button" onClick={onOpenSpells}><i className="fa-solid fa-book-open"/> Spells & abilities ({m.abilities?.length||0})</button>

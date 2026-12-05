@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {FullDndSheet,LimitedSheet} from './OrderSheets.jsx';
 import CharacterProgression from './CharacterProgression.jsx';
 import ClassSpellbook from './ClassSpellbook.jsx';
+import JournalRollPanel from './JournalRollPanel.jsx';
 import CharacterEquipment from './CharacterEquipment.jsx';
 import BloodFeeding from './BloodFeeding.jsx';
 import SecondBirth from './SecondBirth.jsx';
@@ -101,7 +102,7 @@ export default function CharacterDossier({
     {active==='parenthood'&&personalRecord&&<FamilyCare key={character.id+'-parenthood'} request={request} readOnly={!recordOwner} compact/>}
     {active==='brood-host'&&personalRecord&&character.collar_bound&&<BroodHostSettings key={character.id+'-brood'} character={character} request={request} userId={userId} readOnly={!recordOwner}/>}
     {active==='contributions'&&canViewChamber&&<ContributionPreferences key={character.id} character={character} request={request} userId={userId} readOnly={playerPreview}/>}
-    {active==='legacy'&&!restricted&&<Chapter eyebrow="PRIMARY / CHARACTER SHEET" title="Character sheet" description=""><FullDndSheet character={character}/><div className="dossier-integrated"><CharacterEquipment character={character} request={request} canEquip={!playerPreview&&character.player_user_id===userId}/></div></Chapter>}
+    {active==='legacy'&&!restricted&&<Chapter eyebrow="PRIMARY / CHARACTER SHEET" title="Character sheet" description=""><JournalRollPanel character={character} request={request} enabled={recordOwner&&!playerPreview&&!restricted}/><div className="dossier-integrated"><CharacterEquipment character={character} request={request} canEquip={!playerPreview&&character.player_user_id===userId}/></div></Chapter>}
    </div>
   </div>
  </div>;
