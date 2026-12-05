@@ -53,7 +53,7 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
    {(compact?ROLLS.filter(r=>['ability','attack','damage','healing'].includes(r.id)):ROLLS).map(roll=><button key={roll.id} type="button" aria-pressed={kind===roll.id} className={'dice-tray-preset '+(kind===roll.id?'active':'')} onClick={()=>{setKind(roll.id);setFormula(roll.formula)}}>{roll.name}</button>)}
   </div>
   <div className="dice-tray-roll-fields">
-   <label><span>Dice formula</span><input value={formula} maxLength={24} onChange={e=>setFormula(e.target.value)} aria-invalid={!parsed.ok}/></label>
+   <label><span>Dice formula</span><input value={formula} maxLength={120} onChange={e=>setFormula(e.target.value)} aria-invalid={!parsed.ok}/></label>
    {selected.dc&&<label><span>DC</span><input type="number" min="0" max="99" value={dc} onChange={e=>setDc(e.target.value)}/></label>}
    {selected.target&&<label className="dice-tray-wide"><span>Target</span><select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose target</option>{encounter.combatants.map(c=><option key={c.id} value={c.id}>{c.name}{c.ac!=null?' · AC '+c.ac:''}</option>)}</select></label>}
    {canDirect&&<label className="dice-tray-wide"><span>Visibility</span><select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Public roll</option><option value="gm_private">GM only</option></select></label>}
