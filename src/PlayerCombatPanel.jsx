@@ -1,9 +1,16 @@
-import React,{useState} from 'react';
+import React,{useState,useEffect} from 'react';
+import MaterialPicker from './MaterialPicker.jsx';
+import {listCombatConsumables,useCombatConsumable} from './apiBridge.js';
 import FloatingDiceWindow from './FloatingDiceWindow.jsx';
 function Meter({label,value,max,tone}){const valid=Number.isFinite(Number(value))&&value!=null;const pct=valid&&Number(max)>0?Math.max(0,Math.min(100,100*Number(value)/Number(max))):0;return <div className="combat-resource"><div><span>{label}</span><strong>{valid?value:'—'} / {max??'—'}</strong></div><div className="combat-resource-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={Number(max)||1} aria-valuenow={Math.min(Number(max)||1,Math.max(0,Number(value)||0))}><span className={tone} style={{width:pct+'%'}}/></div></div>}
-export default function PlayerCombatPanel({character,own,encounter,onSelect,onOpenSpells,onNext,canRoll,working,director=false}){
+export default function PlayerCombatPanel({character,own,encounter,onSelect,onOpenSpells,onNext,canRoll,working,director=false,onRefresh}){
  const m=character.token_meta||{},round=Number(encounter.round_number),turn=character.id===encounter.active_combatant_id&&encounter.status==='active';
  const [statusOpen,setStatusOpen]=useState(false);
+ const [itemsOpen,setItemsOpen]=useState(false),[items,setItems]=useState([]),[item,setItem]=useState(''),[itemBusy,setItemBusy]=useState(false),[itemError,setItemError]=useState(''),[itemNotice,setItemNotice]=useState('');
+ useEffect(()=>{if(!itemsOpen)return;let live=true;setItem('');setItems([]);setItemError('');setItemNotice('');listCombatConsumables(encounter.id).then(rows=>{if(live)setItems(rows.filter(r=>r.combatant_id===character.id))}).catch(e=>{if(live)setItemError(e.message)});return()=>{live=false}},[itemsOpen,encounter.id,character.id]);
+ const selectedItem=items.find(i=>i.id===item);
+ const itemBlocked=!turn?'Wait for your turn.':!canRoll?'Combat actions unavailable.':Number(character.hp)<=0?'Character is defeated.':(m.mp??0)>=(m.maxMp??0)?'MP is already full.':encounter.tactical_state?.actionEconomy&&m.actionsRemaining===0?'Combat action already used.':'';
+ async function consume(){if(itemBusy||!selectedItem||itemBlocked)return;setItemBusy(true);setItemError('');setItemNotice('');try{const result=await useCombatConsumable(encounter.id,character.id,item);setItems(old=>old.map(i=>i.id===item?{...i,quantity:result.remaining}:i).filter(i=>Number(i.quantity)>0));if(!result.remaining)setItem('');setItemNotice('Restored '+result.restored+' MP. '+result.remaining+' remaining.');await onRefresh?.()}catch(e){setItemError(e.message)}finally{setItemBusy(false)}}
  const effects=(m.effects||[]).filter(e=>e.until>round),conditions=character.conditions||[],persistent=character.persistent_conditions||[];
  const count=effects.length+conditions.length+persistent.length;
  return <section className="tabletop-my-character combat-player-panel"><header><strong>{director?'Controlled combatant':'My character'}</strong><small>{turn?(director?'Acting':'Your turn'):'Waiting for turn'}</small></header>{own.length>1?<select aria-label="Character" value={character.id} onChange={e=>onSelect(e.target.value)}>{own.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>:<strong>{character.name}</strong>}
@@ -16,6 +23,8 @@ export default function PlayerCombatPanel({character,own,encounter,onSelect,onOp
  {!!conditions.length&&<section><h3>Combat conditions</h3>{conditions.map((name,i)=><article key={i}><strong>{name}</strong></article>)}</section>}
  {!!persistent.length&&<section><h3>Persistent medical conditions</h3>{persistent.map(e=><article key={e.id}><strong>{e.name}</strong>{e.description&&<p>{e.description}</p>}<small>Remains until medical recovery is confirmed.</small></article>)}</section>}
  </div></FloatingDiceWindow>}
+ {character.character_id&&<button type="button" onClick={()=>setItemsOpen(true)}><i className="fa-solid fa-flask"/> Combat items</button>}
+ {itemsOpen&&<FloatingDiceWindow title={'Combat items — '+character.name} onClose={()=>setItemsOpen(false)}><div className="combat-cast-command"><small>Reserved workshop goods</small>{items.length>0?<><MaterialPicker options={items} value={item} onChange={setItem} ariaLabel="Choose combat consumable" disabled={itemBusy}/>{selectedItem&&<p>{selectedItem.description} · {selectedItem.quantity} available</p>}<button type="button" className="tabletop-primary" disabled={working||itemBusy||!selectedItem||!!itemBlocked} onClick={consume}>{itemBusy?'Using…':'Use '+(selectedItem?.name||'item')}</button></>:<p>No crafted combat consumables in your reserved goods.</p>}{itemBlocked&&<small>{itemBlocked}</small>}{itemNotice&&<p role="status">{itemNotice}</p>}{itemError&&<p role="alert">{itemError}</p>}</div></FloatingDiceWindow>}
  <button type="button" onClick={onOpenSpells}><i className="fa-solid fa-book-open"/> Spells & abilities ({m.abilities?.length||0})</button>
  {onNext&&<button className="tabletop-primary" type="button" disabled={!turn||working} onClick={onNext}>{director?'Next turn':'End turn'}</button>}</section>
 }

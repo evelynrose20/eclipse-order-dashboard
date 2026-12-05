@@ -1,3 +1,4 @@
+import {withdrawalQualities} from './workshop-production.js';
 import {applyCharacterPortrait,validCombatPortrait} from './combat-token-portrait.js';
 import {populateClassCombat} from './combat-class-abilities.js';
 import {parseExpression} from './dice-expression.js';
@@ -110,12 +111,52 @@ export async function encounterRoute(pool,req,path){
    [id,name,text(b.notes,5000),JSON.stringify(b.themes.filter(x=>typeof x==='string').slice(0,30)),u.id,text(b.notes,2400)]);
   return ok(id,201);
  }
- const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore|maps|journal|handouts|reorder|initiative-roll|status-effect))?$/.exec(path);
+ const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore|maps|journal|handouts|reorder|initiative-roll|status-effect|consumables))?$/.exec(path);
  if(route){
   const [,id,action]=route,e=await getEvent(pool,id);
   if(!e||!await hasAccess(pool,u,e))return err(404,'encounter_not_found');
   const director=gm(u,e);
   if(!action&&req.method==='GET')return ok(await shape(pool,u,e));
+  if(action==='consumables'){
+   if(u.preview)return err(403,'preview_read_only');
+   if(req.method==='GET'){
+    const [items]=await pool.execute('SELECT b.id AS combatant_id,r.material_id AS id,m.name,m.category,m.description,r.quantity FROM order_combatants b JOIN characters c ON c.id=b.character_id JOIN character_reserved_materials r ON r.character_id=c.id JOIN fc_materials m ON m.id=r.material_id WHERE b.encounter_id=? AND c.player_account_id=? AND r.material_id=? AND r.quantity>0',[id,u.id,'combat-ether']);
+    return ok(items);
+   }
+   if(req.method!=='POST')return err(405,'method_not_allowed');
+   const b=await read(req);
+   if(!uuid(b?.combatant_id)||b.material_id!=='combat-ether')return err(400,'invalid_consumable');
+   const cn=await pool.getConnection();
+   try{
+    await cn.beginTransaction();
+    const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[id]);
+    if(!event||event.archived_at||event.status!=='active'){await cn.rollback();return err(409,'encounter_not_active')}
+    const [roster]=await cn.execute('SELECT b.*,c.player_account_id,c.sheet_json FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? ORDER BY b.initiative DESC,b.created_at ASC',[id]);
+    const actor=roster[Number(event.turn_index)%Math.max(1,roster.length)];
+    if(!actor||actor.id!==b.combatant_id||actor.player_account_id!==u.id||Number(actor.hp)<=0){await cn.rollback();return err(403,'not_your_turn')}
+    if(!director){
+     const [prefs]=await cn.execute('SELECT adult_declaration,content_preferences FROM order_profile_preferences WHERE user_id=?',[u.id]);
+     const [paused]=await cn.execute('SELECT 1 FROM order_encounter_pauses WHERE encounter_id=? AND paused=1 LIMIT 1',[id]);
+     if(!prefs[0]?.adult_declaration||paused.length||(unpack(event.themes)||[]).some(t=>unpack(prefs[0].content_preferences)?.[t]!==true)){await cn.rollback();return err(403,'participant_required')}
+    }
+    const state=tacticalView(event.tactical_state,true);await populateClassCombat(cn,state,[actor]);
+    const meta=state.tokens?.[actor.id],round=Number(event.round_number),turn=Number(event.turn_index);
+    if(!meta||Number(meta.mp)>=Number(meta.maxMp)){await cn.rollback();return err(409,'mp_already_full')}
+    const used=meta.actionRound===round&&meta.actionTurn===turn?meta.actionsUsed||0:0;
+    if(state.actionEconomy&&used>=1){await cn.rollback();return err(409,'action_already_used')}
+    const [[stock]]=await cn.execute('SELECT quantity FROM character_reserved_materials WHERE character_id=? AND material_id=? FOR UPDATE',[actor.character_id,b.material_id]);
+    if(!stock||Number(stock.quantity)<1){await cn.rollback();return err(409,'reserved_stock_insufficient')}
+    const [qualities]=await cn.execute('SELECT quality,quantity FROM character_reserved_quality_stock WHERE character_id=? AND material_id=? FOR UPDATE',[actor.character_id,b.material_id]);
+    const consumed=withdrawalQualities(stock.quantity,qualities,1);
+    for(const [quality,quantity] of Object.entries(consumed))if(quality!=='normal')await cn.execute('UPDATE character_reserved_quality_stock SET quantity=quantity-? WHERE character_id=? AND material_id=? AND quality=?',[quantity,actor.character_id,b.material_id,quality]);
+    const remaining=Number(stock.quantity)-1,restored=Math.min(5,Number(meta.maxMp)-Number(meta.mp));
+    await cn.execute('UPDATE character_reserved_materials SET quantity=? WHERE character_id=? AND material_id=?',[remaining,actor.character_id,b.material_id]);
+    await cn.execute('INSERT INTO character_reserved_material_ledger(character_id,material_id,action,quantity,balance_after) VALUES(?,?,"consume",1,?)',[actor.character_id,b.material_id,remaining]);
+    state.tokens[actor.id]={...meta,mp:Number(meta.mp)+restored,...(state.actionEconomy?{actionRound:round,actionTurn:turn,actionsUsed:used+1}:{})};
+    await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),id]);
+    await cn.commit();return ok({restored,remaining,mp:Number(meta.mp)+restored});
+   }catch(error){await cn.rollback();throw error}finally{cn.release()}
+  }
   if(action==='check'&&req.method==='GET'){
    const [paused]=await pool.execute('SELECT paused FROM order_encounter_pauses WHERE encounter_id=? AND user_id=?',[id,u.id]);
    const [prefs]=await pool.execute('SELECT adult_declaration,content_preferences FROM order_profile_preferences WHERE user_id=?',[u.id]);

@@ -97,3 +97,6 @@ export const reorderInitiative=(id,order)=>post('/encounters/'+id+'/reorder',{or
 export const rollSingleInitiative=(id,combatantId)=>post('/encounters/'+id+'/initiative-roll',{combatantId});
 
 export const changeCombatStatus=(id,data)=>post('/encounters/'+id+'/status-effect',data);
+
+export const listCombatConsumables=id=>get('/encounters/'+id+'/consumables');
+export const useCombatConsumable=(id,combatantId,materialId)=>post('/encounters/'+id+'/consumables',{combatant_id:combatantId,material_id:materialId});

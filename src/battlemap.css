@@ -109,3 +109,8 @@
 
 /* Global visual scale; individual creature size multipliers remain relative. */
 .eo-local .hydra-tabletop .tabletop-map .map-token,.battlemap-panel .map-token{width:calc(clamp(60px,7.5vw,96px)*var(--token-scale,1));height:calc(clamp(60px,7.5vw,96px)*var(--token-scale,1))}
+
+/* Animate authoritative token coordinates without changing movement calculations. */
+.battlemap-panel .map-token.map-floating{transition:left 380ms ease-in-out,top 380ms ease-in-out}
+.battlemap-panel .map-token.map-floating.token-drag-preview{transition:none}
+@media(prefers-reduced-motion:reduce){.battlemap-panel .map-token.map-floating{transition:none}}
