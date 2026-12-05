@@ -1,3 +1,4 @@
+import {vitaCertifications,vitaSellable} from './vita-catalog.js';
 // Auto-demand is drawn exclusively from FC Workshop & Garden catalogs.
 // This module never reads the city-builder industry inventory or creates stock.
 const qtyByCategory={ore:14,herb:12,botanical:10,refined:8,supply:10};
@@ -22,7 +23,8 @@ export async function syncWorkshopBuyOrders(pool){
  ]);
  // Without a genuine public buyer and an approved Order issuer, do not fabricate participants.
  if(!factions.length||!authors.length)return 0;
- const goods=[...materials.map(m=>({...m,kind:'material'})),...equipment.map(e=>({...e,kind:'equipment',category:e.slot}))];
+ const flags=await vitaCertifications(pool);
+ const goods=[...materials.filter(m=>!m.id.startsWith('vita-')||vitaSellable(m.id,flags)).map(m=>({...m,kind:'material'})),...equipment.map(e=>({...e,kind:'equipment',category:e.slot}))];
  const conn=await pool.getConnection();
  let created=0;
  try{
@@ -39,10 +41,16 @@ export async function syncWorkshopBuyOrders(pool){
    const [outstanding]=await conn.execute("SELECT id FROM fc_trade_contracts WHERE item_kind=? AND "+itemColumn+"=? AND status IN ('open','paused') LIMIT 1",[good.kind,good.id]);
    if(outstanding.length)continue;
    const plan=workshopDemandProfile(good);
+   if(good.kind==='material'&&good.id.startsWith('vita-')){
+    // Finished compounds sell in smaller shipments at a fictional specialist premium.
+    plan.quantity=3+plan.seed%5;
+    plan.unitPrice=45+plan.seed%56;
+    plan.reputation=1+plan.seed%2;
+   }
    const faction=factions[plan.seed%factions.length];
    const [result]=await conn.execute('INSERT INTO fc_trade_contracts(faction_id,title,description,item_kind,material_id,equipment_template_id,required_quantity,rep_per_unit,sale_value_per_unit,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)',[
     faction.id,('Merchant request: '+good.name).slice(0,130),
-    'Foreign merchant demand for goods from the Order workshop and garden.',
+    good.kind==='material'&&good.id.startsWith('vita-')?'Foreign research buyer requesting sealed fictional alchemical medicines or cultivation supplies. Experimental quality; results are not guaranteed.':'Foreign merchant demand for goods from the Hydra workshop and garden.',
     good.kind,good.kind==='material'?good.id:null,good.kind==='equipment'?good.id:null,
     plan.quantity,plan.reputation,plan.unitPrice,authors[0].id
    ]);
