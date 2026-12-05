@@ -1,3 +1,4 @@
+import FloatingDiceWindow from './FloatingDiceWindow.jsx';
 import {useBattleLive} from './useBattleLive.js';
 import React,{useEffect,useState} from 'react';
 import {listEncounters,createEncounter,encounterTurn,encounterCheck,pauseEncounter,rollAllInitiative,archiveEncounter,restoreEncounter,deleteEncounter} from './apiBridge.js';
@@ -110,7 +111,7 @@ export default function Encounters({role,userId,characters,onOpenProfile,onRefre
     {activeCombatant&&selected.status==='active'&&<div className="current-turn"><span>NOW ACTING</span><strong>{activeCombatant.name}</strong><small>Round {selected.round_number} · Initiative {activeCombatant.initiative}</small></div>}
     <div className="ooc-access"><div><h3>Player OOC control</h3><p>Profile preferences and your OOC pause control remain available during all encounters.</p>{check&&<p>{check.paused?'Your participation is paused.':check.missing_themes?.length?'Some event themes are not enabled in your profile.':'Your profile themes allow this event.'}</p>}</div><button className="btn secondary" disabled={previewOnly||working} onClick={()=>action(()=>pauseEncounter(chosenId,!check?.paused))}>{check?.paused?'Resume OOC':'Pause OOC'}</button></div></section>}
     {(section==='setup'||section==='combat')&&<CombatantWorkspace key={selected.id} encounter={selected} characters={characters} canDirect={canDirect} working={working} action={action}/>}
-    {section==='dice'&&((isParticipant||canDirect)&&!(previewOnly&&!isParticipant)?<DicePanel classCatalog={classCatalog} key={selected.id} previewOnly={previewOnly} isDirector={isDirector} encounter={selected} characters={characters} canDirect={canDirect} userId={userId} check={check} working={working} action={action}/>:<section className="panel"><h2>Dice & checks</h2><p className="muted">Only approved party participants and the GM can roll. Sign up first, then have the GM add your character to the party.</p></section>)}
+    {section==='dice'&&((isParticipant||canDirect)&&!(previewOnly&&!isParticipant)?<FloatingDiceWindow onClose={()=>setSection('map')}><DicePanel classCatalog={classCatalog} key={selected.id} previewOnly={previewOnly} isDirector={isDirector} encounter={selected} characters={characters} canDirect={canDirect} userId={userId} check={check} working={working} action={action}/></FloatingDiceWindow>:<section className="panel"><h2>Dice & checks</h2><p className="muted">Only approved party participants and the GM can roll. Sign up first, then have the GM add your character to the party.</p></section>)}
    </>}
 
   </main>
