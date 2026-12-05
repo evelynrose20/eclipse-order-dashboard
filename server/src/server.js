@@ -157,7 +157,7 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/world-admin'||pathname.startsWith('/world-admin/'))result={status:410,body:{error:'world_administration_retired'}};
   else if(pathname==='/internal-rail'||pathname.startsWith('/internal-rail/'))result={status:410,body:{error:'world_administration_retired'}};
   else if(pathname==='/factions'||pathname.startsWith('/factions/'))result=await factionRoute(pool,req,pathname);
-  else if(/^\/characters\/[0-9a-f-]{36}\/reproduction(?:\/(?:settings|pregnancy|complete|roll))?$/.test(pathname))result=await reproductionRoute(pool,req,pathname);
+  else if(/^\/characters\/[0-9a-f-]{36}\/reproduction(?:\/(?:settings|pregnancy|complete|roll|medical-events))?$/.test(pathname))result=await reproductionRoute(pool,req,pathname);
   else if(pathname==='/second-birth'||pathname.startsWith('/second-birth/'))result=await secondBirthRoute(pool,req,pathname);
   else if(pathname==='/infirmary'||pathname.startsWith('/infirmary/'))result=await infirmaryRoute(pool,req,pathname);
   else if(pathname==='/manor'||pathname.startsWith('/manor/'))result=await manorRoute(pool,req,pathname);
