@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import './chamber-permissions.css';
 
 export default function ContributionPreferences({character,request,userId,readOnly=false}){
  const [data,setData]=useState(null);
@@ -48,12 +49,12 @@ export default function ContributionPreferences({character,request,userId,readOn
   }catch(e){setError(e.message||'Unable to save permissions.')}
   finally{setBusy(false)}
  }
- return <section className="dossier-chapter">
-  <div className="dossier-chapter-head"><span>CHARACTER / CHAMBER</span><h3>Contribution permissions</h3><p>Configure the character's anatomy and lactation state. Collection availability and output are calculated automatically.</p></div>
+ return <section className="dossier-chapter chamber-permissions">
+  <div className="dossier-chapter-head"><span>CHARACTER / CHAMBER</span><h3>Contribution permissions</h3><p>Review your participation permissions and privacy settings.</p></div>
   {error&&<p className="alert" role="alert">{error}</p>}
   {notice&&<p role="status">{notice}</p>}
   {!draft&&!error&&<p>Loading character permissions…</p>}
-  {draft&&<form onSubmit={save} style={{display:'grid',gap:16,maxWidth:720}}>
+  {draft&&<form onSubmit={save} className="chamber-permission-form">
    <div className="panel" style={{display:'grid',gap:12}}>
     <strong>Character gender and anatomy</strong>
     <p className="muted">Gender and anatomy are configured separately.</p>
@@ -69,7 +70,7 @@ export default function ContributionPreferences({character,request,userId,readOn
     </label>
     <p className="muted">The lower assembly uses this selection to determine its collection category.</p>
    </div>
-   <label style={{display:'flex',gap:10,alignItems:'center'}}><input type="checkbox" checked={!!draft.allow_seating} disabled={!editable} onChange={e=>toggle('allow_seating',e.target.checked)}/><strong>Allow chamber seating</strong></label>
+   <label className="chamber-consent-switch"><input type="checkbox" checked={!!draft.allow_seating} disabled={!editable} onChange={e=>toggle('allow_seating',e.target.checked)}/><span><strong>Allow chamber seating</strong><small>Optional participation. You may withdraw permission at any time.</small></span></label>
    <div className="panel" style={{display:'grid',gap:10}}>
     <strong>Production profile</strong>
     <label style={{display:'grid',gap:6}}>Lactation state
@@ -104,7 +105,7 @@ export default function ContributionPreferences({character,request,userId,readOn
     {canManageEnhancements?<button type="button" className="btn" disabled={enhancementBusy||busy} onClick={saveEnhancements}>{enhancementBusy?'Saving…':'Save enhancement levels'}</button>:<small className="muted">Production tiers are controlled by authorized staff.</small>}
    </div>
    {editable?<button type="submit" className="btn primary" disabled={busy}>{busy?'Saving…':'Save permissions'}</button>:<p className="muted">Read-only. Only this character's player can change contribution permissions.</p>}
-   <p className="muted">Seating defaults to disabled. Turning it off releases the character and stops the apparatus.</p>
+   <p className="muted chamber-privacy-note">Turning permission off releases the character and stops the apparatus.</p>
   </form>}
  </section>;
 }

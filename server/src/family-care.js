@@ -2,7 +2,7 @@ import {resolveSession} from './auth.js';
 const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
 const positive=x=>Number.isSafeInteger(Number(x))&&Number(x)>0;
 const ageStages=['newborn','infant','toddler','child'];
-const actions=['nursing','bottle','meal','comfort','hygiene','sleep','play','restock_milk','restock_food'];
+const actions=['nursing','bottle','meal','comfort','hygiene','sleep','play','restock_milk','restock_food','reading','walk','learning','memory','milestone','checkup'];
 const clean=(v,max)=>typeof v==='string'&&v.trim().length<=max;
 const validDate=x=>!x||typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x+'T00:00:00Z'));
 const bool=x=>x===1||x===true;
@@ -76,7 +76,7 @@ export async function familyRoute(pool,req,path){
    [actor.id,b.name.trim(),b.birth_date||null,b.stage,linked,(b.notes||'').trim()]);
   return ok({id:result.insertId});
  }
- const m=/^\/family\/(\d+)(?:\/(assign|care|supplies|events))?$/.exec(path);
+ const m=/^\/family\/(\d+)(?:\/(assign|care|supplies|events|belongings))?$/.exec(path);
  if(!m)return fail(404,'family_action_not_found');
  const id=Number(m[1]),sub=m[2];
  const grant=await access(pool,actor,id);
@@ -104,6 +104,17 @@ export async function familyRoute(pool,req,path){
   }else await pool.execute('DELETE FROM order_dependent_caregivers WHERE dependent_id=? AND account_id=?',[id,b.account_id]);
   return ok({saved:true});
  }
+ if(sub==='belongings'){
+  if(req.method==='GET'){const [items]=await pool.execute('SELECT id,name,category,quantity,notes FROM order_dependent_belongings WHERE dependent_id=? ORDER BY category,name',[id]);return ok({items})}
+  if(!grant.guardian)return fail(403,'guardian_required');
+  const b=await read(req);
+  if(req.method==='POST'){
+   if(!clean(b?.name,120)||!b.name.trim()||!['toy','book','clothing','keepsake','other'].includes(b.category)||!positive(b.quantity)||Number(b.quantity)>100||!clean(b.notes||'',250))return fail(400,'invalid_belonging');
+   await pool.execute('INSERT INTO order_dependent_belongings(dependent_id,name,category,quantity,notes) VALUES(?,?,?,?,?)',[id,b.name.trim(),b.category,Number(b.quantity),(b.notes||'').trim()]);return ok({saved:true})
+  }
+  if(req.method==='DELETE'&&positive(b?.id)){await pool.execute('DELETE FROM order_dependent_belongings WHERE id=? AND dependent_id=?',[Number(b.id),id]);return ok({saved:true})}
+  return fail(405,'method_not_allowed');
+ }
  if(sub==='events'&&req.method==='GET'){
   const [events]=await pool.execute(`SELECT e.id,e.action,e.quantity,e.detail,e.created_at,a.display_name
    FROM order_dependent_care_events e JOIN accounts a ON a.id=e.actor_account_id
@@ -113,6 +124,7 @@ export async function familyRoute(pool,req,path){
  if((sub==='care'||sub==='supplies')&&req.method==='POST'){
   const b=await read(req);
   if(!actions.includes(b?.action)||!clean(b.detail||'',250))return fail(400,'invalid_care');
+  if(['memory','milestone','checkup'].includes(b.action)&&(!grant.guardian||!(b.detail||'').trim()))return fail(403,'guardian_story_entry_required');
   const restock=b.action.startsWith('restock_');
   if(restock!== (sub==='supplies'))return fail(400,'invalid_care_action');
   const qty=restock?Number(b.quantity):1;

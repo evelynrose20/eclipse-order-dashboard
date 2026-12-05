@@ -22,7 +22,7 @@ import {bloodFeedingRoute} from './blood-feeding.js';
 import {bloodProductionRoute} from './blood-production.js';
 import {residentsRoute} from './residents.js';
 import {secondBirthRoute} from './second-birth.js';
-import {reproductionRoute} from './character-reproduction.js';
+import {reproductionRoute,pregnancyMedicalTick} from './character-reproduction.js';
 import {lineageRoute} from './imperial-lineage.js';
 import {genesisRoute} from './genesis.js';
 import {rnaRoute} from './rna-research.js';
@@ -157,7 +157,7 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/world-admin'||pathname.startsWith('/world-admin/'))result={status:410,body:{error:'world_administration_retired'}};
   else if(pathname==='/internal-rail'||pathname.startsWith('/internal-rail/'))result={status:410,body:{error:'world_administration_retired'}};
   else if(pathname==='/factions'||pathname.startsWith('/factions/'))result=await factionRoute(pool,req,pathname);
-  else if(/^\/characters\/[0-9a-f-]{36}\/reproduction(?:\/(?:settings|pregnancy|complete|roll))?$/.test(pathname))result=await reproductionRoute(pool,req,pathname);
+  else if(/^\/characters\/[0-9a-f-]{36}\/reproduction(?:\/(?:settings|pregnancy|complete|roll|medical-events))?$/.test(pathname))result=await reproductionRoute(pool,req,pathname);
   else if(pathname==='/second-birth'||pathname.startsWith('/second-birth/'))result=await secondBirthRoute(pool,req,pathname);
   else if(pathname==='/infirmary'||pathname.startsWith('/infirmary/'))result=await infirmaryRoute(pool,req,pathname);
   else if(pathname==='/manor'||pathname.startsWith('/manor/'))result=await manorRoute(pool,req,pathname);
@@ -257,6 +257,15 @@ const membershipTimer=setInterval(()=>void membershipSync(),5*60*1000);
 membershipTimer.unref();
 const exchangeTimer=setInterval(()=>void exchangeTick(),15*60*1000);
 exchangeTimer.unref();
+let pregnancyTickRunning=false;
+async function pregnancyTick(){
+ if(!pool||pregnancyTickRunning)return;
+ pregnancyTickRunning=true;
+ try{await pregnancyMedicalTick(pool)}catch(e){console.error('Pregnancy journal tick failed:',e.message)}finally{pregnancyTickRunning=false}
+}
+const pregnancyTimer=setInterval(()=>void pregnancyTick(),60000);
+pregnancyTimer.unref();
+if(pool)void pregnancyTick();
 const payrollTimer=setInterval(()=>void payrollTick(),60000);
 payrollTimer.unref();
 if(pool){void payrollTick();void exchangeTick();void membershipSync()}
@@ -264,6 +273,7 @@ const close=async()=>{
   clearInterval(membershipTimer);
   clearInterval(exchangeTimer);
   clearInterval(payrollTimer);
+  clearInterval(pregnancyTimer);
   server.close();
   if(pool) await pool.end().catch(()=>{});
 };

@@ -16,3 +16,7 @@
 .family-care-priority i{margin-right:6px;color:#c6a16a}
 @media(max-width:850px){.family-needs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.family-needs-grid{grid-template-columns:1fr}}
+
+.family-compact{max-width:1180px;margin-inline:auto}.family-journal-tabs{display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid #563137;padding-bottom:8px}.family-journal-tabs button[aria-pressed=true]{border-color:#c6a16a;background:#392024;color:#dfc4a5}.family-detail .family-needs-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.family-detail{align-content:start}.family-events{max-height:360px;overflow:auto}.family-compact .family-list{align-self:start}
+
+.family-belonging{display:grid;gap:5px;padding:10px;border:1px solid #563137;margin-bottom:6px}.family-belonging-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.family-belonging-form label{display:grid;gap:4px}.family-belonging-form button{grid-column:1/-1}
