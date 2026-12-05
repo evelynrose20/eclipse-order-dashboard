@@ -75,7 +75,7 @@ export async function stimulationRoute(pool,req,path){
    if(!canCollectForSource(machine[ch+'_volume'],machine[ch+'_source_character_id'],seat.character_id))continue;
    const amount=Math.round(Math.max(0,Math.min(BONUS,remaining,space))*10)/10;
    if(amount<=0)continue;
-   const fields=[ch+'_volume='+ch+'_volume+?',ch+'_source_character_id=?'];
+   const fields=[ch+'_volume='+ch+'_volume+?',ch+'_source_character_id=?',ch+'_expires_at=COALESCE('+ch+'_expires_at,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 72 HOUR))'];
    const values=[amount,seat.character_id];
    if(ch==='lower'){fields.push('lower_material_type=?');values.push(type)}
    await db.execute('UPDATE order_thrall_chamber SET '+fields.join(',')+' WHERE id=1',values);
