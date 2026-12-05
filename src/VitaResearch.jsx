@@ -68,7 +68,7 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
   {notice&&<p className="vita-notice" role="status">{notice}</p>}
   <nav className="vita-hub-nav" aria-label="VITA workspace">
    <button type="button" className={section==='projects'?'active':''} onClick={()=>{setSection('projects');setChosen(null)}}><i className="fa-solid fa-book-open"/> Research projects</button>
-   {hasEquipment&&<button type="button" className={section==='equipment'?'active':''} onClick={()=>setSection('equipment')}><i className="fa-solid fa-flask"/> Unlocked equipment</button>}
+   {hasEquipment&&<button type="button" className={section==='equipment'?'active':''} onClick={()=>{setSection('equipment');setEquipmentTab(data.unlocked?'tanks':'optimization')}}><i className="fa-solid fa-flask"/> Unlocked equipment</button>}
   </nav>
   {section==='projects'&&!selectedDef&&<>
    <div className="vita-hub-heading"><h3>Research program</h3><p>Select a project to view its current requirements, objectives and RNA dossier. Only one project is shown at a time.</p></div>
