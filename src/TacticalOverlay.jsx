@@ -1,5 +1,5 @@
 import React from 'react';
-export default function TacticalOverlay({overlays,cols,rows,director}){
+export default function TacticalOverlay({overlays,cols,rows,director,selectedIndex=-1}){
  const w=cols*100,h=rows*100;
  function render(r,i){
   const x=r.x*w,y=r.y*h,ex=r.ex*w,ey=r.ey*h,dx=ex-x,dy=ey-y,rad=Math.hypot(dx,dy),angle=Math.atan2(dy,dx),fill=r.hidden?'#c6a16a':'#f3a34d';
@@ -14,5 +14,5 @@ export default function TacticalOverlay({overlays,cols,rows,director}){
   return <rect key={i} x={Math.min(x,ex)} y={Math.min(y,ey)} width={Math.abs(dx)} height={Math.abs(dy)} {...common}/>;
  }
  const visible=overlays.filter(r=>director||!r.hidden);
- return <svg className="map-overlay-layer" viewBox={'0 0 '+w+' '+h} preserveAspectRatio="none" aria-hidden="true">{visible.map(render)}</svg>;
+ return <svg className="map-overlay-layer" viewBox={'0 0 '+w+' '+h} preserveAspectRatio="none" aria-hidden="true">{visible.map((r,i)=><g key={i}>{render(r,i)}{director&&i===selectedIndex&&<><circle cx={r.x*w} cy={r.y*h} r="12" fill="#c6a16a" stroke="#fff" strokeWidth="3"/><circle cx={r.ex*w} cy={r.ey*h} r="12" fill="#c6a16a" stroke="#fff" strokeWidth="3"/></>}</g>)}</svg>;
 }
