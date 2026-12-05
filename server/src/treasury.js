@@ -19,14 +19,6 @@ async function treasuryBalance(conn){
  const [[row]]=await conn.execute('SELECT balance FROM order_treasury WHERE id=1 FOR UPDATE');
  return Number(row.balance);
 }
-async function creditWallet(conn,characterId,amount,kind,source){
- if(!amount)return;
- await conn.execute('INSERT IGNORE INTO character_wallets(character_id,balance) VALUES(?,0)',[characterId]);
- const [[wallet]]=await conn.execute('SELECT balance FROM character_wallets WHERE character_id=? FOR UPDATE',[characterId]);
- const next=Number(wallet.balance)+amount;
- await conn.execute('UPDATE character_wallets SET balance=? WHERE character_id=?',[next,characterId]);
- await conn.execute('INSERT INTO character_wallet_ledger(character_id,kind,amount,balance_after,source_id) VALUES(?,?,?,?,?)',[characterId,kind,amount,next,source]);
-}
 async function debitTreasury(conn,amount,category,source,actor,character,note){
  const balance=await treasuryBalance(conn);
  if(balance<amount)return false;
@@ -64,26 +56,20 @@ export function distributePayroll(people,funds){
 export async function runDailyPayroll(pool,now=new Date()){
  if(!pool)return null;
  return atomic(pool,async conn=>{
-  const [[settings]]=await conn.execute('SELECT member_daily,bound_daily,reset_hour_utc,enabled FROM order_payroll_settings WHERE id=1');
+  const [[settings]]=await conn.execute('SELECT daily_wage,reset_hour_utc,enabled FROM hydra_npc_wage_settings WHERE id=1 FOR UPDATE');
   if(!settings.enabled)return ok({status:'disabled'});
   const cycle=cycleDate(now,Number(settings.reset_hour_utc));
-  const [runs]=await conn.execute('SELECT cycle_date FROM order_payroll_runs WHERE cycle_date=? FOR UPDATE',[cycle]);
+  const [runs]=await conn.execute('SELECT cycle_date FROM hydra_npc_wage_runs WHERE cycle_date=? FOR UPDATE',[cycle]);
   if(runs.length)return ok({status:'already_paid',cycle});
-  // Lock treasury first; trade income and mission spending use the same serialization point.
   const before=await treasuryBalance(conn);
-  const [characters]=await conn.query(`SELECT c.id,c.player_account_id,c.collar_bound FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status="approved" AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.sheet_json,'$.archived')),'false') NOT IN ('true','1') ORDER BY c.id`);
-  const requested=characters.map(c=>({id:c.id,owner:c.player_account_id,payClass:c.collar_bound?'bound':'member',scheduled:c.collar_bound?Number(settings.bound_daily):Number(settings.member_daily)}));
-  const requestedTotal=requested.reduce((n,p)=>n+p.scheduled,0);
+  const [residents]=await conn.query('SELECT r.id,r.name,COALESCE(r.daily_wage,s.daily_wage) AS scheduled FROM hydra_household_residents r CROSS JOIN hydra_npc_wage_settings s LEFT JOIN hydra_manor_residents h ON h.resident_id=r.id WHERE s.id=1 AND r.is_thrall=0 AND COALESCE(h.pupil,0)=0 ORDER BY r.id FOR UPDATE');
+  const requested=residents.map(r=>({...r,scheduled:Number(r.scheduled)}));
   const allocations=distributePayroll(requested,before);
-  const paidTotal=allocations.reduce((n,p)=>n+p.paid,0);
-  await conn.execute('INSERT INTO order_payroll_runs(cycle_date,available_before,requested_total,paid_total,recipients) VALUES(?,?,?,?,?)',[cycle,before,requestedTotal,paidTotal,allocations.length]);
+  const requestedTotal=requested.reduce((n,p)=>n+p.scheduled,0),paidTotal=allocations.reduce((n,p)=>n+p.paid,0);
+  await conn.execute('INSERT INTO hydra_npc_wage_runs(cycle_date,available_before,requested_total,paid_total,recipients) VALUES(?,?,?,?,?)',[cycle,before,requestedTotal,paidTotal,allocations.length]);
   for(const p of allocations){
-   await conn.execute('INSERT INTO order_daily_payroll(cycle_date,character_id,owner_account_id,pay_class,scheduled_amount,paid_amount) VALUES(?,?,?,?,?,?)',[cycle,p.id,p.owner,p.payClass,p.scheduled,p.paid]);
-   if(p.paid){
-    const source=cycle+':'+p.id;
-    if(!await debitTreasury(conn,p.paid,'daily_pay',source,p.owner,p.id,'Household wages · '+cycle))return fail(409,'treasury_changed');
-    await creditWallet(conn,p.id,p.paid,'daily_pay',source);
-   }
+   await conn.execute('INSERT INTO hydra_npc_wage_records(cycle_date,resident_id,scheduled_amount,paid_amount) VALUES(?,?,?,?)',[cycle,p.id,p.scheduled,p.paid]);
+   if(p.paid&&!await debitTreasury(conn,p.paid,'daily_pay','npc:'+cycle+':'+p.id,null,null,'NPC wages · '+p.name+' · '+cycle))return fail(409,'treasury_changed');
   }
   return ok({status:'paid',cycle,available_before:before,requested_total:requestedTotal,paid_total:paidTotal,recipients:allocations.length});
  });
@@ -95,18 +81,17 @@ export async function treasuryRoute(pool,req,path){
  if(!actor)return fail(401,'not_authenticated');
  const manage=command(actor);
  if(path==='/treasury'&&req.method==='GET'){
-  const [[cash],[settings],[runs],[ledger],[characters]]=await Promise.all([
+  const [[cash],[settings],[runs],[ledger]]=await Promise.all([
    pool.query('SELECT balance,updated_at FROM order_treasury WHERE id=1'),
-   pool.query('SELECT member_daily,bound_daily,reset_hour_utc,enabled FROM order_payroll_settings WHERE id=1'),
-   pool.query('SELECT cycle_date,available_before,requested_total,paid_total,recipients FROM order_payroll_runs ORDER BY cycle_date DESC LIMIT 15'),
-   manage?pool.query('SELECT l.id,l.direction,l.category,l.amount,l.balance_after,l.note,l.created_at,c.character_name FROM order_treasury_ledger l LEFT JOIN characters c ON c.id=l.character_id ORDER BY l.id DESC LIMIT 70'):Promise.resolve([[]]),
-   pool.execute('SELECT c.id,c.character_name,c.collar_bound,COALESCE(w.balance,0) AS wallet FROM characters c LEFT JOIN character_wallets w ON w.character_id=c.id WHERE c.player_account_id=? ORDER BY c.character_name',[actor.id])
+   pool.query('SELECT daily_wage,reset_hour_utc,enabled FROM hydra_npc_wage_settings WHERE id=1'),
+   pool.query('SELECT cycle_date,available_before,requested_total,paid_total,recipients FROM hydra_npc_wage_runs ORDER BY cycle_date DESC LIMIT 15'),
+   manage?pool.query('SELECT l.id,l.direction,l.category,l.amount,l.balance_after,l.note,l.created_at,c.character_name FROM order_treasury_ledger l LEFT JOIN characters c ON c.id=l.character_id ORDER BY l.id DESC LIMIT 70'):Promise.resolve([[]])
   ]);
-  const [[headcount]]=await pool.query(`SELECT SUM(c.collar_bound=0) AS members,SUM(c.collar_bound<>0) AS thralls FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status='approved' AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.sheet_json,'$.archived')),'false') NOT IN ('true','1')`);
+  const [[headcount]]=await pool.query('SELECT SUM(r.is_thrall=0 AND COALESCE(h.pupil,0)=0) AS workers,SUM(r.is_thrall=1) AS thralls,SUM(CASE WHEN r.is_thrall=0 AND COALESCE(h.pupil,0)=0 THEN COALESCE(r.daily_wage,s.daily_wage) ELSE 0 END) AS daily_cost FROM hydra_household_residents r CROSS JOIN hydra_npc_wage_settings s LEFT JOIN hydra_manor_residents h ON h.resident_id=r.id WHERE s.id=1');
   const [activity]=manage?await pool.query("SELECT DATE(created_at) AS day,direction,SUM(amount) AS total FROM order_treasury_ledger WHERE created_at>=UTC_DATE()-INTERVAL 29 DAY GROUP BY DATE(created_at),direction ORDER BY day"):[[]];
   const [categories]=manage?await pool.query("SELECT category,direction,SUM(amount) AS total FROM order_treasury_ledger WHERE created_at>=UTC_DATE()-INTERVAL 29 DAY GROUP BY category,direction"):[[]];
   const [[clock]]=await pool.query("SELECT DATE_FORMAT(UTC_DATE(),'%Y-%m-%d') AS today");
-  return ok({balance:Number(cash[0].balance),settings:settings[0],runs:manage?runs:[],ledger,characters,latest_run:runs[0]||null,manage,activity,categories,today:clock.today,headcount:{members:Number(headcount.members||0),thralls:Number(headcount.thralls||0)}});
+  return ok({balance:Number(cash[0].balance),settings:settings[0],runs:manage?runs:[],ledger,latest_run:runs[0]||null,manage,activity,categories,today:clock.today,headcount:{workers:Number(headcount.workers||0),thralls:Number(headcount.thralls||0),daily_cost:Number(headcount.daily_cost||0)}});
  }
  if(path==='/treasury/ledger'&&req.method==='POST'){
   if(!manage)return fail(403,'command_required');
@@ -122,56 +107,13 @@ export async function treasuryRoute(pool,req,path){
   const [rows]=await pool.execute('SELECT l.id,l.direction,l.category,l.amount,l.balance_after,l.note,l.created_at,c.character_name'+join+where+' ORDER BY l.id DESC LIMIT 40 OFFSET ?', [...args,(b.page-1)*40]);
   return ok({rows,total:Number(count.n),page:b.page,pageSize:40});
  }
- const characterWallet=/^\/treasury\/characters\/([0-9a-f-]{36})$/.exec(path);
- if(characterWallet&&req.method==='GET'){
-  if(!uuid(characterWallet[1]))return fail(400,'invalid_character');
-  const [owner]=await pool.execute('SELECT player_account_id FROM characters WHERE id=?',[characterWallet[1]]);
-  if(!owner.length)return fail(404,'character_not_found');
-  if(owner[0].player_account_id!==actor.id&&!manage)return fail(403,'character_owner_required');
-  const [[balance],[history],[pay]]=await Promise.all([
-   pool.execute('SELECT balance FROM character_wallets WHERE character_id=?',[characterWallet[1]]),
-   pool.execute('SELECT kind,amount,created_at FROM character_wallet_ledger WHERE character_id=? ORDER BY id DESC LIMIT 40',[characterWallet[1]]),
-   pool.execute('SELECT cycle_date,pay_class,scheduled_amount,paid_amount FROM order_daily_payroll WHERE character_id=? ORDER BY cycle_date DESC LIMIT 14',[characterWallet[1]])
-  ]);
-  return ok({balance:Number(balance[0]?.balance||0),history,pay});
- }
  if(path==='/treasury/settings'&&req.method==='POST'){
   if(!manage)return fail(403,'command_required');
   const b=await read(req);
-  if(!whole(b?.member_daily,10000)||!whole(b?.bound_daily,10000)||b.bound_daily>b.member_daily||
-   !whole(b.reset_hour_utc,23)||typeof b.enabled!=='boolean')return fail(400,'invalid_payroll_settings');
-  await pool.execute('UPDATE order_payroll_settings SET member_daily=?,bound_daily=?,reset_hour_utc=?,enabled=? WHERE id=1',
-   [b.member_daily,b.bound_daily,b.reset_hour_utc,b.enabled?1:0]);
+  if(!whole(b?.daily_wage,10000)||!whole(b.reset_hour_utc,23)||typeof b.enabled!=='boolean')return fail(400,'invalid_payroll_settings');
+  await pool.execute('UPDATE hydra_npc_wage_settings SET daily_wage=?,reset_hour_utc=?,enabled=? WHERE id=1',[b.daily_wage,b.reset_hour_utc,b.enabled?1:0]);
   return ok({status:'saved'});
  }
- if(path==='/treasury/missions'&&req.method==='GET'){
-  if(!manage)return fail(403,'command_required');
-  const [events]=await pool.query('SELECT id,name,starts_at FROM order_encounters WHERE status="completed" ORDER BY updated_at DESC LIMIT 70');
-  const [people]=await pool.query(`SELECT c.id,c.character_name,c.player_account_id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE a.is_active=1 AND a.approval_status="approved" AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.sheet_json,'$.archived')),'false') NOT IN ('true','1') ORDER BY c.character_name LIMIT 500`);
-  const [paid]=await pool.query('SELECT event_id,character_id,amount FROM order_mission_payments ORDER BY paid_at DESC LIMIT 500');
-  const [attendance]=await pool.query("SELECT s.encounter_id AS event_id,s.character_id FROM order_event_signups s JOIN order_encounters e ON e.id=s.encounter_id WHERE s.status='approved' AND e.status='completed' UNION SELECT c.encounter_id AS event_id,c.character_id FROM order_combatants c JOIN order_encounters e ON e.id=c.encounter_id WHERE e.status='completed'");
-  return ok({events,characters:people,paid,attendance});
- }
- const mission=/^\/treasury\/missions\/([0-9a-f-]{36})\/pay\/([0-9a-f-]{36})$/.exec(path);
- if(mission&&req.method==='POST'){
-  if(!manage)return fail(403,'command_required');
-  const [eventId,characterId]=mission.slice(1),b=await read(req);
-  if(!uuid(eventId)||!uuid(characterId)||!whole(b?.amount,10000)||b.amount===0)return fail(400,'invalid_mission_pay');
-  return atomic(pool,async conn=>{
-   const [events]=await conn.execute('SELECT id,status,name FROM order_encounters WHERE id=? FOR UPDATE',[eventId]);
-   if(!events.length||events[0].status!=='completed')return fail(409,'event_must_be_completed');
-   const [characters]=await conn.execute(`SELECT c.id FROM characters c JOIN accounts a ON a.id=c.player_account_id WHERE c.id=? AND a.is_active=1 AND a.approval_status="approved" AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.sheet_json,'$.archived')),'false') NOT IN ('true','1') FOR UPDATE`,[characterId]);
-   if(!characters.length)return fail(404,'character_not_eligible');
-   const [attendance]=await conn.execute('SELECT 1 FROM order_event_signups WHERE encounter_id=? AND character_id=? AND status="approved" UNION SELECT 1 FROM order_combatants WHERE encounter_id=? AND character_id=? LIMIT 1',[eventId,characterId,eventId,characterId]);
-   if(!attendance.length)return fail(403,'character_not_in_event');
-   const [prior]=await conn.execute('SELECT 1 FROM order_mission_payments WHERE event_id=? AND character_id=?',[eventId,characterId]);
-   if(prior.length)return fail(409,'mission_already_paid');
-   const source=eventId+':'+characterId;
-   if(!await debitTreasury(conn,b.amount,'mission',source,actor.id,characterId,'Event reward: '+events[0].name))return fail(409,'treasury_insufficient');
-   await conn.execute('INSERT INTO order_mission_payments(event_id,character_id,amount,granted_by) VALUES(?,?,?,?)',[eventId,characterId,b.amount,actor.id]);
-   await creditWallet(conn,characterId,b.amount,'mission',source);
-   return ok({status:'paid',amount:b.amount});
-  });
- }
+ if(path.startsWith('/treasury/characters/')||path.startsWith('/treasury/missions'))return fail(410,'player_payroll_retired');
  return fail(404,'not_found');
 }
