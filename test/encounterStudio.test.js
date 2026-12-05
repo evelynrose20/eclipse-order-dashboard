@@ -85,6 +85,9 @@ test('Combatants workspace is a dedicated DM roster instead of a packed form',()
  assert.match(roster,/combat-side-picker/);
  assert.match(roster,/<FloatingDiceWindow title="NPC stat-block library"/);
  assert.match(roster,/npc-template-editor/);
+ assert.match(roster,/npc-browser-list/);
+ assert.match(roster,/aria-pressed=\{selectedTemplate===t.id\}/);
+ assert.match(roster,/onClick=\{useTemplate\}/);
  assert.match(roster,/<CombatAbilityEditor/);
  assert.match(roster,/combat-roster-details/);
  assert.match(roster,/combat-condition-chip/);
