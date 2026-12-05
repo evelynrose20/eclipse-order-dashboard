@@ -32,7 +32,7 @@ function Token({combatant,canDirect,selected,position,playerView=false,onInspect
   {combatant.token_meta?.effects?.length>0&&<span className="token-effects" title={combatant.token_meta.effects.map(e=>e.name).join(', ')}>{combatant.token_meta.effects.length}</span>}{combatant.token_meta?.maxMp>0&&<span className="token-mp" title={'MP '+combatant.token_meta.mp+'/'+combatant.token_meta.maxMp}><i style={{width:(100*combatant.token_meta.mp/combatant.token_meta.maxMp)+'%'}}/></span>}{hp!=null&&<><span className="token-health" role="meter" aria-label={combatant.name+' health'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hp}><span style={{width:hp+'%'}}/></span>{combatant.hp!=null&&<span className="token-hp">{combatant.hp} HP</span>}</>}
  </button>;
 }
-export default function BattleMap({encounter,canDirect,onRefresh,onError,playerView=false,readOnly=false,tabletop=false,activeId,actionBar,onTarget}){
+export default function BattleMap({encounter,canDirect,onRefresh,onError,playerView=false,readOnly=false,tabletop=false,activeId,actionBar,onTarget,spellSelection,onGround}){
  const [selected,setSelected]=useState(null);
  const [moveProposal,setMoveProposal]=useState(null);
  const [inspect,setInspect]=useState(null),[hpDelta,setHpDelta]=useState(1);
@@ -75,6 +75,10 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const measureDrag=useRef(null);
  const drag=useRef(null),board=useRef(null);
  const cols=encounter.map_columns||16,rows=encounter.map_rows||10,style=encounter.map_style||'dungeon';
+ const spellOrigin=spellSelection?.abilityIndex!=null?tokenPoint((encounter.combatants||[]).find(c=>c.id===spellSelection.actorId)||{},cols,rows):null;
+ const groundMode=spellSelection?.targetMode==='ground';
+ const [groundHover,setGroundHover]=useState(null);
+ const groundPoint=spellSelection?.ground||groundHover;
  const combatants=encounter.combatants||[];
  const movable=id=>!readOnly&&(canDirect||combatants.some(c=>c.id===id&&c.can_move));
  const canMove=!readOnly&&(canDirect||combatants.some(c=>c.can_move));
@@ -219,9 +223,10 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   </dialog>}
   <div className="map-viewport" onWheel={wheelZoom} role="group" aria-label="Battlefield viewport">
   <div ref={board} className={'tactical-board terrain-'+style} role="group" aria-label="Battle map"
-   tabIndex={canMove?0:undefined} onPointerDown={e=>{if(overlayTool)overlayStart(e);else if(tool==='measure')startMeasurement(e);else pointerDown(e)}} onPointerMove={e=>{if(overlayTool)overlayMove(e);else if(tool==='measure')moveMeasurement(e);else pointerMove(e)}} onPointerUp={e=>{if(overlayTool)overlayEnd(e);else if(tool==='measure')endMeasurement(e);else pointerUp(e)}} onPointerCancel={e=>{drag.current=null;measureDrag.current=null;overlayDrag.current=null;setSketch(null);setPreview(null)}} onKeyDown={keyDown}
+   tabIndex={canMove?0:undefined} onPointerDown={e=>{if(groundMode)return;if(overlayTool)overlayStart(e);else if(tool==='measure')startMeasurement(e);else pointerDown(e)}} onPointerMove={e=>{if(groundMode){setGroundHover(point(e,board.current));return}if(overlayTool)overlayMove(e);else if(tool==='measure')moveMeasurement(e);else pointerMove(e)}} onPointerUp={e=>{if(groundMode){if(!readOnly&&e.button===0)onGround?.(point(e,board.current));return}if(overlayTool)overlayEnd(e);else if(tool==='measure')endMeasurement(e);else pointerUp(e)}} onPointerCancel={e=>{drag.current=null;measureDrag.current=null;overlayDrag.current=null;setSketch(null);setPreview(null)}} onKeyDown={keyDown}
    style={{aspectRatio:cols+'/'+rows,transform:'scale('+zoom+')','--map-cols':cols,'--map-rows':rows,...(encounter.map_image_url?.startsWith('https://')?{backgroundImage:'url('+JSON.stringify(encounter.map_image_url)+')',backgroundSize:'100% 100%',backgroundPosition:'center'}:{})}}>
    {gridVisible&&<div className="map-grid-overlay" aria-hidden="true" style={{backgroundSize:(100/cols)+'% '+(100/rows)+'%'}}/>}
+   {spellOrigin&&spellSelection?.range!=null&&<svg className="map-measurement" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><ellipse cx={spellOrigin.x*100} cy={spellOrigin.y*100} rx={spellSelection.range*100/(cols*tactical.scale)} ry={spellSelection.range*100/(rows*tactical.scale)} fill="#c6a16a" fillOpacity=".08" stroke="#c6a16a" strokeWidth=".35" strokeDasharray="1 1"/>{groundMode&&groundPoint&&<ellipse cx={groundPoint.x*100} cy={groundPoint.y*100} rx={spellSelection.radius*100/(cols*tactical.scale)} ry={spellSelection.radius*100/(rows*tactical.scale)} fill="#d35b63" fillOpacity=".22" stroke="#d35b63" strokeWidth=".4"/>}</svg>}
    {pathProposal&&proposalFrom&&<svg className="map-measurement" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1={proposalFrom.x*100} y1={proposalFrom.y*100} x2={pathProposal.p.x*100} y2={pathProposal.p.y*100} stroke={proposalDistance>(proposedToken.token_meta?.moveRemaining??30)?'#d35b63':'#c6a16a'} strokeWidth=".5" strokeDasharray="1.5 1"/><circle cx={pathProposal.p.x*100} cy={pathProposal.p.y*100} r="1.2" fill="#c6a16a"/></svg>}
    {measurement&&<svg className="map-measurement" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1={measurement.start.x*100} y1={measurement.start.y*100} x2={measurement.end.x*100} y2={measurement.end.y*100} stroke="#f4dc99" strokeWidth=".5" strokeDasharray="1.5 1"/><circle cx={measurement.start.x*100} cy={measurement.start.y*100} r=".85" fill="#f4dc99"/><circle cx={measurement.end.x*100} cy={measurement.end.y*100} r=".85" fill="#f4dc99"/></svg>}
    {!canDirect&&encounter.obscured_cells?.length>0&&<svg className="tabletop-fog-mask" viewBox={'0 0 '+cols+' '+rows} preserveAspectRatio="none" aria-hidden="true">{encounter.obscured_cells.map(i=><rect key={i} x={i%cols} y={Math.floor(i/cols)} width="1" height="1" fill="#080808"/>)}</svg>}
