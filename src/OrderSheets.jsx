@@ -54,8 +54,8 @@ export function FullDndSheet({character,onRoll,rolling=false}){
      <TextSection label="Unlocked class abilities" value={Array.isArray(character.class_features)?character.class_features.join(' · '):''}/><TextSection label="Features & traits" value={character.features}/><TextSection label="Conditions" value={character.conditions}/><TextSection label="Proficiencies & languages" value={character.proficiencies}/>
      </section>
     </div>
-    <details className="journal-sheet-notes"><summary>Additional spell notes & personal effects</summary><TextSection label="Additional spell notes" value={character.spells}/><TextSection label="Personal effects (RP only)" value={character.inventory}/></details>
-    <details className="journal-sheet-notes"><summary>Personality & character history</summary><TextSection label="Background" value={character.background}/>{[['Personality',character.personality],['Ideals',character.ideals],['Bonds',character.bonds],['Flaws',character.flaws]].map(([label,value])=><TextSection key={label} label={label} value={value}/>)}</details>
+    <details className="journal-sheet-notes"><summary>Additional spell notes & personal effects</summary><div className="journal-note-grid"><TextSection label="Additional spell notes" value={character.spells}/><TextSection label="Personal effects (RP only)" value={character.inventory}/></div></details>
+    <details className="journal-sheet-notes"><summary>Personality & character history</summary><div className="journal-note-grid"><TextSection label="Background" value={character.background}/>{[['Personality',character.personality],['Ideals',character.ideals],['Bonds',character.bonds],['Flaws',character.flaws]].map(([label,value])=><TextSection key={label} label={label} value={value}/>)}</div></details>
   </div>;
 }
 export function MemberDirectory({members,currentRole,onChangeRole,onChangeStanding}){
