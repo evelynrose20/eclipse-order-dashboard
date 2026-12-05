@@ -4,11 +4,11 @@ import {parseDiceFormula,statusLabel,canRequestTransition,sheetCheckFormula} fro
 test('normal D&D expression',()=>{
  assert.deepEqual(parseDiceFormula(' 2D6 + 4 '),{ok:true,count:2,sides:6,mode:'normal',modifier:4,normalized:'2d6+4'});
 });
-test('advantage and disadvantage require 2d20',()=>{
+test('keep highest and lowest work with any valid dice pool',()=>{
  assert.equal(parseDiceFormula('2d20kh1+3').mode,'kh1');
  assert.equal(parseDiceFormula('2d20kl1-2').mode,'kl1');
- assert.equal(parseDiceFormula('3d20kh1').ok,false);
- assert.equal(parseDiceFormula('2d8kh1').ok,false);
+ assert.equal(parseDiceFormula('3d20kh1').ok,true);
+ assert.equal(parseDiceFormula('2d8kh1').ok,true);
 });
 test('limits reject malformed and excessive rolls',()=>{
  for(const expr of ['','0d20','21d20','2d999','1d20+999','1d20;drop','1d20/2']){
