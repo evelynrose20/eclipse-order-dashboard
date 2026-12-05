@@ -6,13 +6,17 @@ import {syncWorkshopBuyOrders,workshopDemandProfile} from '../src/workshop-excha
 const migration=readFileSync(new URL('../sql/108_workshop_exchange_demand.sql',import.meta.url),'utf8');
 const moduleCode=readFileSync(new URL('../src/workshop-exchange.js',import.meta.url),'utf8');
 
-function mock(){
+function mock({vita=false}={}){
  const schedules=new Map(),contracts=new Map(),creations=[];
  let next=1;
  const key=(kind,id)=>kind+':'+id;
  const pool={
+  execute:async sql=>{
+   if(sql.includes('FROM hydra_vita_research_tracks'))return [vita?[{code:'fractionation',unlocked_at:'2026-01-01'},{code:'lower-fractionation',unlocked_at:'2026-01-01'},{code:'applied-alchemy',unlocked_at:'2026-01-01'}]:[]];
+   throw Error('Unexpected VITA certification query: '+sql);
+  },
   query:async sql=>{
-   if(sql.includes('FROM fc_materials'))return [[{id:'night-bloom',name:'Night Bloom',category:'botanical'}]];
+   if(sql.includes('FROM fc_materials'))return [[{id:'night-bloom',name:'Night Bloom',category:'botanical'},{id:'vita-therapeutic-tonic',name:'VITA Restorative Tonic',category:'supply'},{id:'vita-genetic-sample',name:'Genetic Sample',category:'refined'}]];
    if(sql.includes('FROM fc_equipment_templates'))return [[{id:'field-kit',name:'Field Kit',slot:'tool'}]];
    if(sql.includes('FROM order_factions'))return [[{id:'merchant-guild',name:'Merchant Guild'}]];
    if(sql.includes('FROM accounts'))return [[{id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'}]];
@@ -80,6 +84,18 @@ test('finished orders replenish only after cooldown and not while paused',async(
  sim.contracts.get(renewed).status='paused';
  sim.schedules.get('material:night-bloom').ready=true;
  assert.equal(await syncWorkshopBuyOrders(sim.pool),0);
+});
+test('VITA orders appear only after certification and never include raw specimens',async()=>{
+ const before=mock();
+ assert.equal(await syncWorkshopBuyOrders(before.pool),2);
+ assert.equal(before.creations.some(x=>x.args[4]==='vita-therapeutic-tonic'),false);
+ const after=mock({vita:true});
+ assert.equal(await syncWorkshopBuyOrders(after.pool),3);
+ const medicine=after.creations.find(x=>x.args[4]==='vita-therapeutic-tonic');
+ assert.ok(medicine);
+ assert.equal(after.creations.some(x=>x.args[4]==='vita-genetic-sample'),false);
+ assert.ok(medicine.args[8]>=45);
+ assert.match(medicine.args[2],/Experimental quality/);
 });
 test('demand values stay within contract quantity, price and reputation limits',()=>{
  for(const id of ['night-bloom','iron-ingot','aether-ink','field-kit']){
