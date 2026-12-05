@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import './vita-research.css';
 
-const title=id=>({'chamber-breast-milk':'Upper chamber fluid','chamber-secondary-fluid':'Secondary chamber fluid','iron-ingot':'Iron ingot','moonstone':'Moonstone fragment','veiled-essence':'Veiled essence'})[id]||id;
+const title=id=>({'chamber-breast-milk':'Upper chamber fluid','chamber-secondary-fluid':'Secondary chamber fluid','iron-ingot':'Iron ingot','moonstone':'Moonstone fragment','veiled-essence':'Veiled essence','wild-herbs':'Wild herbs'})[id]||id;
 const units=n=>Number(n||0).toFixed(1);
 const dt=s=>s?new Date(s).toLocaleString():'—';
 export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{}}){
@@ -69,7 +69,7 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
     </div>;
    })}
   </section>
-  <section className="vita-card"><div className="vita-section-head"><h3>Permanent preservation tanks</h3><span>25.0 units per vessel</span></div>
+  <section className="vita-card"><div className="vita-section-head"><h3>Permanent preservation tanks</h3><span>25.0 base · up to 125.0 with research</span></div>
    <p>Sealed material does not spoil. Each tank holds a mixture of upper and secondary fluid stock, tracked as separate lots. Material must be sealed before its ordinary 72-hour deadline.</p>
    <div className="vita-tank-grid">{tanks.map(t=><article className="vita-tank" key={t.id}><div className="vita-tank-art"><i className="fa-solid fa-flask"/><span style={{height:Math.min(100,100*Number(t.used)/Number(t.capacity))+'%'}}/></div><div><strong>{t.name}</strong><small>Tank #{t.id} · Permanently sealed</small><span>{units(t.used)} / {units(t.capacity)} units</span>{(data.contents||[]).filter(c=>Number(c.tank_id)===Number(t.id)).map(c=><small key={c.id}>{title(c.material_id)} · {units(c.quantity)} · {c.source_name}</small>)}</div></article>)}{!tanks.length&&<p>No preservation vessels have been constructed.</p>}</div>
    <div className="vita-costs"><strong>Construction requirements · per tank</strong>{data.cost.map(([id,n])=><span key={id}>{n} × {title(id)} <small>({allStock(id)} in Workshop)</small></span>)}</div>
