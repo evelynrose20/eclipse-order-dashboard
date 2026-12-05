@@ -16,5 +16,5 @@ CREATE TABLE IF NOT EXISTS hydra_vita_refine_quality_stock (
 SET @migrate202 := (SELECT COUNT(*)=0 FROM schema_migrations WHERE version='202_vita_refinement_quality');
 INSERT INTO hydra_vita_refine_quality_stock(material_id,quality,quantity)
  SELECT material_id,'normal',quantity FROM hydra_vita_refine_stock WHERE quantity>0 AND @migrate202=1
- ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity);
+;
 INSERT IGNORE INTO schema_migrations(version) VALUES('202_vita_refinement_quality');
