@@ -10,7 +10,8 @@ const PROJECTS=[
  {code:'reservoir-expansion',number:'II',label:'Expanded Preservation',description:'Increase the capacity of certified storage vessels.',icon:'fa-arrows-up-down'},
  {code:'production-research',number:'III',label:'Chamber Optimization',description:'Develop opt-in, individually funded production improvements.',icon:'fa-gauge-high'},
  {code:'fractionation',number:'IV',label:'Biological Fractionation',description:'Unlock the refinement apparatus and upper-fluid separation.',icon:'fa-microscope'},
- {code:'lower-fractionation',number:'V',label:'Reproductive Biochemistry',description:'Research separately classified secondary-fluid refinement.',icon:'fa-dna'}
+ {code:'lower-fractionation',number:'V',label:'Reproductive Biochemistry',description:'Research separately classified secondary-fluid refinement.',icon:'fa-dna'},
+ {code:'applied-alchemy',number:'VI',label:'Applied Alchemy',description:'Research fictional medicines, cultivation compounds and marketable supplies.',icon:'fa-prescription-bottle'}
 ];
 const statusOf=(project,unlocked)=>unlocked?'Certified':project?.state==='active'?'In progress':project?.state==='paused'?'Paused':project?.state==='pending'?'Awaiting review':project?.state==='completed'?'Completed':project?.state==='failed'?'Failed':project?.state==='draft'?'Draft':'Not started';
 const isUnlocked=(data,code)=>code==='preservation'?Boolean(data.unlocked):Boolean(data.tracks?.find(t=>t.code===code)?.unlocked_at);
@@ -62,7 +63,7 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
  return <section className="vita-research">
   <header className="vita-hub-header">
    <div><small>HYDRA · RNA / RESEARCH & ALCHEMY</small><h2>Project VITA</h2><p>Biological research, preservation and the equipment developed by your household.</p></div>
-   <div className="vita-hub-actions"><div><strong>{unlockedCount} / 5</strong><small>certified projects</small></div><button type="button" disabled={busy} onClick={()=>load().catch(e=>setError(e.message))}><i className="fa-solid fa-rotate"/> Refresh</button></div>
+   <div className="vita-hub-actions"><div><strong>{unlockedCount} / {PROJECTS.length}</strong><small>certified projects</small></div><button type="button" disabled={busy} onClick={()=>load().catch(e=>setError(e.message))}><i className="fa-solid fa-rotate"/> Refresh</button></div>
   </header>
   {error&&<p className="vita-alert" role="alert">{error.replaceAll('_',' ')}</p>}
   {notice&&<p className="vita-notice" role="status">{notice}</p>}
@@ -79,7 +80,7 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
       <span className="vita-bloodline-number">{def.number}</span><div><strong>{def.label}</strong><small>{statusOf(p,done)}</small></div><i className={'fa-solid '+(done?'fa-check-circle':'fa-book-open')}/>
      </button>})}
     </aside>
-    <div className="vita-bloodline-welcome"><small>HYDRA · VITA RESEARCH CHRONICLE</small><h3>Five research chapters</h3><p>Select a chapter from the chronicle to view its objectives, resource requirements and certification. Research progress is maintained in Hydra's existing RNA records.</p><div className="vita-bloodline-overview"><div><strong>{unlockedCount}</strong><small>Certified</small></div><div><strong>{PROJECTS.length-unlockedCount}</strong><small>Not certified</small></div></div></div>
+    <div className="vita-bloodline-welcome"><small>HYDRA · VITA RESEARCH CHRONICLE</small><h3>Six research chapters</h3><p>Select a chapter from the chronicle to view its objectives, resource requirements and certification. Research progress is maintained in Hydra's existing RNA records.</p><div className="vita-bloodline-overview"><div><strong>{unlockedCount}</strong><small>Certified</small></div><div><strong>{PROJECTS.length-unlockedCount}</strong><small>Not certified</small></div></div></div>
    </div>
   </>}
   {section==='projects'&&selectedDef&&<div className="vita-bloodline-layout vita-project-detail"><aside className="vita-bloodline-directory" aria-label="VITA research chronicle"><div className="vita-bloodline-directory-heading">Research chronicle</div>{PROJECTS.map(def=>{const p=getProject(def.code),done=isUnlocked(data,def.code);return <button type="button" key={def.code} aria-current={chosen===def.code?'page':undefined} className={'vita-bloodline-entry '+(chosen===def.code?'current':'')} onClick={()=>setChosen(def.code)}><span className="vita-bloodline-number">{def.number}</span><div><strong>{def.label}</strong><small>{statusOf(p,done)}</small></div><i className={'fa-solid '+(done?'fa-check-circle':'fa-book-open')}/></button>})}</aside><div className="vita-bloodline-detail">
