@@ -13,7 +13,11 @@ const ROLLS=[
  {id:'disadvantage',name:'Disadvantage',formula:'2d20kl1+0',dc:true},
  {id:'custom',name:'Custom',formula:'1d20+0'}
 ];
-export default function DiceTray({encounter,canDirect,working,action,onOpenFull,canRoll=canDirect,requestedKind,compact=false,publicOnly=false}){
+export default function DiceTray({encounter,canDirect,working,action,onOpenFull,canRoll=canDirect,requestedKind,compact=false,publicOnly=false,readOnly=false,macroOwner=''}){
+ const macroKey='hydra-dice-macros:'+macroOwner;
+ const [macros,setMacros]=useState(()=>{try{return JSON.parse(localStorage.getItem(macroKey)||'[]').filter(m=>m&&typeof m.name==='string'&&parseDiceFormula(m.formula).ok).slice(0,30)}catch{return []}});
+ const [macroName,setMacroName]=useState('');
+ function saveMacros(next){try{localStorage.setItem(macroKey,JSON.stringify(next));setMacros(next)}catch{setError('Unable to save dice favorites on this device.')}}
  const [kind,setKind]=useState('custom');
  const [formula,setFormula]=useState('1d20+0');
  const [visibility,setVisibility]=useState('public');
@@ -58,6 +62,7 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
    {selected.target&&<label className="dice-tray-wide"><span>Target</span><select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose target</option>{encounter.combatants.map(c=><option key={c.id} value={c.id}>{c.name}{c.ac!=null?' · AC '+c.ac:''}</option>)}</select></label>}
    {canDirect&&<label className="dice-tray-wide"><span>Visibility</span><select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Public roll</option><option value="gm_private">GM only</option></select></label>}
   </div>
+  {!readOnly&&macroOwner&&<details><summary>Saved dice macros</summary><div className="dice-tray-roll-fields"><label><span>Name</span><input maxLength={40} value={macroName} onChange={e=>setMacroName(e.target.value)}/></label><button type="button" disabled={!parsed.ok||!macroName.trim()||macros.length>=30} onClick={()=>{saveMacros([...macros,{name:macroName.trim(),formula:parsed.normalized}]);setMacroName('')}}>Save formula</button></div>{macros.map((m,i)=><div className="dice-tray-history-row" key={i}><button type="button" onClick={()=>{setKind('custom');setFormula(m.formula)}}>{m.name} · {m.formula}</button><button type="button" aria-label={'Delete '+m.name} onClick={()=>saveMacros(macros.filter((_,j)=>j!==i))}>×</button></div>)}</details>}
   {!parsed.ok&&<p className="dice-tray-validation" role="alert">{parsed.error}</p>}
   <button type="button" className="dice-tray-roll-button" disabled={!enabled} onClick={roll}><i className="fa-solid fa-dice-d20"/> {rolling?'Rolling…':'Roll '+selected.name}</button>
   {(latest||history.length>0)&&<div className="dice-tray-result" role="status"><span>LAST ROLL</span><strong>{(latest||history.at(0)).total}</strong><small>{(latest||history.at(0)).formula}</small></div>}
