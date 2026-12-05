@@ -9,16 +9,18 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
  const [tankName,setTankName]=useState('VITA Preservation Vessel');
  const [selection,setSelection]=useState({tank_id:'',source:'batch',batch_id:'',material_id:'chamber-breast-milk',quantity:1});
  const [withdrawals,setWithdrawals]=useState({});
+ const [researchAmounts,setResearchAmounts]=useState({});
  async function load(){setData(await request('/vita'))}
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function action(action,values={}){
   if(busy||readOnly)return;
   setBusy(true);setError('');setNotice('');
-  try{await request('/vita',{method:'POST',body:{action,...values}});await load();setNotice(action==='initiate'?'Project VITA was opened in the RNA research registry.':action==='build'?'Preservation vessel constructed.':action==='preserve'?'Samples sealed for indefinite preservation.':'Protected samples withdrawn to Workshop with a 72-hour shelf life.')}
+  try{await request('/vita',{method:'POST',body:{action,...values}});await load();setNotice(action==='initiate'?'Project VITA was opened in the RNA research registry.':action==='build'?'Preservation vessel constructed.':action==='preserve'?'Samples sealed for indefinite preservation.':action==='contribute'?'Research materials recorded.':'Protected samples withdrawn to Workshop with a 72-hour shelf life.')}
   catch(e){setError(e.message||'Project VITA operation failed')}finally{setBusy(false)}
  }
  if(!data)return <div className="vita-research"><p role="status">{error||'Opening Project VITA…'}</p></div>;
  const project=data.project,unlocked=Boolean(data.unlocked),tanks=data.tanks||[];
+ const researchInputs=(data.research_inputs||[]).filter(x=>Number(x.phase_index)===Number(project?.phase_index));
  const allStock=id=>Number((data.stock||[]).find(s=>s.material_id===id)?.quantity||0);
  const projectedId=selection.tank_id||String(tanks[0]?.id||''),activeTank=tanks.find(t=>String(t.id)===String(projectedId));
  const available=activeTank?Math.max(0,Number(activeTank.capacity)-Number(activeTank.used)):0;
@@ -36,6 +38,11 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
    {!project?<><p>The household must complete research before permanent preservation can be used. Starting this project creates a formal RNA record with three phases, findings and a required approval.</p>{!readOnly&&<button type="button" disabled={busy} onClick={()=>action('initiate')}><i className="fa-solid fa-book-medical"/> Begin Project VITA I</button>}</>:
    <><p>Complete the phases in RNA's existing research system. The design unlocks only after the project is completed and its findings are approved.</p>
     <ol className="vita-phases">{(project.plan||[]).map((phase,i)=><li key={i} className={i<Number(project.phase_index)||unlocked?'complete':i===Number(project.phase_index)?'active':''}><strong>{phase.title}</strong><small>{phase.days} day minimum · {phase.objectives.length} objectives{phase.rolls?' · RP rolls':''}</small></li>)}</ol>
+    <div className="vita-research-reagents"><h4>Required research materials · current phase</h4>{researchInputs.map(input=>{
+      const missing=Math.max(0,Number(input.required_quantity)-Number(input.contributed_quantity));
+      const amount=Number(researchAmounts[input.material_id]??missing);
+      return <div className="vita-held-row" key={input.material_id}><div><strong>{title(input.material_id)}</strong><small>{input.contributed_quantity} / {input.required_quantity} supplied · {allStock(input.material_id)} in Workshop</small></div>{missing>0&&project.state==='active'&&!readOnly&&<div><input aria-label={'Research contribution amount for '+title(input.material_id)} type="number" min="1" max={Math.min(missing,allStock(input.material_id))} step="1" value={researchAmounts[input.material_id]??missing} onChange={e=>setResearchAmounts(v=>({...v,[input.material_id]:e.target.value}))}/><button type="button" disabled={busy||!Number.isInteger(amount)||amount<1||amount>missing||amount>allStock(input.material_id)} onClick={()=>action('contribute',{material_id:input.material_id,quantity:amount})}>Contribute</button></div>}{!missing&&<span className="vita-reagent-complete">Supplied</span>}</div>;
+    })}{!project||project.state==='draft'?<p>Start the RNA project before delivering samples.</p>:null}</div>
     <p className="vita-research-state">Status: {project.state} · Review: {project.review_state||'not submitted'}</p>
     <button type="button" onClick={()=>onOpenProject(project.id)}>Open RNA research dossier</button>
    </>}
