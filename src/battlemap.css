@@ -104,3 +104,5 @@
 
 /* Player and allied NPC identities must match their legend, including tabletop overrides. */
 .eo-local .hydra-tabletop .tabletop-map .map-token.player-token{background:#39212b;border-color:#caa2af}.eo-local .hydra-tabletop .tabletop-map .map-token.npc-ally{background:#24453f;border-color:#85c9b8}.eo-local .hydra-tabletop .map-legend-ally{background:#39212b;border:1px solid #caa2af}.eo-local .hydra-tabletop .map-legend-npc-ally{background:#24453f;border:1px solid #85c9b8}
+
+.battlemap-panel .map-token{width:calc(clamp(40px,5vw,64px)*var(--token-scale,1));height:calc(clamp(40px,5vw,64px)*var(--token-scale,1))}.map-token .token-portrait{z-index:1}.combat-token-preview{width:72px;height:72px;border:2px solid #c6a16a;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#39212b;color:#f0e5dc;font-weight:700;flex:none}.combat-token-preview img{width:100%;height:100%;object-fit:cover}
