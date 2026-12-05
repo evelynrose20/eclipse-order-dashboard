@@ -29,9 +29,9 @@ function MaterialInputs({inputs,stock,editable,busy,onContribute}){
   </div>;
  })}</div>;
 }
-export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{},mode='all'}){
+export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{},mode='all',initialEquipmentTab='tanks'}){
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const [section,setSection]=useState(mode==='equipment'?'equipment':'projects'),[chosen,setChosen]=useState(null),[equipmentTab,setEquipmentTab]=useState('tanks');
+ const [section,setSection]=useState(mode==='equipment'?'equipment':'projects'),[chosen,setChosen]=useState(null),[equipmentTab,setEquipmentTab]=useState(initialEquipmentTab);
  const [tankName,setTankName]=useState('VITA Preservation Vessel'),[targetCharacter,setTargetCharacter]=useState(''),[targetChannel,setTargetChannel]=useState('upper');
  const [selection,setSelection]=useState({tank_id:'',source:'reservoir',channel:'upper',batch_id:'',material_id:'chamber-breast-milk',quantity:1});
  const [withdrawals,setWithdrawals]=useState({});
@@ -82,8 +82,7 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
     <div className="vita-bloodline-welcome"><small>HYDRA · VITA RESEARCH CHRONICLE</small><h3>Five research chapters</h3><p>Select a chapter from the chronicle to view its objectives, resource requirements and certification. Research progress is maintained in Hydra's existing RNA records.</p><div className="vita-bloodline-overview"><div><strong>{unlockedCount}</strong><small>Certified</small></div><div><strong>{PROJECTS.length-unlockedCount}</strong><small>Not certified</small></div></div></div>
    </div>
   </>}
-  {section==='projects'&&selectedDef&&<div className="vita-project-detail">
-   <button className="vita-back" type="button" onClick={()=>setChosen(null)}><i className="fa-solid fa-arrow-left"/> All VITA projects</button>
+  {section==='projects'&&selectedDef&&<div className="vita-bloodline-layout vita-project-detail"><aside className="vita-bloodline-directory" aria-label="VITA research chronicle"><div className="vita-bloodline-directory-heading">Research chronicle</div>{PROJECTS.map(def=>{const p=getProject(def.code),done=isUnlocked(data,def.code);return <button type="button" key={def.code} aria-current={chosen===def.code?'page':undefined} className={'vita-bloodline-entry '+(chosen===def.code?'current':'')} onClick={()=>setChosen(def.code)}><span className="vita-bloodline-number">{def.number}</span><div><strong>{def.label}</strong><small>{statusOf(p,done)}</small></div><i className={'fa-solid '+(done?'fa-check-circle':'fa-book-open')}/></button>})}</aside><div className="vita-bloodline-detail">
    <div className="vita-detail-heading"><div><small>PROJECT VITA {selectedDef.number}</small><h3>{selectedDef.label}</h3><p>{project?.description||selectedDef.description}</p></div><span className={certified?'vita-pill certified':'vita-pill'}>{statusOf(project,certified)}</span></div>
    {!project?<div className="vita-hub-panel"><h4>Research not yet registered</h4><p>Begin VITA I to register its three research phases in RNA. The other branches are seeded automatically as draft research records.</p>{chosen==='preservation'&&!readOnly&&<button type="button" disabled={busy} onClick={()=>action('initiate')}><i className="fa-solid fa-plus"/> Register Project VITA I</button>}</div>:
    <>
@@ -96,12 +95,12 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
      <MaterialInputs key={chosen+':'+phase} inputs={inputs} stock={stock} busy={busy} editable={!readOnly&&project.state==='active'} onContribute={(input,amount)=>chosen==='preservation'?action('contribute',{material_id:input.material_id,quantity:amount}):action('contribute_track',{track_code:chosen,material_id:input.material_id,quantity:amount})}/>
      <p className="vita-muted">After contributing materials, complete the RP objectives, journals and phase progression in the linked RNA dossier.</p>
     </div>}
-    {certified&&<div className="vita-hub-panel vita-certified-panel"><i className="fa-solid fa-check-circle"/><div><h4>Research certified</h4><p>This project's unlock is permanent. {chosen==='fractionation'?'The Refinement Lab now appears in RNA.':chosen==='lower-fractionation'?'The Refinement Lab now includes secondary-fluid recipes.':'Its equipment is available in the Unlocked equipment workspace when applicable.'}</p>{hasEquipment&&['preservation','reservoir-expansion','production-research'].includes(chosen)&&<button type="button" onClick={()=>{setSection('equipment');setEquipmentTab(chosen==='production-research'?'optimization':'tanks')}}>Open equipment</button>}</div></div>}
+    {certified&&<div className="vita-hub-panel vita-certified-panel"><i className="fa-solid fa-check-circle"/><div><h4>Research certified</h4><p>This project's unlock is permanent. {chosen==='fractionation'?'The Refinement Lab is now available in Extraction Chamber.':chosen==='lower-fractionation'?'The Refinement Lab now includes secondary-fluid recipes.':'Its equipment is available in the Extraction Chamber equipment tabs when applicable.'}</p>{mode==='all'&&hasEquipment&&['preservation','reservoir-expansion','production-research'].includes(chosen)&&<button type="button" onClick={()=>{setSection('equipment');setEquipmentTab(chosen==='production-research'?'optimization':'tanks')}}>Open equipment</button>}</div></div>}
    </>}
-  </div>}
+  </div></div>}
   {section==='equipment'&&hasEquipment&&<>
    <div className="vita-hub-heading"><h3>Certified equipment</h3><p>Only research-backed facilities and upgrades appear here. Locked systems stay in their research dossiers.</p></div>
-   <nav className="vita-equipment-nav" aria-label="VITA equipment">{data.unlocked&&<button type="button" className={equipmentTab==='tanks'?'active':''} onClick={()=>setEquipmentTab('tanks')}>Preservation tanks</button>}{trackUnlocked('production-research')&&<button type="button" className={equipmentTab==='optimization'?'active':''} onClick={()=>setEquipmentTab('optimization')}>Chamber optimization</button>}</nav>
+   {mode==='all'&&<nav className="vita-equipment-nav" aria-label="VITA equipment">{data.unlocked&&<button type="button" className={equipmentTab==='tanks'?'active':''} onClick={()=>setEquipmentTab('tanks')}>Preservation tanks</button>}{trackUnlocked('production-research')&&<button type="button" className={equipmentTab==='optimization'?'active':''} onClick={()=>setEquipmentTab('optimization')}>Chamber optimization</button>}</nav>}
    {equipmentTab==='tanks'&&data.unlocked&&<>
     <div className="vita-hub-panel"><div className="vita-panel-heading"><h4>Preservation vessels</h4><span>{tanks.length} constructed · indefinite storage</span></div>
      <div className="vita-tank-grid">{tanks.map(t=><article className="vita-tank" key={t.id}><div className="vita-tank-art"><i className="fa-solid fa-flask"/><span style={{height:Math.min(100,100*Number(t.used)/Number(t.capacity))+'%'}}/></div><div><strong>{t.name}</strong><small>Level {t.upgrade_level||0} · Tank #{t.id}</small><span>{units(t.used)} / {units(t.capacity)} units</span>{(data.contents||[]).filter(c=>Number(c.tank_id)===Number(t.id)&&Number(c.quantity)>0).map(c=><small key={c.id}>{name(c.material_id)} · {units(c.quantity)} · {c.material_type}</small>)}
