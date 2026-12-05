@@ -90,3 +90,60 @@ The player's **Allow chamber seating** permission remains separate and fully rev
 The two new projects are created by the Project VITA page when an authorized RNA member first visits it. Their default owners are the currently active Domina account if present, otherwise the seeding researcher. The owner can use the existing RNA collaboration tools to assign team members.
 
 **Deploy migration:** `199_vita_expansion_research.sql`, via `npm run setup:local` after the previous Project VITA migrations.
+
+## VITA IV — Biological Fractionation
+
+The following refinement features remain **invisible and inaccessible before RNA certifies VITA IV**. A direct API request to the locked laboratory is rejected. Only the research dossier exists before unlocking.
+
+**Research phases and consumed materials:**
+
+| Phase | Duration | Contributed materials | RP requirements |
+| --- | --- | --- | --- |
+| I — Sample composition | 0 days | 2 upper fluid, 3 wild herbs | Sample identities, observations, composition study |
+| II — Apparatus construction | 1 day | 5 iron ingots, 3 moonstone fragments, 2 veiled essences | Blueprint design, separation simulation, preliminary trial |
+| III — RNA validation | 1 day | 2 upper fluid, 3 veiled essences | Controlled output demonstration and certified procedure |
+
+After certification, Domina can construct the **Refinement Apparatus** from 10 iron ingots, 6 moonstone fragments, and 5 veiled essences. Each of three apparatus upgrades costs 5 iron ingots, 3 moonstone fragments, and 3 veiled essences, reducing processing duration by 15 percentage points per level (minimum 30 seconds). It does not increase character collection allowances.
+
+**Upper recipes:** Nutrient Separation, Protein Isolation, Immune Concentration, Oligosaccharide Drying. Each recipe consumes 4–5 input units and a reagent, and yields one or two material types.
+
+## VITA V — Reproductive Biochemistry
+
+This is a separate seeded RNA project, required to unlock the specialist secondary-fluid refinement recipes.
+
+| Phase | Duration | Contributed materials | RP requirements |
+| --- | --- | --- | --- |
+| I — Sample classification | 0 days | 2 secondary fluid, 3 wild herbs | Classification, source documentation and sample privacy |
+| II — Separate processing lines | 1 day | 4 moonstone, 3 veiled essences | Parallel processing tests, strict category separation |
+| III — Specialist validation | 1 day | 2 secondary fluid, 4 iron ingots | Certification of special outputs and labeling |
+
+**Cervicovaginal-category recipes:** Mucin Isolation, Organic Acid Separation, Cellular Sample Isolation, Protective Protein Recovery.
+
+**Seminal-category recipes:** Saccharide Isolation, Enzyme Isolation, Mineral Reduction, Genetic Sample Isolation.
+
+Secondary-fluid lots tagged `mixed`, `other`, or `unclassified` are **not eligible** for the specialized category recipes. The source classification is carried from the original collection through batch transfer, preserved storage, and Workshop lots.
+
+## Laboratory workflow
+
+1. Enter RNA → Refinement Lab **after VITA IV is approved**. The tab and API are locked before approval.
+2. Construct the apparatus from Workshop resources, then choose an unlocked recipe.
+3. Select a **fresh compatible** source: live chamber reservoir, fresh batch, VITA-preserved lot or a classified Workshop lot.
+4. The backend deducts the actual sample and reagent **once**, inside a database transaction, and starts a timed processing job.
+5. The frontend illustrates the active process with smooth source draining, animated liquid pipes, rising output vessels, or falling dry particles. This visual progress represents the running job and does not credit stock early.
+6. When the job's completion time is reached, the API resolves it transactionally and places the products into distinct output tanks. The job cannot complete twice.
+7. Transfer the resulting **whole output units** into Household Workshop inventory when needed. Crafting consumes the transferred stock as normal.
+
+The Refinement Lab handles one processing job at a time. Input material types, material quantities, reagent stock, and research unlocks are validated on the server. Sources that have spoiled, have insufficient stock or carry an incompatible classification are rejected.
+
+## Seeded downstream Workshop recipes
+
+- **VITA Culture Medium:** 2 Nutrient Fraction + 1 Oligosaccharide Powder + 2 Wild Herbs
+- **VITA Preservation Gel:** 2 Protein Concentrate + 1 Mucin Concentrate + 1 Veiled Essence
+- **VITA Infirmary Serum:** 1 Immune Fraction + 1 Protective Protein Fraction + 1 Moonstone
+- **VITA Botanical Reagent:** 1 Organic Acid Fraction + 1 Saccharide Fraction + 1 Duskbloom
+- **VITA Research Vials:** 1 Cellular Sample + 1 Iron Ingot
+- **VITA Compatibility Kit:** 1 Genetic Sample + 1 Enzyme Fraction + 1 Moonstone
+
+The Workshop only shows and allows recipes/materials after the required research branch is certified. VITA IV makes the initial upper-branch materials and Culture Medium available; VITA V exposes the specialist lower-branch ingredients and the recipes that use them.
+
+**Migration:** `200_vita_refinement_lab.sql`. Run `npm run setup:local` and restart the API and frontend. Production ratios and biological benefits are **fictional game mechanics**, not real extraction guidance.
