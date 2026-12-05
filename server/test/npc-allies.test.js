@@ -17,11 +17,13 @@ function mock(role='domina'){
   if(sql.startsWith('SELECT a.id'))return [[{id:dmId,account_role:role}]];
   if(sql.startsWith('SELECT * FROM order_encounters WHERE'))return [[event]];
   if(sql.startsWith('SELECT * FROM order_monster_templates WHERE'))return [[{
-   id:templateId,name:'Wandering Guardian',initiative_bonus:4,hit_points:25,armor_class:14,actions:'Protect ally',notes:'Friendly NPC'
+   id:templateId,name:'Wandering Guardian',initiative_bonus:4,hit_points:25,armor_class:14,actions:'Protect ally',notes:'Friendly NPC',token_profile:JSON.stringify({portrait:'https://example.com/guardian.png',size:1.5,maxMp:8,moveLimit:25,abilities:[{name:'Strike',kind:'attack',formula:'1d20+2',damageFormula:'1d6',targetMode:'target',range:3}]})
   }]];
   if(sql.startsWith('INSERT INTO order_combatants'))return [{affectedRows:1}];
+  if(sql.startsWith('UPDATE order_encounters SET tactical_state='))return [{affectedRows:1}];
   throw Error('Unexpected SQL: '+sql);
  }};
+ pool.getConnection=async()=>({execute:pool.execute,beginTransaction:async()=>{},commit:async()=>{},rollback:async()=>{},release:()=>{}});
  return {pool,statements,event};
 }
 test('GM can add an NPC ally with no player account or character record',async()=>{
@@ -41,6 +43,12 @@ test('saved NPC stat block can be deployed as ally or hostile enemy',async()=>{
   const inserted=statements.find(row=>row.sql.startsWith('INSERT INTO order_combatants'));
   assert.equal(inserted.args[3],kind);
   assert.equal(inserted.args[5],25);
+  const saved=statements.find(row=>row.sql.startsWith('UPDATE order_encounters SET tactical_state='));
+  const meta=JSON.parse(saved.args[0]).tokens[result.body];
+  assert.equal(meta.portrait,'https://example.com/guardian.png');
+  assert.equal(meta.mp,8);
+  assert.equal(meta.moveLimit,25);
+  assert.equal(meta.abilities[0].damageFormula,'1d6');
  }
 });
 test('server rejects unsupported sides and does not accept a friendly player impersonation',async()=>{
