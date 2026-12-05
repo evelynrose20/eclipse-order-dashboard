@@ -1,7 +1,8 @@
+import {abilityArea} from './ability-area.js';
 import {attackOutcome} from './combat-hit.js';
 import {populateClassCombat} from './combat-class-abilities.js';
 import {movementDistance,movementBlocked} from './movement-budget.js';
-import {tacticalView,positionOf,visiblePosition} from './tactical-state.js';
+import {tacticalView,positionOf,visiblePosition,containsOverlay} from './tactical-state.js';
 import {evaluateExpression,parseExpression} from './dice-expression.js';
 import {randomUUID,randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
@@ -86,7 +87,7 @@ export async function diceRoute(pool,req,path){
      const round=Number(locked.round_number),turn=Number(locked.turn_index);
      const used=meta?.actionRound===round&&meta?.actionTurn===turn?meta.actionsUsed||0:0;
      if(charged&&used>=1){await cn.rollback();return err(409,'action_already_used')}
-     let cost=0,body=b,entry=null,areaTargets=null;
+     let cost=0,body=b,entry=null,areaTargets=null,area=null;
      if(ability){
       if(!Number.isInteger(b.abilityIndex)||b.abilityIndex<0){await cn.rollback();return err(400,'invalid_ability')}
       entry=meta.abilities?.[b.abilityIndex];
@@ -102,8 +103,10 @@ export async function diceRoute(pool,req,path){
        const p=b.ground,cols=locked.map_columns||16,rows=locked.map_rows||10,from=positionOf(actor,cols,rows);
        if(!p||![p.x,p.y].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1)||!from){await cn.rollback();return err(400,'ground_target_required')}
        if(movementDistance(from,p,cols,rows,state.scale)>entry.range||movementBlocked(from,p,state.overlays)){await cn.rollback();return err(409,'ground_target_unreachable')}
-       areaTargets=roster.filter(c=>{const to=positionOf(c,cols,rows);return to&&movementDistance(p,to,cols,rows,state.scale)<=entry.radius&&!movementBlocked(p,to,state.overlays)});
-       if(!areaTargets.length){await cn.rollback();return err(409,'no_targets_in_area')}
+       area=abilityArea(entry,from,p,cols,rows,state.scale,director);
+       if(!area){await cn.rollback();return err(400,'invalid_ability_area')}
+       areaTargets=roster.filter(c=>{const to=positionOf(c,cols,rows);return to&&Number(c.hp)>0&&(entry.kind!=='damage'||c.id!==actor.id)&&containsOverlay(area,to,cols,rows)&&!movementBlocked({x:area.x,y:area.y},to,state.overlays)});
+       if(!areaTargets.length&&!(entry.kind==='damage'&&entry.castRounds)){await cn.rollback();return err(409,'no_targets_in_area')}
       }
       if(mode==='target'){
        const victim=roster.find(c=>c.id===targetId),cols=locked.map_columns||16,rows=locked.map_rows||10;
@@ -122,6 +125,14 @@ export async function diceRoute(pool,req,path){
       const target=roster.find(c=>c.id===body.target_id);
       const observers=roster.filter(c=>c.player_account_id===u.id).map(c=>{const p=positionOf(c,locked.map_columns||16,locked.map_rows||10);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
       if(!target||(target.player_account_id!==u.id&&(state.tokens?.[target.id]?.hidden||((state.lighting||state.overlays.some(r=>r.kind==='fog'))&&!visiblePosition(positionOf(target,locked.map_columns||16,locked.map_rows||10),observers,state,locked.map_columns||16,locked.map_rows||10))))){await cn.rollback();return err(404,'target_not_found')}
+     }
+     if(area&&entry.kind==='damage'&&entry.castRounds){
+      if(state.overlays.length>=100){await cn.rollback();return err(409,'too_many_map_objects')}
+      const result=await createRoll(cn,u,e.id,body,director);if(result.status>=400){await cn.rollback();return result}
+      await cn.execute('UPDATE order_encounter_rolls SET hp_applied=1 WHERE id=?',[result.body.id]);
+      state.overlays.push({...area,casterId:actor.id,damage:result.body.total,resolveRound:round+entry.castRounds});
+      state.tokens[actor.id]={...meta,mp:(meta.mp||0)-cost,abilities:meta.abilities.map((a,i)=>i===b.abilityIndex?{...a,readyRound:round+Math.max(entry.cooldown||0,entry.castRounds),castReady:0}:a),...(charged?{actionRound:round,actionTurn:turn,actionsUsed:used+1}:{})};
+      await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),e.id]);await cn.commit();return ok({casting:true,readyRound:round+entry.castRounds});
      }
      // Delayed abilities are prepared first, then manually released on a later turn.
      if(entry?.castRounds&&!entry.castReady){
