@@ -236,7 +236,7 @@ export async function encounterRoute(pool,req,path){
     }
     const [fresh]=await cn.execute('SELECT tactical_state FROM order_encounters WHERE id=?',[id]);
     const budgetState=tacticalView(fresh[0].tactical_state,true);
-    if(budgetState.tokens?.[combatants[next]?.id]){const meta=budgetState.tokens[combatants[next].id];meta.moveSpent=0;meta.moveRound=round;meta.moveTurn=next;await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(budgetState),id])}
+    if(budgetState.tokens?.[combatants[next]?.id]){const meta=budgetState.tokens[combatants[next].id];meta.moveSpent=0;meta.moveRound=round;meta.moveTurn=next;meta.actionsUsed=0;meta.actionRound=round;meta.actionTurn=next;await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(budgetState),id])}
     await cn.execute('UPDATE order_encounters SET turn_index=?,round_number=? WHERE id=?',[next,round,id]);await cn.commit();
    }catch(error){await cn.rollback();throw error}finally{cn.release()}
    return ok({turn_index:next,round_number:round});
@@ -299,7 +299,7 @@ export async function encounterRoute(pool,req,path){
     const active=rows[Number(locked.turn_index)%Math.max(1,rows.length)]?.id;
     for(let i=0;i<b.order.length;i++)await cn.execute('UPDATE order_combatants SET initiative=? WHERE id=? AND encounter_id=?',[100-i,b.order[i],id]);
     const next=Math.max(0,b.order.indexOf(active)),state=tacticalView(locked.tactical_state,true);
-    if(state.tokens?.[active]){const meta=state.tokens[active];if(meta.moveRound===Number(locked.round_number)&&meta.moveTurn===Number(locked.turn_index))meta.moveTurn=next}
+    if(state.tokens?.[active]){const meta=state.tokens[active];if(meta.moveRound===Number(locked.round_number)&&meta.moveTurn===Number(locked.turn_index))meta.moveTurn=next;if(meta.actionRound===Number(locked.round_number)&&meta.actionTurn===Number(locked.turn_index))meta.actionTurn=next}
     await cn.execute('UPDATE order_encounters SET turn_index=?,tactical_state=? WHERE id=?',[next,JSON.stringify(state),id]);await cn.commit();return ok({saved:true})
    }catch(error){await cn.rollback();throw error}finally{cn.release()}
   }
