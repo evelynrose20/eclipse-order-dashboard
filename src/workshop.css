@@ -245,3 +245,16 @@ button.fc-craft-ingredient.staged{background:#3a4b41;border-color:#9fd1ad;box-sh
 .vita-store-panel summary{cursor:pointer;color:#e2afca}
 .vita-store-spoilage p{margin:8px 0;color:#c8adbd}
 @media(max-width:640px){.vita-store-lots{grid-template-columns:1fr}}
+
+/* VITA VI botanical supplies: compact research-gated Garden treatment controls. */
+.vita-garden-treatment{border:1px solid #75414b;background:#211519;padding:15px;margin:12px 0;color:#eedfda}
+.vita-garden-treatment summary{cursor:pointer;font-size:13px;font-weight:700;color:#e9c1b8}
+.vita-garden-treatment summary i{margin-right:9px;color:#d79b9d}
+.vita-garden-treatment summary small{color:#bda9a6;font-size:10px;margin-left:12px}
+.vita-garden-treatment p{font-size:12px;line-height:1.6;color:#c8b7b5;margin:12px 0}
+.vita-garden-treatment-controls{display:grid;grid-template-columns:repeat(2,minmax(160px,1fr)) auto;gap:11px;align-items:end}
+.vita-garden-treatment-controls label{display:grid;gap:6px;color:#dcb9bb;font-size:11px;font-weight:700}
+.vita-garden-treatment-controls select{height:38px;max-width:100%;border:1px solid #77474e;background:#151013;color:#f6e5e3;padding:7px 9px;border-radius:2px;font:inherit}
+.vita-garden-treatment-controls button{height:38px;border:1px solid #b56973;background:#6a3845;color:#fff;padding:8px 15px;font:inherit;font-size:12px;cursor:pointer;border-radius:2px}
+.vita-garden-treatment-controls button:disabled{opacity:.42;cursor:not-allowed}
+@media(max-width:740px){.vita-garden-treatment-controls{grid-template-columns:minmax(0,1fr)}}
