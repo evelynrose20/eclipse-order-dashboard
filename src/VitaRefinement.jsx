@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import './vita-refinement.css';
 
-const DRY=new Set(['vita-oligosaccharide','vita-mineral-powder']);
+const DRY=new Set(['vita-oligosaccharide','vita-mineral-powder','vita-inert-residue']);
 const SPECIAL=new Set(['vita-cellular-sample','vita-genetic-sample']);
 const format=n=>Number(n||0).toFixed(1);
 const materials={ 'iron-ingot':'Iron Ingot','moonstone':'Moonstone Fragment','veiled-essence':'Veiled Essence','wild-herbs':'Wild Herbs'};
@@ -41,7 +41,7 @@ function Vessel({name,quantity,max=10,kind='liquid',active=false,level=0,caption
 }
 export default function VitaRefinement({request,readOnly=false}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
- const [recipeId,setRecipeId]=useState(''),[sourceId,setSourceId]=useState(''),[transfer,setTransfer]=useState({});
+ const [recipeId,setRecipeId]=useState(''),[sourceId,setSourceId]=useState(''),[transfer,setTransfer]=useState({}),[gradeChoice,setGradeChoice]=useState({});
  const [clock,setClock]=useState(Date.now()),settledJob=useRef(null);
  async function load(){setData(await request('/vita/refinement'))}
  useEffect(()=>{let live=true;request('/vita/refinement').then(v=>{if(live)setData(v)}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[]);
@@ -77,7 +77,7 @@ export default function VitaRefinement({request,readOnly=false}){
    {!built&&<p className="vita-ref-hint">RNA must construct the refinery before recipes can run. No refinement input is consumed until a recipe is started.</p>}
   </section>
   {built&&<>
-   <section className="vita-ref-panel"><div className="vita-ref-panel-head"><h3>Recipe and classification</h3><span>{activeJob?'PROCESSING':'READY FOR SEPARATION'}</span></div>
+   <section className="vita-ref-panel"><div className="vita-ref-panel-head"><h3>Recipe and classification</h3><span>{activeJob?'PROCESSING · '+String(activeJob.quality||'normal').toUpperCase():'READY FOR SEPARATION'}</span></div>
     <div className="vita-ref-form">
      <label>Refinement recipe<select value={selected?.code||''} onChange={e=>{setRecipeId(e.target.value);setSourceId('')}} disabled={!!activeJob}>{recipes.map(r=><option key={r.code} value={r.code}>{r.name} · {sampleName(r.branch)}</option>)}</select></label>
      <label>Compatible input source<select value={chosen?.key||''} disabled={!!activeJob} onChange={e=>setSourceId(e.target.value)}><option value="">No eligible source</option>{sources.map(src=><option key={src.key} value={src.key}>{src.name} · {format(src.quantity)} units · {src.type}</option>)}</select></label>
@@ -91,7 +91,19 @@ export default function VitaRefinement({request,readOnly=false}){
     <div className="vita-ref-actions"><button type="button" className="vita-ref-primary" disabled={busy||readOnly||!!activeJob||!chosen||!haveReagent} onClick={()=>send('start',{recipe_code:selected.code,source_kind:chosen.kind,source_id:chosen.id})}><i className="fa-solid fa-play"/> Begin fractionation</button>{activeJob&&<span>Job #{activeJob.id} · {Math.floor(progress*100)}% · finishes {new Date(activeJob.ends_utc).toLocaleTimeString()}</span>}{!chosen&&<span>No fresh, classified source of sufficient quantity is available.</span>}{!haveReagent&&<span>Not enough reagents in Workshop.</span>}</div>
    </section>
    <section className="vita-ref-panel"><div className="vita-ref-panel-head"><h3>Refined inventory and output tanks</h3><span>TRANSFER TO WORKSHOP</span></div><p>Each fraction is stored in its own product vessel. Liquid products fill glass tanks; dried products use powder vessels; research specimens use sealed racks. Completed results stay here until moved to shared Workshop stock for crafting.</p>
-    <div className="vita-ref-output-grid">{outputs.map(o=>{const qty=stockBy(o.material_id);return <div className="vita-ref-output-card" key={o.material_id}><Vessel name={o.name} quantity={qty} max={Math.max(10,qty)} kind={tone(o.material_id)} caption={tone(o.material_id)==='dust'?'Dry collection':tone(o.material_id)==='specimen'?'Research specimen':'Liquid output'}/><label>Units to Workshop<input aria-label={'Transfer '+o.name} type="number" min="1" max={qty} step="1" value={transfer[o.material_id]??1} onChange={e=>setTransfer(v=>({...v,[o.material_id]:e.target.value}))}/></label><button type="button" disabled={busy||readOnly||qty<1||!Number.isInteger(Number(transfer[o.material_id]??1))||Number(transfer[o.material_id]??1)<1||Number(transfer[o.material_id]??1)>qty} onClick={()=>send('transfer',{material_id:o.material_id,quantity:Number(transfer[o.material_id]??1)})}>Send to Workshop</button></div>})}{!outputs.length&&<p>Complete a recipe to create the first output tanks.</p>}</div>
+    <div className="vita-ref-output-grid">{outputs.map(o=>{
+      const qty=stockBy(o.material_id);
+      const grades=(data.quality_stock||[]).filter(g=>g.material_id===o.material_id&&Number(g.quantity)>0);
+      const chosen=grades.find(g=>g.quality===gradeChoice[o.material_id])||grades[0];
+      const grade=chosen?.quality||'normal',gradeQty=Number(chosen?.quantity||0);
+      const wanted=Number(transfer[o.material_id]??1);
+      return <div className="vita-ref-output-card" key={o.material_id}>
+       <Vessel name={o.name} quantity={qty} max={Math.max(10,qty)} kind={tone(o.material_id)} caption={tone(o.material_id)==='dust'?'Dry collection':tone(o.material_id)==='specimen'?'Research specimen':'Liquid output'}/>
+       <label>Refinement quality<select aria-label={'Quality of '+o.name} value={grade} disabled={!grades.length} onChange={e=>{setGradeChoice(v=>({...v,[o.material_id]:e.target.value}));setTransfer(v=>({...v,[o.material_id]:1}))}}>{grades.length?grades.map(g=><option key={g.quality} value={g.quality}>{g.quality} · {g.quantity} available</option>):<option value="normal">No stock</option>}</select></label>
+       <label>Units to Workshop<input aria-label={'Transfer '+o.name} type="number" min="1" max={gradeQty} step="1" value={transfer[o.material_id]??1} onChange={e=>setTransfer(v=>({...v,[o.material_id]:e.target.value}))}/></label>
+       <button type="button" disabled={busy||readOnly||gradeQty<1||!Number.isInteger(wanted)||wanted<1||wanted>gradeQty} onClick={()=>send('transfer',{material_id:o.material_id,quality:grade,quantity:wanted})}>Send to Workshop</button>
+      </div>
+    })}{!outputs.length&&<p>Complete a recipe to create the first output tanks.</p>}</div>
    </section>
    <section className="vita-ref-panel"><div className="vita-ref-panel-head"><h3>Recent processing</h3><span>{data.jobs.length} records</span></div><div className="vita-ref-job-list">{data.jobs.map(j=><div key={j.id}><strong>Job #{j.id}</strong><span>{recipes.find(r=>r.code===j.recipe_code)?.name||j.recipe_code}</span><small>{j.state==='running'?'Running':'Completed'} · {new Date(j.started_utc).toLocaleString()}</small></div>)}</div></section>
   </>}
