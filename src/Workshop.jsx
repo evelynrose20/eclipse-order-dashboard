@@ -251,7 +251,7 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
     <section className="vita-store-panel" aria-label="Project VITA perishable supplies"><header><div><small>PROJECT VITA / SAMPLE PRESERVATION</small><h4>Perishable biological stock</h4><p>Both chamber fluids expire 72 hours from collection, even in shared storage. Decanting and transferring do not reset the shelf life.</p></div><i className="fa-solid fa-hourglass-half"/></header>
      <div className="vita-store-lots">{['chamber-breast-milk','chamber-secondary-fluid'].map(id=>{
        const lots=(data.vita_lots||[]).filter(l=>l.material_id===id&&Number(l.quantity)>0);
-       return <article key={id}><strong>{name(id)}</strong><span>{stock(id)} units available</span>{lots.map((lot,i)=><small key={i}>{lot.quantity} units · expires {new Date(lot.expires_at).toLocaleString()}</small>)}{!lots.length&&<small>No active stock</small>}</article>;
+       return <article key={id}><strong>{name(id)}</strong><span>{stock(id)} units available</span>{lots.map((lot,i)=><small key={i}>{lot.quantity} units · expires {new Date(lot.expiry_utc).toLocaleString()}</small>)}{!lots.length&&<small>No active stock</small>}</article>;
      })}</div>
      {(data.vita_spoilage||[]).length>0&&<details><summary>Recent spoilage records</summary><div className="vita-store-spoilage">{(data.vita_spoilage||[]).slice(0,10).map((event,i)=><p key={i}>{event.material_id==='chamber-breast-milk'?'Upper':'Lower'} fluid · {Number(event.quantity).toFixed(1)} units expired in {event.location} · {new Date(event.created_at).toLocaleString()}</p>)}</div></details>}
     </section>
