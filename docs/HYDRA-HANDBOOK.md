@@ -300,3 +300,8 @@ Open The Infirmary → Equipment to browse instruments by department and review 
 ### Structured examination workspace
 
 Open an accepted checkup to use the wider examination workspace. Choose a section from the navigation or use Previous section and Next section. Vital signs use compact measurement fields with units; examination and history fields provide selectable findings and optional details. Narrative fields remain available for clinical impressions and patient descriptions. No findings are selected by default. The recorded-field counter is a progress indicator, not a requirement to answer every question. Confidential sections require separate access and retain separate approval. Save examination submits the recorded findings; navigating between sections preserves unsaved answers.
+
+
+### Clinical archive
+
+Medical records now show a compact clinical archive with category, status and practitioner search filters, eight entries per page, and a separate record viewer. Open a record to review the original findings grouped by examination section. Confidential findings remain separate records with their existing permissions. Pending findings may be approved or declined from the record viewer; permitted amendments and withdrawals remain available. No historic findings are changed.
