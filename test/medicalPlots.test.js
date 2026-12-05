@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('medical plot workspace is linked to infirmary and clinical evidence',()=>{assert.match(read('src/Infirmary.jsx'),/<MedicalPlots/);assert.match(read('src/MedicalPlots.jsx'),/Approve stage/);assert.match(read('src/MedicalPlots.jsx'),/Withdraw storyline/);assert.match(read('server/src/medical-plots.js'),/evidenceFits/);assert.match(read('server/src/setup-local.js'),/193_hydra_medical_plots.sql/)});
