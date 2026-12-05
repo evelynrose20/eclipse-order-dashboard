@@ -251,7 +251,7 @@ export async function encounterRoute(pool,req,path){
       const [targets]=await cn.execute('SELECT * FROM order_combatants WHERE encounter_id=? FOR UPDATE',[id]);
       for(const target of targets){
        const p=positionOf(target,locked.map_columns||16,locked.map_rows||10);
-       const damage=due.filter(r=>containsOverlay(r,p,locked.map_columns||16,locked.map_rows||10)).reduce((sum,r)=>sum+(r.damage||0),0);
+       const damage=due.filter(r=>r.casterId!==target.id&&(!r.casterId||targets.some(c=>c.id===r.casterId&&Number(c.hp)>0))&&containsOverlay(r,p,locked.map_columns||16,locked.map_rows||10)).reduce((sum,r)=>sum+(r.damage||0),0);
        if(damage)await cn.execute('UPDATE order_combatants SET hp=GREATEST(0,hp-?) WHERE id=?',[damage,target.id]);
       }
       state.overlays=state.overlays.filter(r=>r.resolveRound==null||r.resolveRound>round);
@@ -316,6 +316,7 @@ export async function encounterRoute(pool,req,path){
   if(action==='tactical'){
    const state=validateTacticalState(b);
    if(!state)return err(400,'invalid_tactical_state');
+   if(state.overlays.some(o=>o.casterId)){const [actors]=await pool.execute('SELECT id FROM order_combatants WHERE encounter_id=?',[id]);if(state.overlays.some(o=>o.casterId&&!actors.some(a=>a.id===o.casterId)))return err(400,'invalid_overlay_caster');}
    await pool.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),id]);
    return ok({status:'saved'});
   }
