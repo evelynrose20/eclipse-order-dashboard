@@ -98,7 +98,7 @@ export default function InlineSheetEditor({character,canCommand,members=[],userI
    </div>
    {!firstCreation&&character.subclass_id==='vampire'&&<div className="inline-job-preview"><div className="inline-job-preview-top"><div><span>SUPERNATURAL SUBCLASS</span><h4>Vampire</h4><p>Blood Thirst rises over time. Blood-powered recovery restores health at the cost of increasing thirst.</p></div></div><p>Feeding scenes can be recorded to reduce thirst. Your primary job, level and abilities remain unchanged.</p></div>}
    {firstCreation&&groups.length===0&&<div className="alert" role="alert">The job catalog has not loaded. Creation is unavailable until the server returns the classes. Existing sheets can still be edited.</div>}
-   {preview&&<div className="inline-job-preview">
+   {preview&&<details className="inline-job-preview"><summary>Job abilities & starting spells</summary>
     <div className="inline-job-preview-top"><div><span>JOB OVERVIEW</span><h4>{job.name}</h4><p>{job.description}</p></div><div className="inline-job-meta"><span>{preview.hitDie} Hit die</span><span>{preview.primary} primary</span><span>{preview.style}</span></div></div>
     <div className="inline-job-preview-columns"><div><h5>Starting techniques</h5>{preview.features.length?preview.features.map((f,i)=><div key={i} className="inline-preview-unlock"><strong>{f.name}</strong><p>{f.description||'Unlocked at level 1.'}</p></div>):<p className="muted">No starting features listed.</p>}</div>
     <div><h5>Starting spells</h5>{preview.spells.length?preview.spells.map(s=><div key={s.id} className="inline-preview-unlock"><strong>{s.name} · {s.cost} SP</strong><p>{s.description}</p></div>):<p className="muted">No spells at level 1.</p>}
