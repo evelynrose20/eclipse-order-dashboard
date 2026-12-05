@@ -1,3 +1,4 @@
+import {clinicalProcedureAction,approveCareAction} from './medical-procedures.js';
 import {diagnosticAction} from './medical-diagnostics.js';
 import {medicalEquipmentList,changeMedicalEquipment} from './medical-equipment.js';
 import {listCharacterConditions,resolveCharacterCondition} from './character-conditions.js';
@@ -100,6 +101,7 @@ export async function infirmaryRoute(pool,req,path){
    }
    return fail(400,'invalid_checkup_action');
   }
+  if(path==='/infirmary/procedures')return clinicalProcedureAction(db,a,b);
   if(path==='/infirmary/diagnostics')return diagnosticAction(db,a,b);
   if(path==='/infirmary/equipment'){if(!manage)return fail(403,'command_required');return changeMedicalEquipment(db,a,b);}
   if(path==='/infirmary/room'){
@@ -188,6 +190,7 @@ export async function infirmaryRoute(pool,req,path){
    const owner=await owned(db,e.patient_id,a);
    if(!(owner&&['approved','declined'].includes(b.state)||e.author_account_id===a.id&&b.state==='withdrawn'))return fail(403,'entry_decision_not_allowed');
    if(b.state==='approved'){const [[p]]=await db.execute('SELECT active FROM hydra_medical_practitioners WHERE character_id=?',[e.author_character_id]);if(!Number(p?.active)||!await scopeAllowed(db,e.patient_id,e.author_character_id,e.scope))return fail(409,'medical_access_revoked')}
+   if(b.state==='approved'){const care=await approveCareAction(db,a,e);if(care)return care;}
    await db.execute('UPDATE hydra_medical_entries SET state=?,decided_at=UTC_TIMESTAMP() WHERE id=?',[b.state,e.id]);return ok({saved:true});
   }
   return fail(404,'not_found');

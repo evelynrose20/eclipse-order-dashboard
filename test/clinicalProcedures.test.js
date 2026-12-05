@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {procedures} from '../src/medicalProcedures.js';
+test('all installed equipment has a clinical procedure',()=>{const sql=readFileSync(new URL('../server/sql/188_hydra_medical_equipment.sql',import.meta.url),'utf8');const ids=[...new Set([...sql.matchAll(/\('(med-[a-z-]+)'/g)].map(m=>m[1]))];assert.deepEqual(new Set([...Object.values(procedures).map(d=>d.id),'med-vital-kit','med-blood-analyzer','med-aether-scanner']),new Set(ids));});
