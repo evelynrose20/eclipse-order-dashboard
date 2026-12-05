@@ -49,3 +49,10 @@
 .vita-ledger small{color:#b3a0ab}
 .vita-alert{color:#ffb5be!important}.vita-notice{color:#bbebcd!important}
 @media(max-width:750px){.vita-phases{grid-template-columns:1fr}.vita-ledger>div{grid-template-columns:1fr}.vita-head{padding:16px}.vita-head>i{display:none}}
+
+.vita-research-reagents{display:grid;gap:10px;padding:14px;border:1px solid #75415b;border-radius:8px;background:#1b101b}
+.vita-research-reagents .vita-held-row{background:#281725}
+.vita-research-reagents .vita-held-row>div:first-child{flex:1;min-width:170px}
+.vita-research-reagents .vita-held-row>div:last-child{display:flex;align-items:center;gap:8px}
+.vita-reagent-complete{color:#b6d7b7;border:1px solid #679576;background:#21362a;padding:7px 12px;border-radius:6px;font-size:11px;font-weight:700}
+.vita-hint,.vita-research-state{font-size:12px;color:#d6b7c8}
