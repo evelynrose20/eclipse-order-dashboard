@@ -304,7 +304,9 @@ export async function encounterRoute(pool,req,path){
       const [targets]=await cn.execute('SELECT * FROM order_combatants WHERE encounter_id=? FOR UPDATE',[id]);
       for(const target of targets){
        const p=positionOf(target,locked.map_columns||16,locked.map_rows||10);
-       const damage=due.filter(r=>r.casterId!==target.id&&(!r.casterId||targets.some(c=>c.id===r.casterId&&Number(c.hp)>0))&&containsOverlay(r,p,locked.map_columns||16,locked.map_rows||10)).reduce((sum,r)=>sum+(r.damage||0),0);
+       const hits=due.filter(r=>r.casterId!==target.id&&Number(target.hp)>0&&(!r.casterId||targets.some(c=>c.id===r.casterId&&Number(c.hp)>0))&&containsOverlay(r,p,locked.map_columns||16,locked.map_rows||10)&&(!r.areaAbility||!movementBlocked({x:r.x,y:r.y},p,state.overlays)));
+       const damage=hits.reduce((sum,r)=>sum+(r.damage||0),0);
+       for(const hit of hits){if(!hit.areaEffect)continue;const effect=hit.areaEffect,meta=state.tokens?.[target.id]||{portrait:'',size:1,facing:0};meta.effects=[...(meta.effects||[]).filter(e=>e.name!==effect.name),{name:effect.name,description:effect.description,until:round+effect.rounds}].slice(-20);state.tokens={...state.tokens,[target.id]:meta};}
        if(damage)await cn.execute('UPDATE order_combatants SET hp=GREATEST(0,hp-?) WHERE id=?',[damage,target.id]);
       }
       state.overlays=state.overlays.filter(r=>r.resolveRound==null||r.resolveRound>round);

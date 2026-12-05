@@ -1,3 +1,4 @@
+import {AREA_SHAPES} from './ability-area.js';
 import {parseExpression} from './dice-expression.js';
 const shapes=new Set(['circle','cone','line','rectangle','donut','draw','fog','wall','light']);
 const pos=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1;
@@ -5,11 +6,12 @@ export function validateTacticalState(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||typeof value.snap!=='boolean'||!['yalms','feet','squares'].includes(value.unit)||typeof value.scale!=='number'||!Number.isFinite(value.scale)||value.scale<.1||value.scale>100||!Array.isArray(value.overlays)||value.overlays.length>100)return null;
  const overlays=[];
  for(const r of value.overlays){
-  if(!r||!shapes.has(r.kind)||!['x','y','ex','ey'].every(k=>pos(r[k]))||typeof r.hidden!=='boolean')return null;
+  if(!r||!shapes.has(r.kind)||!['x','y'].every(k=>pos(r[k]))||!['ex','ey'].every(k=>r.areaAbility===true?Number.isFinite(r[k])&&Math.abs(r[k])<=20000:pos(r[k]))||typeof r.hidden!=='boolean')return null;
   if(r.resolveRound!=null&&(!Number.isInteger(r.resolveRound)||r.resolveRound<1||r.resolveRound>100000))return null;
   if(r.casterId!=null&&(typeof r.casterId!=='string'||! /^[a-f0-9-]{36}$/.test(r.casterId)||r.resolveRound==null))return null;
   if(r.damage!=null&&(!Number.isInteger(r.damage)||r.damage<0||r.damage>999999))return null;
-  overlays.push({kind:r.kind,x:r.x,y:r.y,ex:r.ex,ey:r.ey,hidden:r.hidden,...(r.resolveRound!=null?{resolveRound:r.resolveRound,damage:r.damage||0,...(r.casterId?{casterId:r.casterId}:{})}:{})});
+  if(r.areaEffect!=null&&(!r.areaAbility||!r.resolveRound||typeof r.areaEffect.name!=='string'||!r.areaEffect.name.trim()||r.areaEffect.name.length>50||typeof r.areaEffect.description!=='string'||r.areaEffect.description.length>1000||!Number.isInteger(r.areaEffect.rounds)||r.areaEffect.rounds<1||r.areaEffect.rounds>100))return null;
+  overlays.push({kind:r.kind,x:r.x,y:r.y,ex:r.ex,ey:r.ey,hidden:r.hidden,...(r.areaAbility===true?{areaAbility:true}:{}),...(r.areaEffect?{areaEffect:r.areaEffect}:{}),...(r.resolveRound!=null?{resolveRound:r.resolveRound,damage:r.damage||0,...(r.casterId?{casterId:r.casterId}:{})}:{})});
  }
  const tokens={};
  if(value.tokens!==undefined){
@@ -28,6 +30,7 @@ export function validateTacticalState(value){
    const names=new Set();
    try{for(const a of abilities){
     parseExpression(a.formula);
+    if(a.areaShape!=null&&!AREA_SHAPES.includes(a.areaShape))return null;
     if(names.has(a.name.trim().toLowerCase()))return null;names.add(a.name.trim().toLowerCase());
     if(!Number.isInteger(a.cooldown??0)||(a.cooldown??0)<0||(a.cooldown??0)>100||!Number.isInteger(a.readyRound??0)||(a.readyRound??0)<0||(a.readyRound??0)>100100)return null;
     if(!Number.isFinite(a.radius??0)||(a.radius??0)<0||(a.radius??0)>10000||a.targetMode==='ground'&&(!(a.radius>0)||a.range==null||a.kind==='attack'||a.effect?.persistent))return null;
@@ -36,7 +39,7 @@ export function validateTacticalState(value){
     if(a.damageFormula){if(a.kind!=='attack'||typeof a.damageFormula!=='string')return null;parseExpression(a.damageFormula)}
     if(a.effect!=null){const e=a.effect;if(!e||typeof e.name!=='string'||!e.name.trim()||e.name.length>50||typeof (e.description??'')!=='string'||(e.description??'').length>1000||!Number.isInteger(e.rounds??1)||(e.rounds??1)<1||(e.rounds??1)>100||typeof (e.persistent??false)!=='boolean')return null}
    }}catch{return null}
-   tokens[id]={classInitialized:m.classInitialized===true,portrait:m.portrait,size:m.size,facing:m.facing,initiativeBonus,mp,maxMp,vision,moveLimit,moveSpent,moveRound,moveTurn,actionRound,actionTurn,actionsUsed,hidden:m.hidden===true,effects:effects.map(({name,until,description=''})=>({name,until,description})),abilities:abilities.map(({classKey,description,name,formula,kind,mpCost=0,targetMode=kind==='attack'?'target':'none',range=null,cooldown=0,readyRound=0,damageFormula='',effect=null,radius=0,castRounds=0,castReady=0,reaction=false,reactionRound=0})=>({...(typeof classKey==='string'&&classKey.length<=100?{classKey}:{}),...(typeof description==='string'?{description:description.slice(0,1200)}:{}),name,formula,kind,mpCost,targetMode,range,cooldown,readyRound,damageFormula,radius,castRounds,castReady,reaction,reactionRound,effect:effect?{name:effect.name.trim(),description:effect.description??'',rounds:effect.rounds??1,persistent:effect.persistent===true}:null}))};
+   tokens[id]={classInitialized:m.classInitialized===true,portrait:m.portrait,size:m.size,facing:m.facing,initiativeBonus,mp,maxMp,vision,moveLimit,moveSpent,moveRound,moveTurn,actionRound,actionTurn,actionsUsed,hidden:m.hidden===true,effects:effects.map(({name,until,description=''})=>({name,until,description})),abilities:abilities.map(({classKey,description,name,formula,kind,mpCost=0,targetMode=kind==='attack'?'target':'none',range=null,cooldown=0,readyRound=0,damageFormula='',effect=null,radius=0,areaShape='circle',castRounds=0,castReady=0,reaction=false,reactionRound=0})=>({...(typeof classKey==='string'&&classKey.length<=100?{classKey}:{}),...(typeof description==='string'?{description:description.slice(0,1200)}:{}),name,formula,kind,mpCost,targetMode,range,cooldown,readyRound,damageFormula,radius,areaShape,castRounds,castReady,reaction,reactionRound,effect:effect?{name:effect.name.trim(),description:effect.description??'',rounds:effect.rounds??1,persistent:effect.persistent===true}:null}))};
   }
  }
  return {...(value.actionEconomy!==undefined?{actionEconomy:value.actionEconomy===true}:{}),...(value.lighting!==undefined?{lighting:value.lighting===true}:{}),snap:value.snap,unit:value.unit,scale:value.unit==='yalms'&&value.scale===1?5:value.scale,overlays,...(value.playerMove!==undefined?{playerMove:value.playerMove===true}:{}),...(value.tokens!==undefined?{tokens}:{})};
@@ -59,7 +62,7 @@ export function containsOverlay(r,p,cols,rows){
  if(r.kind==='circle'||r.kind==='light')return d<=radius;
  if(r.kind==='donut')return d<=radius&&d>=radius/2;
  if(r.kind==='cone')return d<=radius&&(d===0||(x*dx+y*dy)/(d*radius)>=Math.SQRT1_2);
- if(r.kind==='line'&&radius){const t=(x*dx+y*dy)/(radius*radius);return t>=0&&t<=1&&Math.abs(x*dy-y*dx)/radius<=.175}
+ if(['line','draw'].includes(r.kind)&&radius){const t=(x*dx+y*dy)/(radius*radius);return t>=0&&t<=1&&Math.abs(x*dy-y*dx)/radius<=(r.kind==='draw'?.025:.175)}
  return false;
 }
 function blocked(a,b,w){
