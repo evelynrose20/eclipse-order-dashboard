@@ -228,3 +228,20 @@ button.fc-craft-ingredient.staged{background:#3a4b41;border-color:#9fd1ad;box-sh
 .fc-reserved-panel input{width:70px;min-height:36px;background:#211316;color:#f0e7e1;border:1px solid #63313a;border-radius:2px;padding:7px}
 .fc-reserved-panel button{padding:10px 13px;border:1px solid #c6cfd0;border-radius:2px;background:#592e36;color:#f0e7e1;font-size:11px}
 .fc-reserved-panel button:disabled{opacity:.45}
+
+/* Project VITA: expiry visibility inside the Household Stores. */
+.vita-store-panel{border:1px solid #70445a;background:linear-gradient(125deg,#281a26,#170f21);padding:18px;border-radius:12px;margin:0 0 20px;color:#efdbdf}
+.vita-store-panel header{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:14px}
+.vita-store-panel header small{font-size:10px;letter-spacing:.13em;color:#d7a1bb;font-weight:800}
+.vita-store-panel header h4{font-family:Georgia,serif;font-size:20px;margin:5px 0;color:#f4d6e6}
+.vita-store-panel header p{font-size:12px;color:#c8b4be;max-width:680px;margin:5px 0}
+.vita-store-panel header i{color:#d696b5;font-size:24px}
+.vita-store-lots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vita-store-lots article{display:grid;gap:5px;border:1px solid #6a435c;background:#180e20;border-radius:8px;padding:13px}
+.vita-store-lots strong{font-size:15px;color:#efcfdf}
+.vita-store-lots span{font-size:13px;color:#dbafc9}
+.vita-store-lots small{font-size:11px;color:#c9a6b9}
+.vita-store-panel details{margin-top:13px;border-top:1px solid #6a435c;padding-top:11px;font-size:12px}
+.vita-store-panel summary{cursor:pointer;color:#e2afca}
+.vita-store-spoilage p{margin:8px 0;color:#c8adbd}
+@media(max-width:640px){.vita-store-lots{grid-template-columns:1fr}}
