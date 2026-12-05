@@ -1,3 +1,4 @@
+import {listCharacterConditions,resolveCharacterCondition} from './character-conditions.js';
 import {resolveSession} from './auth.js';
 const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
 const command=a=>['domina','high_command'].includes(a.account_role);
@@ -47,7 +48,8 @@ export async function infirmaryRoute(pool,req,path){
   const [[r]]=await pool.execute('SELECT r.*,c.character_name AS name FROM hydra_medical_records r JOIN characters c ON c.id=r.character_id WHERE r.character_id=?',[id]);
   if(!r)return fail(404,'medical_record_not_found');
   const [rows]=await pool.execute('SELECT e.*,c.character_name AS author_name FROM hydra_medical_entries e LEFT JOIN characters c ON c.id=e.author_character_id WHERE e.patient_id=? ORDER BY e.created_at DESC,e.id DESC',[id]);
-  return ok({record:r,owner,grants:owner?grants:[],entries:rows.filter(e=>owner||(scopes.has(e.scope)&&(e.state==='approved'||e.author_account_id===a.id))).map(e=>({...e,payload:parse(e.payload)})),scopes:[...scopes]});
+  const combatConditions=owner||scopes.has('general')?await listCharacterConditions(pool,id):[];
+  return ok({combatConditions,record:r,owner,grants:owner?grants:[],entries:rows.filter(e=>owner||(scopes.has(e.scope)&&(e.state==='approved'||e.author_account_id===a.id))).map(e=>({...e,payload:parse(e.payload)})),scopes:[...scopes]});
  }
  if(req.method!=='POST')return fail(405,'method_not_allowed');
  const b=await body(req);if(!b||typeof b!=='object')return fail(400,'invalid_request');
@@ -111,6 +113,17 @@ export async function infirmaryRoute(pool,req,path){
    if(b.appointment_id){const [[ap]]=await db.execute('SELECT * FROM hydra_medical_appointments WHERE id=?',[b.appointment_id]);if(!ap||ap.patient_id!==b.patient_id||!['accepted','completed'].includes(ap.status)||!self&&ap.practitioner_id!==b.author_character_id)return fail(403,'appointment_required')}
    if(b.amends_id){const [[old]]=await db.execute('SELECT patient_id,scope,state FROM hydra_medical_entries WHERE id=?',[b.amends_id]);if(!old||old.patient_id!==b.patient_id||old.scope!==b.scope||old.state!=='approved')return fail(400,'invalid_amendment')}
    await db.execute('INSERT INTO hydra_medical_entries(patient_id,appointment_id,author_character_id,author_account_id,category,certainty,scope,payload,state,amends_id,decided_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[b.patient_id,b.appointment_id||null,b.author_character_id,a.id,b.category,b.certainty,b.scope,JSON.stringify(b.payload),self?'approved':'pending',b.amends_id||null,self?sqlDate(new Date()):null]);return ok({saved:true});
+  }
+  if(path==='/infirmary/combat-condition'){
+   if(!uuid(b.patient_id)||!uuid(b.condition_id)||!await owned(db,b.patient_id,a))return fail(403,'patient_owner_required');
+   if(b.action==='resolve'){
+    if(!integer(b.entry_id,1,Number.MAX_SAFE_INTEGER))return fail(400,'approved_treatment_required');
+    const [[entry]]=await db.execute('SELECT * FROM hydra_medical_entries WHERE id=? AND patient_id=? AND state="approved" AND scope="general"',[b.entry_id,b.patient_id]);
+    if(!entry||entry.category!=='clinical-note'||parse(entry.payload)?.['Combat condition ID']!==b.condition_id)return fail(409,'approved_treatment_required');
+    if(!await resolveCharacterCondition(db,b.patient_id,b.condition_id))return fail(409,'condition_not_active');
+    return ok({saved:true});
+   }
+   return fail(400,'invalid_condition_action');
   }
   if(path==='/infirmary/entry-state'){
    if(!integer(b.id,1,Number.MAX_SAFE_INTEGER))return fail(400,'invalid_entry');
