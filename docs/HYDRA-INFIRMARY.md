@@ -47,3 +47,8 @@ Persistent diagnoses, treatment proposals, medications, professional progression
 ## Initial examinations, follow-ups and combat treatment
 
 From Checkups, accept the appointment and choose Open checkup form. The first approved comprehensive examination establishes the baseline; later appointments use the focused follow-up form. Review the sections and enter agreed fictional findings. Previously approved general history may prefill stable fields, but new measurements must be recorded afresh. Registered practitioners may book and document their own checkups; this does not authorize self-treatment. Combat conditions are divided into active and treated history, with search and pagination. Only an independent practitioner with general access and an accepted appointment can propose combat treatment; the patient approves and confirms recovery. Old self-authored notes cannot authorize recovery. Historical entries are preserved.
+
+
+### Confidential sexual and reproductive checkup history
+
+The comprehensive initial checkup includes optional Sexual health & history and Reproductive health & history sections. Follow-up checkups include a focused confidential update. These sections record fictional patient-reported history, relevant concerns, screening, prior treatments, fertility and pregnancy history. Patients may leave any field blank or enter Not disclosed. A practitioner needs separate sensitive clinical history access; the system saves confidential findings independently of general findings and the patient approves them separately. No automatic reproductive changes occur.
