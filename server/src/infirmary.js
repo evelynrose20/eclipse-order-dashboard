@@ -26,6 +26,16 @@ export async function infirmaryRoute(pool,req,path){
  const a=await resolveSession(pool,req);if(!a)return fail(401,'not_authenticated');
  const preview=new URL(req.url||path,'http://localhost').searchParams.get('preview')==='member',manage=command(a)&&!preview;
  if(preview&&req.method!=='GET')return fail(403,'preview_read_only');
+ if(path==='/infirmary/pediatric'&&req.method==='GET'){
+  const [appointments]=await pool.execute(`SELECT ap.*,d.name AS dependent_name,c.character_name AS practitioner_name,
+   (d.guardian_account_id=?) AS guardian_owned,(c.player_account_id=?) AS practitioner_owned
+   FROM order_pediatric_appointments ap JOIN order_dependents d ON d.id=ap.dependent_id
+   JOIN characters c ON c.id=ap.practitioner_id
+   WHERE d.guardian_account_id=? OR (c.player_account_id=? AND EXISTS(SELECT 1 FROM hydra_medical_practitioners mp WHERE mp.character_id=ap.practitioner_id AND mp.active=1))
+   ORDER BY ap.scheduled_at DESC,ap.id DESC`,[a.id,a.id,a.id,a.id]);
+  const [staff]=await pool.query("SELECT p.character_id AS id,c.character_name AS name,p.specialty FROM hydra_medical_practitioners p JOIN characters c ON c.id=p.character_id JOIN accounts a ON a.id=c.player_account_id WHERE p.active=1 AND a.is_active=1 AND a.approval_status='approved' ORDER BY c.character_name");
+  return ok({appointments,staff});
+ }
  if(path==='/infirmary'&&req.method==='GET'){
   await tx(pool,async db=>{await settle(db);return ok({})});
   const [rooms]=await pool.query('SELECT * FROM hydra_medical_rooms ORDER BY id');
@@ -54,6 +64,34 @@ export async function infirmaryRoute(pool,req,path){
  if(req.method!=='POST')return fail(405,'method_not_allowed');
  const b=await body(req);if(!b||typeof b!=='object')return fail(400,'invalid_request');
  return tx(pool,async db=>{
+  if(path==='/infirmary/pediatric'){
+   if(b.action==='request'){
+    if(!integer(b.dependent_id,1,Number.MAX_SAFE_INTEGER)||!uuid(b.practitioner_id)||!text(b.reason,500))return fail(400,'invalid_checkup');
+    const [[child]]=await db.execute('SELECT guardian_account_id FROM order_dependents WHERE id=? FOR UPDATE',[b.dependent_id]);
+    if(!child||child.guardian_account_id!==a.id)return fail(403,'guardian_required');
+    const [[p]]=await db.execute("SELECT p.active FROM hydra_medical_practitioners p JOIN characters c ON c.id=p.character_id JOIN accounts a ON a.id=c.player_account_id WHERE p.character_id=? AND a.is_active=1 AND a.approval_status='approved'",[b.practitioner_id]);
+    const when=new Date(b.scheduled_at);if(!Number(p?.active)||!Number.isFinite(when.getTime())||when.getTime()<Date.now()-60000)return fail(400,'invalid_checkup_time_or_practitioner');
+    await db.execute('INSERT INTO order_pediatric_appointments(dependent_id,practitioner_id,scheduled_at,reason) VALUES(?,?,?,?)',[b.dependent_id,b.practitioner_id,sqlDate(when),b.reason.trim()]);return ok({saved:true});
+   }
+   if(!integer(b.id,1,Number.MAX_SAFE_INTEGER))return fail(400,'invalid_appointment');
+   const [[ap]]=await db.execute('SELECT ap.*,d.guardian_account_id FROM order_pediatric_appointments ap JOIN order_dependents d ON d.id=ap.dependent_id WHERE ap.id=? FOR UPDATE',[b.id]);
+   if(!ap)return fail(404,'appointment_not_found');
+   const guardian=ap.guardian_account_id===a.id,doctor=await practitioner(db,ap.practitioner_id,a);
+   if(b.action==='state'){
+    const allowed=ap.status==='requested'&&doctor&&['accepted','declined'].includes(b.status)||['requested','accepted'].includes(ap.status)&&(guardian||doctor)&&b.status==='cancelled'||ap.status==='accepted'&&doctor&&b.status==='completed'&&ap.findings_state==='approved';
+    if(!allowed)return fail(403,'appointment_transition_not_allowed');
+    await db.execute('UPDATE order_pediatric_appointments SET status=? WHERE id=?',[b.status,b.id]);return ok({saved:true});
+   }
+   if(b.action==='findings'){
+    if(!doctor||ap.status!=='accepted'||!['none','declined'].includes(ap.findings_state)||!text(b.findings,2000))return fail(403,'findings_not_allowed');
+    await db.execute("UPDATE order_pediatric_appointments SET findings=?,findings_state='pending' WHERE id=?",[b.findings.trim(),b.id]);return ok({saved:true});
+   }
+   if(b.action==='decision'){
+    if(!guardian||ap.status!=='accepted'||ap.findings_state!=='pending'||!['approved','declined'].includes(b.state))return fail(403,'guardian_decision_required');
+    await db.execute('UPDATE order_pediatric_appointments SET findings_state=? WHERE id=?',[b.state,b.id]);return ok({saved:true});
+   }
+   return fail(400,'invalid_checkup_action');
+  }
   if(path==='/infirmary/room'){
    if(!manage)return fail(403,'command_required');
    const [[r]]=await db.execute('SELECT * FROM hydra_medical_rooms WHERE id=? FOR UPDATE',[b.id]);
