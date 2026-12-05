@@ -3,10 +3,9 @@ import React,{useEffect,useState} from 'react';
 import {listEncounters,createEncounter,encounterTurn,encounterCheck,pauseEncounter,rollAllInitiative,archiveEncounter,restoreEncounter,deleteEncounter} from './apiBridge.js';
 import {CONTENT_THEMES} from './ProfileConsent.jsx';
 import './encounters.css';
-import BattleMap from './BattleMap.jsx';
+import {TabletopWorkspace} from './PlayerBattleView.jsx';
 import {DicePanel} from './EncounterDice.jsx';
 import CombatantWorkspace from './CombatantWorkspace.jsx';
-import DiceTray from './DiceTray.jsx';
 import {EventEditor,EventSignups,EventSummary} from './EventPlanning.jsx';
 import EventXPRewards from './EventXPRewards.jsx';
 import {editPlannedEvent} from './apiBridge.js';
@@ -20,8 +19,6 @@ export default function Encounters({role,userId,characters,onOpenProfile,onRefre
  const [check,setCheck]=useState(null),[working,setWorking]=useState(false),[error,setError]=useState('');
  const [section,setSection]=useState('map');
  const [focusMode,setFocusMode]=useState(false);
- const [railMode,setRailMode]=useState('turns');
- const [railOpen,setRailOpen]=useState(true);
  const [scenesOpen,setScenesOpen]=useState(false);
  const [showArchived,setShowArchived]=useState(false);
  const [notice,setNotice]=useState('');
@@ -72,7 +69,7 @@ export default function Encounters({role,userId,characters,onOpenProfile,onRefre
  }
  async function savePlan(details){await action(()=>editPlannedEvent(chosenId,details));}
 
- return <div className={'encounter-layout encounter-studio encounter-dm-view'+(focusMode?' scene-focus':'')+(railOpen?'':' rail-collapsed')}>
+ return <div className={'encounter-layout encounter-studio encounter-dm-view'+(focusMode?' scene-focus':'')}>
   <aside className="panel encounter-sidebar"><div className="encounter-studio-aside-header"><span className="encounter-eyebrow">HYDRA</span><h2>DM Studio</h2><p>Run stories and command the battlefield.</p><button type="button" className="mini-btn encounter-scenes-toggle" aria-expanded={scenesOpen} onClick={()=>setScenesOpen(v=>!v)}>{scenesOpen?'Hide scenes':'Scenes'}</button>{directorRole&&<button className="btn primary" onClick={()=>{setCreating(true);setSection('planning')}}>+ New encounter</button>}</div>{scenesOpen&&<><div className="encounter-scene-filters" role="group" aria-label="Scene list"><button type="button" aria-pressed={!showArchived} className={!showArchived?'active':''} onClick={()=>{setShowArchived(false);setChosenId('')}}>Current</button><button type="button" aria-pressed={showArchived} className={showArchived?'active':''} onClick={()=>{setShowArchived(true);setChosenId(data.find(e=>e.archived_at)?.id||'')}}>Archived ({data.filter(e=>e.archived_at).length})</button></div><div className="encounter-studio-list-label">{showArchived?'ARCHIVED SCENES':'ENCOUNTERS'} <span>{shownScenes.length}</span></div>
    <div className="encounter-list">{shownScenes.map(e=><button key={e.id} className={'encounter-choice '+(!creating&&chosenId===e.id?'active':'')} onClick={()=>{setCreating(false);setChosenId(e.id);setSection('map');setError('')}}>
     <span className="encounter-choice-state">{e.archived_at?'ARCHIVED':e.status==='active'?'LIVE':e.status==='draft'?'PREPARING':e.status.toUpperCase()}</span><strong>{e.name}</strong><small>{e.combatants.length} combatants · {e.signup_count||0}/{e.capacity||8} party</small></button>)}</div></>}
@@ -108,19 +105,7 @@ export default function Encounters({role,userId,characters,onOpenProfile,onRefre
     {section==='setup'&&<section className="panel event-setup-intro"><h2>Combat preparation</h2><p>Prepare bosses, enemies, NPCs and the approved party before event night. Keep this encounter in Draft while setting it up.</p>
     {canDirect&&<div className="encounter-actions">{selected.status==='draft'&&<><button className="btn secondary" disabled={working||!selected.combatants.length} onClick={()=>action(()=>rollAllInitiative(chosenId))}><i className="fa-solid fa-dice-d20"/> Roll initiative</button><button className="btn primary" disabled={working||!selected.combatants.length} onClick={()=>{if(window.confirm('Start combat now? Event preparation will be locked.'))action(()=>encounterTurn(chosenId,'start'))}}>Start combat</button></>}</div>}
     <div className="event-setup-stats"><span>{selected.combatants.filter(c=>c.kind==='player').length} players assigned</span><span>{selected.combatants.filter(c=>c.kind==='ally').length} NPC allies</span><span>{selected.combatants.filter(c=>c.kind==='npc').length} enemies / NPCs</span></div></section>}
-    {section==='map'&&<div className="encounter-studio-map-layout"><BattleMap key={selected.id} encounter={selected} canDirect={canDirect} onRefresh={refresh} onError={setError}/>
-     <aside className="encounter-studio-battle-rail"><div className="encounter-rail-tabs"><button type="button" className={railMode==='turns'?'active':''} aria-pressed={railMode==='turns'} onClick={()=>{setRailMode('turns');setRailOpen(true)}}>Initiative</button><button type="button" className={railMode==='dice'?'active':''} aria-pressed={railMode==='dice'} onClick={()=>{setRailMode('dice');setRailOpen(true)}}>Dice</button><button type="button" onClick={()=>setRailOpen(v=>!v)} aria-label={railOpen?'Collapse sidebar':'Expand sidebar'}>{railOpen?'‹':'›'}</button></div>
-      {railOpen&&railMode==='turns'&&<><div className="encounter-studio-rail-heading"><span className="encounter-eyebrow">TURN ORDER</span><strong>Round {selected.round_number||1}</strong></div>
-      {selected.combatants.length?<div className="encounter-studio-turn-list">{selected.combatants.map((c,i)=><div key={c.id} className={'encounter-studio-turn '+(selected.status==='active'&&i===selected.turn_index%selected.combatants.length?'current':'')}>
-       <span className="encounter-studio-initiative">{c.initiative}</span><div><strong>{c.name}</strong><small>{c.kind==='player'?'Player character':c.kind==='ally'?'NPC ally · DM controlled':'Enemy · DM controlled'}</small><div className="encounter-studio-mini-hp"><span style={{width:Math.max(0,Math.min(100,c.hp/Math.max(1,c.max_hp)*100))+'%'}}/></div><small>{c.hp}/{c.max_hp} HP · AC {c.ac}</small></div>
-      </div>)}</div>:<p className="muted">Add combatants to prepare the battlefield.</p>}
-      {canDirect&&<div className="encounter-studio-rail-actions">{selected.status==='draft'&&<button type="button" className="btn secondary" disabled={working||!selected.combatants.length} onClick={()=>action(()=>rollAllInitiative(chosenId))}>Roll initiative</button>}
-       <button type="button" className="btn secondary" onClick={()=>setSection('setup')}>Manage combatants</button>
-       <button type="button" className="btn secondary" onClick={()=>setSection('dice')}>Dice & checks</button>
-       {selected.status==='active'&&<button type="button" className="btn primary" disabled={working} onClick={()=>action(()=>encounterTurn(chosenId,'next'))}>Next turn →</button>}
-      </div>}</>}
-      {railOpen&&railMode==='dice'&&<div className="encounter-rail-dice"><DiceTray key={selected.id+'-tray'} encounter={selected} canDirect={canDirect} working={working} action={action} onOpenFull={()=>setSection('dice')}/></div>}
-     </aside></div>}
+    {section==='map'&&<TabletopWorkspace key={selected.id} encounter={selected} canDirect={canDirect} working={working} action={action} onRefresh={refresh} onError={setError} readOnly={previewOnly} onNext={canDirect?()=>action(()=>encounterTurn(chosenId,'next')):undefined} onManage={canDirect?()=>setSection('setup'):undefined} renderDice={()=> <DicePanel classCatalog={classCatalog} key={selected.id} previewOnly={previewOnly} isDirector={isDirector} encounter={selected} characters={characters} canDirect={canDirect} userId={userId} check={check} working={working} action={action}/>}/>}
     {section==='combat'&&<section className="panel encounter-header"><div className="encounter-topline"><div><small>LIVE ENCOUNTER</small><h2>{selected.name}</h2><p className="muted">Status: {selected.status} · Round {selected.round_number}</p></div>{canDirect&&selected.status==='active'&&<div className="encounter-actions"><button className="btn primary" disabled={working} onClick={()=>action(()=>encounterTurn(chosenId,'next'))}>Next turn →</button><button className="btn secondary" disabled={working} onClick={()=>action(()=>encounterTurn(chosenId,'finish'))}>Finish combat</button></div>}</div>
     {activeCombatant&&selected.status==='active'&&<div className="current-turn"><span>NOW ACTING</span><strong>{activeCombatant.name}</strong><small>Round {selected.round_number} · Initiative {activeCombatant.initiative}</small></div>}
     <div className="ooc-access"><div><h3>Player OOC control</h3><p>Profile preferences and your OOC pause control remain available during all encounters.</p>{check&&<p>{check.paused?'Your participation is paused.':check.missing_themes?.length?'Some event themes are not enabled in your profile.':'Your profile themes allow this event.'}</p>}</div><button className="btn secondary" disabled={previewOnly||working} onClick={()=>action(()=>pauseEncounter(chosenId,!check?.paused))}>{check?.paused?'Resume OOC':'Pause OOC'}</button></div></section>}
