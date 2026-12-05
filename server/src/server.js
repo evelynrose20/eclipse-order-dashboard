@@ -28,6 +28,7 @@ import {lineageRoute} from './imperial-lineage.js';
 import {genesisRoute} from './genesis.js';
 import {rnaRoute} from './rna-research.js';
 import {vitaRoute} from './vita-research.js';
+import {refinementRoute} from './vita-refinement.js';
 import {familyRoute} from './family-care.js';
 import {transitionRoute} from './transitions.js';
 import {profileRoute} from './profiles.js';
@@ -130,7 +131,7 @@ const server=http.createServer(async(req,res)=>{
  }
  let result;
  try{
-  if(pool&&((req.method==='GET'&&['/workshop','/thralls/chamber','/vita'].includes(pathname))||(req.method!=='GET'&&/^(\/workshop|\/thralls\/chamber|\/hydra-supply|\/rna|\/vita|\/commerce|\/genesis)(?:\/|$)/.test(pathname))))await settleVitaSpoilage(pool);
+  if(pool&&((req.method==='GET'&&['/workshop','/thralls/chamber','/vita','/vita/refinement'].includes(pathname))||(req.method!=='GET'&&/^(\/workshop|\/thralls\/chamber|\/hydra-supply|\/rna|\/vita|\/commerce|\/genesis)(?:\/|$)/.test(pathname))))await settleVitaSpoilage(pool);
   if(pathname==='/encounters/live'&&req.method==='GET'){result=await battleLive.connect(pool,req,res,cors);if(!result)return;}
   else if(pathname==='/faq'||pathname.startsWith('/faq/'))result=await faqRoute(pool,req,pathname);
   else if(pathname==='/lore'||pathname==='/lore/public'||pathname.startsWith('/lore/'))result=await loreRoute(pool,req,pathname);
@@ -141,6 +142,7 @@ const server=http.createServer(async(req,res)=>{
   else if(pathname==='/auth/setup-domina'||pathname==='/auth/setup-status')result=await firstDominaRoute(pool,req,pathname,{publicEnabled:isPublic,allowedOrigin});
   else if(pathname==='/family'||pathname.startsWith('/family/'))result=await familyRoute(pool,req,pathname);
   else if(pathname==='/rna')result=await rnaRoute(pool,req,pathname);
+  else if(pathname==='/vita/refinement')result=await refinementRoute(pool,req,pathname);
   else if(pathname==='/vita')result=await vitaRoute(pool,req,pathname);
   else if(pathname==='/genesis')result=await genesisRoute(pool,req,pathname);
   else if(pathname.startsWith('/thralls/lineage')||/^\/characters\/[0-9a-f-]{36}\/lineage-consent$/.test(pathname))result=await lineageRoute(pool,req,pathname);
