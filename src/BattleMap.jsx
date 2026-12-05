@@ -83,7 +83,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const groundPoint=spellSelection?.ground||groundHover;
  const combatants=encounter.combatants||[];
  const mapEditable=!readOnly&&['draft','active','paused'].includes(encounter.status)&&!encounter.archived_at;
- const movable=id=>mapEditable&&(canDirect||combatants.some(c=>c.id===id&&c.can_move));
+ const movable=id=>mapEditable&&combatants.some(c=>c.id===id&&(canDirect?(encounter.status==='draft'||(encounter.status==='active'&&c.can_control===true&&c.id===activeId&&Number(c.hp)>0)):c.can_move));
  const canMove=!readOnly&&['draft','active','paused'].includes(encounter.status)&&!encounter.archived_at&&(canDirect||combatants.some(c=>c.can_move));
  const marks=encounter.waymarks||{};
  const pathProposal=moveProposal||(preview?.token&&encounter.status!=='draft'?{id:preview.token,p:snapPoint(preview)}:null);
@@ -250,7 +250,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
     onClick={()=>{setTool('move');setSelected(c.id);setPlacingMark(null)}}>{c.kind==='npc'?'◆':c.kind==='ally'?'✦':'●'} {c.name} · {c.hp}/{c.max_hp} HP</button>)}
     {!offBoard.length&&<span className="muted">All combatants are on the map.</span>}
    </div>
-   {selected&&canDirect&&<button className="mini-btn" disabled={saving} onClick={()=>placeToken(selected,null)}>Remove selected token from map</button>}
+   {selected&&canDirect&&<button className="mini-btn" disabled={saving||encounter.status!=='draft'} onClick={()=>placeToken(selected,null)}>Remove selected token from map</button>}
   </div>}
   <div className="map-measure-label">Map: {cols*tactical.scale} × {rows*tactical.scale} {tactical.unit} · {tactical.scale} {tactical.unit}/square{canDirect&&<button type="button" className="mini-btn" onClick={()=>setSettingsOpen(true)}>Resize map</button>}{(targetMode||groundMode)&&<> · {groundMode?'Choose area center':'Choose a target'} <button type="button" className="mini-btn" onClick={onCancelTarget}>Cancel targeting</button></>}</div>
   {measurement&&<div className="map-measure-label" role="status">Distance: {Math.round(measureDistance*tactical.scale*10)/10} {tactical.unit} <button type="button" className="mini-btn" onClick={()=>setMeasurement(null)}>Clear</button></div>}
