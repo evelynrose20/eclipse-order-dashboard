@@ -227,6 +227,7 @@ export async function thrallsRoute(pool,req,path){
   const [[machine]]=await pool.execute('SELECT * FROM order_thrall_chamber WHERE id=1');
   const [batches]=await pool.execute('SELECT b.id,b.material,b.material_type,b.quantity,b.expires_at,b.drained_total,b.classification,b.notes,b.source_character_id,COALESCE(b.source_name,c.character_name,\'Unattributed / legacy\') AS source_name,b.created_at FROM order_thrall_chamber_batches b LEFT JOIN characters c ON c.id=b.source_character_id ORDER BY b.id DESC LIMIT 200');
   const [history]=await pool.execute('SELECT l.id,l.action,l.detail,l.created_at,a.display_name AS actor FROM order_thrall_chamber_log l JOIN accounts a ON a.id=l.actor_id ORDER BY l.id DESC LIMIT 50');
+  const [spoilage]=await pool.execute('SELECT id,location,material_id,reference_id,quantity,created_at FROM order_vita_spoilage_log ORDER BY id DESC LIMIT 40');
   const [[seat]]=await pool.execute('SELECT s.character_id,s.seated_at,s.upper_recorded,s.lower_recorded,s.stimulation_points,c.character_name AS name,c.player_account_id AS owner_id FROM order_thrall_seat s LEFT JOIN characters c ON c.id=s.character_id WHERE s.id=1');
   let daily=null;
   const collection_health={};
@@ -255,7 +256,7 @@ export async function thrallsRoute(pool,req,path){
   const roster=can_manage?await seatRoster(pool,actor):[];
   const activeStim=seat?.character_id&&machine.machine_status==='running'?['upper','lower'].filter(ch=>machine[ch+'_status']==='active'&&daily?.[ch]?.maximum>0):[];
   const meter={points:Number(seat?.stimulation_points||0),ready:Number(seat?.stimulation_points||0)>=100,active_channels:activeStim,can_trigger:Boolean(seat?.character_id&&seat.owner_id===actor.id),rate_per_30_seconds:activeStim.length*2};
-  return ok({machine,power,batches,history,seat,daily,collection_health,meter,roster,can_manage,can_configure_fluids:mayConfigureChamberFluids(actor),can_release:can_manage||(seat?.character_id&&roster.length===0&&(await pool.execute('SELECT 1 FROM characters WHERE id=? AND player_account_id=?',[seat.character_id,actor.id]))[0].length>0)});
+  return ok({machine,power,batches,history,spoilage,seat,daily,collection_health,meter,roster,can_manage,can_configure_fluids:mayConfigureChamberFluids(actor),can_release:can_manage||(seat?.character_id&&roster.length===0&&(await pool.execute('SELECT 1 FROM characters WHERE id=? AND player_account_id=?',[seat.character_id,actor.id]))[0].length>0)});
  }
  if(path!=='/thralls/chamber/actions'||req.method!=='POST')return forbidden(404,'not_found');
  const canOperate=await manager(pool,actor);
