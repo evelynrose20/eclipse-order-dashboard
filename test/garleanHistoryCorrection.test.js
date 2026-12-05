@@ -8,8 +8,8 @@ const chapters=read('src/PublicChronicles.jsx');
 const archive=read('src/LoreArchive.jsx');
 const sql=read('server/sql/039_garlean_history_revision.sql');
 test('public history retains its established identity without obsolete origins',()=>{
- assert.match(publicSite,/A HOUSE OF SHADOWS/);
- assert.match(publicSite,/BOUND <em>BY BLOOD/);
+ assert.match(publicSite,/The House of Hydra\./);
+ assert.match(publicSite,/<em>Bound by choice\.<\/em>/);
  assert.match(publicSite,/DOMA · THE MOUNTAIN SANCTUARY/);
  assert.doesNotMatch(publicSite,/Elira|Thirteenth|Yanxia/i);
 });
