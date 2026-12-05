@@ -1,5 +1,4 @@
 import CombatAbilityEditor from './CombatAbilityEditor.jsx';
-import SearchPicker from './SearchPicker';
 import React,{useEffect,useMemo,useState} from 'react';
 import FloatingDiceWindow from './FloatingDiceWindow.jsx';
 import {addCombatant,editCombatant,deleteCombatant,adjustCombatantHP,listMonsterTemplates,createMonsterTemplate,updateMonsterTemplate,deleteMonsterTemplate,addMonsterToEncounter,rollAllInitiative,rollSingleInitiative} from './apiBridge.js';
@@ -61,7 +60,8 @@ export default function CombatantWorkspace({encounter,characters=[],canDirect,wo
  const [ac,setAc]=useState(10);
  const [libraryOpen,setLibraryOpen]=useState(false);
  const [templates,setTemplates]=useState([]);
- const [selectedTemplate,setSelectedTemplate]=useState('');
+ const [selectedTemplate,setSelectedTemplate]=useState(''),[templateSearch,setTemplateSearch]=useState('');
+ const matchingTemplates=templates.filter(t=>[t.name,t.challenge].some(v=>String(v||'').toLowerCase().includes(templateSearch.trim().toLowerCase())));
  const [templateSide,setTemplateSide]=useState('ally');
  const [templateEditor,setTemplateEditor]=useState(false);
  const [editingTemplate,setEditingTemplate]=useState(null);
@@ -85,7 +85,7 @@ export default function CombatantWorkspace({encounter,characters=[],canDirect,wo
  async function useTemplate(){
   if(!selectedTemplate)return;
   const result=await action(()=>addMonsterToEncounter(encounter.id,selectedTemplate,templateSide));
-  if(result){setLibraryOpen(false);setAdding(false)}
+  if(result){setAdding(false);setLibraryError('')}
  }
  async function saveTemplate(e){
   e.preventDefault();
@@ -116,11 +116,12 @@ export default function CombatantWorkspace({encounter,characters=[],canDirect,wo
    </div>
    <div className="combat-add-actions"><button type="submit" className="btn primary" disabled={working||kind==='player'&&!charId}>Add {kind==='ally'?'NPC ally':kind==='npc'?'enemy':'player character'}</button><button type="button" className="btn secondary" onClick={()=>setAdding(false)}>Cancel</button></div>
   </form></FloatingDiceWindow>}
-  {canDirect&&libraryOpen&&<FloatingDiceWindow title="NPC stat-block library" onClose={()=>{setLibraryOpen(false);setTemplateEditor(false)}}><div className="npc-library">
+  {canDirect&&libraryOpen&&<FloatingDiceWindow title="NPC stat-block library" wide onClose={()=>{setLibraryOpen(false);setTemplateEditor(false)}}><div className="npc-library">
    {libraryError&&<p role="alert">{libraryError}</p>}
    {!templateEditor?<><button type="button" onClick={()=>{setEditingTemplate(null);setTemplateForm(freshTemplate());setEditorTab('stats');setTemplateEditor(true)}}><i className="fa-solid fa-plus"/> New stat block</button>
-   <label>Saved creature<SearchPicker ariaLabel="Saved creature" value={selectedTemplate} onChange={setSelectedTemplate} options={templates.map(t=>({id:t.id,name:t.name,description:t.hit_points+' HP · AC '+t.armor_class}))}/></label>
-   {templates.filter(t=>t.id===selectedTemplate).map(t=><article className="npc-library-preview" key={t.id}><strong>{t.name}</strong><small>{t.challenge} · {t.hit_points} HP · AC {t.armor_class} · Initiative bonus {t.initiative_bonus}</small><p>{t.actions||'No additional attack notes.'}</p><label>Join as<select value={templateSide} onChange={e=>setTemplateSide(e.target.value)}><option value="ally">NPC ally</option><option value="npc">Enemy</option></select></label><button type="button" disabled={working} onClick={useTemplate}>Add to encounter</button><div className="npc-library-actions"><button type="button" onClick={()=>editTemplate(t)}>Edit stat block</button><button type="button" disabled={working} onClick={deleteTemplate}>Delete</button></div></article>)}
+   <label>Search saved creatures<input type="search" value={templateSearch} onChange={e=>setTemplateSearch(e.target.value)} placeholder="Name or challenge"/></label>
+   <div className="npc-browser-list" role="group" aria-label="Saved creatures">{matchingTemplates.map(t=><button type="button" key={t.id} aria-pressed={selectedTemplate===t.id} onClick={()=>setSelectedTemplate(t.id)}><strong>{t.name}</strong><small>{t.hit_points} HP · AC {t.armor_class} · {t.challenge}</small></button>)}{templates.length>0&&!matchingTemplates.length&&<p>No matching creatures.</p>}</div>
+   {templates.filter(t=>t.id===selectedTemplate).map(t=><article className="npc-library-preview" key={t.id}><strong>{t.name}</strong><small>{t.challenge} · {t.hit_points} HP · AC {t.armor_class} · Initiative bonus {t.initiative_bonus}</small>{t.actions&&<details><summary>Attack notes</summary><p>{t.actions}</p></details>}<label>Join as<select value={templateSide} onChange={e=>setTemplateSide(e.target.value)}><option value="ally">NPC ally</option><option value="npc">Enemy</option></select></label><button className="npc-deploy" type="button" disabled={working} onClick={useTemplate}><i className="fa-solid fa-plus"/> Add to encounter</button><div className="npc-library-actions"><button type="button" onClick={()=>editTemplate(t)}>Edit stat block</button><button type="button" disabled={working} onClick={deleteTemplate}>Delete</button></div></article>)}
    {!templates.length&&<p>No saved creatures. Create a stat block to reuse in future encounters.</p>}</>:<form className="npc-template-editor" onSubmit={saveTemplate}>
     <nav className="npc-library-actions" aria-label="Stat block sections">{[['stats','Stats'],['abilities','Abilities'],['notes','Notes']].map(([id,label])=><button type="button" key={id} aria-pressed={editorTab===id} onClick={()=>setEditorTab(id)}>{label}</button>)}</nav>
     <div hidden={editorTab!=='stats'} className="npc-editor-fields">
