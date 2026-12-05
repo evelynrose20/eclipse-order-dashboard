@@ -136,7 +136,7 @@ export async function settleChamberProduction(pool){
    await cn.execute('UPDATE order_thrall_seat SET '+channel+'_last_cycle_at=?,'+channel+'_recorded='+channel+'_recorded+? WHERE id=1',[settledAt,amount]);
    if(amount){
     await cn.execute('UPDATE order_thrall_daily_output SET '+channel+'_used='+channel+'_used+? WHERE character_id=? AND cycle_date=?',[amount,seat.character_id,day]);
-    updates.push(channel+'_volume='+channel+'_volume+?',channel+'_source_character_id=?');values.push(amount,seat.character_id);
+    updates.push(channel+'_volume='+channel+'_volume+?',channel+'_source_character_id=?',channel+'_expires_at=COALESCE('+channel+'_expires_at,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 72 HOUR))');values.push(amount,seat.character_id);
     if(channel==='lower'){updates.push('lower_material_type=?');values.push(kind)}
    }
   }
@@ -152,12 +152,15 @@ export async function transferChamberBatchToWorkshop(conn,batchId,qty,actorId){
  const [[batch]]=await conn.execute('SELECT * FROM order_thrall_chamber_batches WHERE id=? FOR UPDATE',[batchId]);
  if(!batch)return {error:'batch_not_found'};
  if(Number(batch.quantity)<qty)return {error:'insufficient_batch_fluid'};
+ const [[valid]]=await conn.execute('SELECT expires_at>UTC_TIMESTAMP(3) AS fresh FROM order_thrall_chamber_batches WHERE id=?',[batchId]);
+ if(!valid?.fresh)return {error:'batch_expired'};
  const materialId=batch.material==='lacteal'?'chamber-breast-milk':'chamber-secondary-fluid';
  await conn.execute('INSERT IGNORE INTO fc_material_stock(material_id,quantity) VALUES(?,0)',[materialId]);
  const [[stock]]=await conn.execute('SELECT quantity FROM fc_material_stock WHERE material_id=? FOR UPDATE',[materialId]);
  const next=Number(stock.quantity)+qty;
  if(next>100000000)return {error:'stock_limit'};
  await conn.execute('UPDATE fc_material_stock SET quantity=? WHERE material_id=?',[next,materialId]);
+ await conn.execute('INSERT INTO order_chamber_workshop_lots(material_id,batch_id,quantity,expires_at) VALUES(?,?,?,?)',[materialId,batchId,qty,batch.expires_at]);
  await conn.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,character_id,note) VALUES(?,?,?,?,?,?,?)',[materialId,qty,next,'chamber_transfer',actorId,batch.source_character_id,'Chamber tank #'+batchId]);
  await conn.execute('UPDATE order_thrall_chamber_batches SET quantity=quantity-?,drained_total=drained_total+? WHERE id=?',[qty,qty,batchId]);
  await conn.execute('INSERT INTO order_thrall_batch_transfers(batch_id,source_character_id,material_id,quantity,actor_id) VALUES(?,?,?,?,?)',[batchId,batch.source_character_id,materialId,qty,actorId]);
@@ -222,7 +225,7 @@ export async function thrallsRoute(pool,req,path){
   await settleStimulation(pool);
   const power=await chamberPower(pool);
   const [[machine]]=await pool.execute('SELECT * FROM order_thrall_chamber WHERE id=1');
-  const [batches]=await pool.execute('SELECT b.id,b.material,b.material_type,b.quantity,b.drained_total,b.classification,b.notes,b.source_character_id,COALESCE(b.source_name,c.character_name,\'Unattributed / legacy\') AS source_name,b.created_at FROM order_thrall_chamber_batches b LEFT JOIN characters c ON c.id=b.source_character_id ORDER BY b.id DESC LIMIT 200');
+  const [batches]=await pool.execute('SELECT b.id,b.material,b.material_type,b.quantity,b.expires_at,b.drained_total,b.classification,b.notes,b.source_character_id,COALESCE(b.source_name,c.character_name,\'Unattributed / legacy\') AS source_name,b.created_at FROM order_thrall_chamber_batches b LEFT JOIN characters c ON c.id=b.source_character_id ORDER BY b.id DESC LIMIT 200');
   const [history]=await pool.execute('SELECT l.id,l.action,l.detail,l.created_at,a.display_name AS actor FROM order_thrall_chamber_log l JOIN accounts a ON a.id=l.actor_id ORDER BY l.id DESC LIMIT 50');
   const [[seat]]=await pool.execute('SELECT s.character_id,s.seated_at,s.upper_recorded,s.lower_recorded,s.stimulation_points,c.character_name AS name,c.player_account_id AS owner_id FROM order_thrall_seat s LEFT JOIN characters c ON c.id=s.character_id WHERE s.id=1');
   let daily=null;
@@ -350,7 +353,7 @@ export async function thrallsRoute(pool,req,path){
    }
    await cn.execute('UPDATE order_thrall_seat SET '+channel+'_last_cycle_at=UTC_TIMESTAMP(3),'+channel+'_recorded='+channel+'_recorded+? WHERE id=1',[amount]);
    if(amount)await cn.execute('UPDATE order_thrall_daily_output SET '+channel+'_used='+channel+'_used+? WHERE character_id=? AND cycle_date=?',[amount,seat.character_id,cycle]);
-   if(amount){updates.push(channel+'_volume='+channel+'_volume+?');values.push(amount)}
+   if(amount){updates.push(channel+'_volume='+channel+'_volume+?',channel+'_expires_at=COALESCE('+channel+'_expires_at,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 72 HOUR))');values.push(amount)}
    detail='Completed '+channel+' cycle: '+amount+' units recorded';
   }else if(action==='decant'){
    const channel=data.channel,amount=Number(data.quantity),classification=String(data.classification||'Unclassified').trim(),notes=String(data.notes||'').trim();
@@ -360,12 +363,11 @@ export async function thrallsRoute(pool,req,path){
    const [[source]]=sourceId?await cn.execute('SELECT character_name FROM characters WHERE id=?',[sourceId]):[[]];
    const sourceName=source?.character_name||'Unattributed / legacy';
    // Each retained tank belongs to one character and fluid type; depositing more tops it up.
-   const [existing]=await cn.execute('SELECT id FROM order_thrall_chamber_batches WHERE material=? AND material_type=? AND source_character_id <=> ? ORDER BY id DESC LIMIT 1 FOR UPDATE',[material,type,sourceId]);
-   if(existing.length)await cn.execute('UPDATE order_thrall_chamber_batches SET quantity=quantity+? WHERE id=?',[amount,existing[0].id]);
-   else await cn.execute('INSERT INTO order_thrall_chamber_batches(material,material_type,quantity,classification,notes,source_character_id,source_name,created_by) VALUES(?,?,?,?,?,?,?,?)',[material,type,amount,classification||'Unclassified',notes,sourceId,sourceName,actor.id]);
+   // Every decant remains its own dated lot: no mixing that renews old samples.
+   await cn.execute('INSERT INTO order_thrall_chamber_batches(material,material_type,quantity,classification,notes,source_character_id,source_name,created_by,expires_at) VALUES(?,?,?,?,?,?,?,?,?)',[material,type,amount,classification||'Unclassified',notes,sourceId,sourceName,actor.id,machine[channel+'_expires_at']]);
    updates=[channel+'_volume='+channel+'_volume-?'];values=[amount];
    if(Math.round((Number(machine[channel+'_volume'])-amount)*10)===0){
-    updates.push(channel+'_source_character_id=NULL');
+    updates.push(channel+'_source_character_id=NULL',channel+'_expires_at=NULL');
     if(channel==='lower')updates.push("lower_material_type='unclassified'");
    }
    detail='Added '+amount.toFixed(1)+' units to '+material+' batch tank from '+sourceName;
@@ -377,7 +379,7 @@ export async function thrallsRoute(pool,req,path){
   }else{
    if(machine.machine_status==='running')return await rollback(cn,'stop_chamber_first');
    if(!['upper','lower'].includes(data.channel))return await rollback(cn,'invalid_channel');
-   updates=[data.channel+'_volume=0',data.channel+'_source_character_id=NULL'];if(data.channel==='lower')updates.push("lower_material_type='unclassified'");values=[];detail='Cleared '+data.channel+' reservoir (uncollected contents discarded)';
+   updates=[data.channel+'_volume=0',data.channel+'_source_character_id=NULL',data.channel+'_expires_at=NULL'];if(data.channel==='lower')updates.push("lower_material_type='unclassified'");values=[];detail='Cleared '+data.channel+' reservoir (uncollected contents discarded)';
   }
   await cn.execute('UPDATE order_thrall_chamber SET '+[...updates,'revision=revision+1','updated_by=?'].join(',')+' WHERE id=1',[...values,actor.id]);
   await cn.execute('INSERT INTO order_thrall_chamber_log(actor_id,action,detail) VALUES(?,?,?)',[actor.id,action,detail]);
