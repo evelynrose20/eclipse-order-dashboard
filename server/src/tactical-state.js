@@ -42,7 +42,7 @@ export function validateTacticalState(value){
 }
 export function tacticalView(raw,director){
  let value;try{const saved=typeof raw==='string'?JSON.parse(raw):raw;value=validateTacticalState(saved&&{...saved,overlays:saved.overlays})}catch{}
- value=value||{snap:false,unit:'yalms',scale:1,overlays:[]};
+ value=value||{snap:false,unit:'yalms',scale:5,overlays:[]};
  const {tokens,...publicState}=value;return {...publicState,playerMove:value.playerMove!==false,...(director&&tokens?{tokens}:{}),overlays:value.overlays.filter(r=>director||!r.hidden)};
 }
 
