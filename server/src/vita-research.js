@@ -32,7 +32,7 @@ export async function vitaRoute(pool,req,path){
  if(!rna)return fail(403,'rna_required');
  if(req.method==='GET'&&path==='/vita'){
   const project=await projectFor(pool,actor);
-  const [tanks]=await pool.execute('SELECT t.id,t.name,t.capacity,t.created_at,COALESCE(SUM(c.quantity),0) AS used FROM hydra_vita_tanks t LEFT JOIN hydra_vita_contents c ON c.tank_id=t.id GROUP BY t.id ORDER BY t.id');
+  const [tanks]=await pool.execute('SELECT t.id,t.name,t.capacity,t.created_at,COALESCE(SUM(c.quantity),0) AS used FROM hydra_vita_tanks t LEFT JOIN hydra_vita_contents c ON c.tank_id=t.id GROUP BY t.id,t.name,t.capacity,t.created_at ORDER BY t.id');
   const [contents]=await pool.execute('SELECT c.id,c.tank_id,c.material_id,c.quantity,c.preserved_at,c.source_character_id,COALESCE(ch.character_name,\'Unattributed\') AS source_name FROM hydra_vita_contents c LEFT JOIN characters ch ON ch.id=c.source_character_id WHERE c.quantity>0 ORDER BY c.id');
   const [batches]=await pool.execute("SELECT id,material,source_name,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_thrall_chamber_batches WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
   const [[reservoirs]]=await pool.execute("SELECT upper_volume,lower_volume,DATE_FORMAT(upper_expires_at,'%Y-%m-%dT%H:%i:%sZ') AS upper_expiry_utc,DATE_FORMAT(lower_expires_at,'%Y-%m-%dT%H:%i:%sZ') AS lower_expiry_utc FROM order_thrall_chamber WHERE id=1");
@@ -61,6 +61,8 @@ export async function vitaRoute(pool,req,path){
   const phase=Number(project.phase_index),id=b.material_id;
   if(typeof id!=='string'||!Number.isInteger(b.quantity)||b.quantity<1||b.quantity>100)return fail(400,'invalid_research_input');
   return tx(pool,async db=>{
+   const [[current]]=await db.execute('SELECT state,phase_index FROM hydra_rna_projects WHERE id=? FOR UPDATE',[project.id]);
+   if(!current||current.state!=='active'||Number(current.phase_index)!==phase)return fail(409,'vita_project_not_active');
    const [[contribution]]=await db.execute('SELECT required_quantity,contributed_quantity FROM hydra_vita_research_inputs WHERE phase_index=? AND material_id=? FOR UPDATE',[phase,id]);
    if(!contribution)return fail(400,'invalid_research_input');
    if(Number(contribution.contributed_quantity)+b.quantity>Number(contribution.required_quantity))return fail(409,'vita_reagent_limit');
