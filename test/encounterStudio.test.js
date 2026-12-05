@@ -64,7 +64,7 @@ test('shared map rail uses a compact tray and opens full dice tools in a dialog'
  assert.match(player,/import DiceTray from '\.\/DiceTray\.jsx'/);
  assert.match(player,/<DiceTray encounter=\{encounter\}/);
  assert.match(player,/onOpenFull=\{\(\)=>setDiceOpen\(true\)\}/);
- assert.match(player,/dialog\.current\.showModal\(\)/);
+ assert.match(player,/<FloatingDiceWindow onClose=/);
  for(const marker of ['rollEncounterAction','parseDiceFormula','encounterRolls','dice-tray-roll-button','dice-tray-preset-grid','selected.dc?Number(dc)','tabletop-die-buttons'])
   assert.ok(tray.includes(marker),marker);
  assert.doesNotMatch(tray,/gm-check-form|requestGMRoll|monster-library/);

@@ -78,8 +78,9 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const movable=id=>!readOnly&&(canDirect||combatants.some(c=>c.id===id&&c.can_move));
  const canMove=!readOnly&&(canDirect||combatants.some(c=>c.can_move));
  const marks=encounter.waymarks||{};
- const proposedToken=combatants.find(c=>c.id===moveProposal?.id),proposalFrom=proposedToken&&tokenPoint(proposedToken,cols,rows),proposalDistance=proposalFrom&&moveProposal?movementDistance(proposalFrom,moveProposal.p,cols,rows,tactical.scale):0;
- useEffect(()=>setMoveProposal(null),[encounter.id,encounter.round_number,encounter.turn_index]);
+ const pathProposal=moveProposal||(preview?.token&&!canDirect?{id:preview.token,p:snapPoint(preview)}:null);
+ const proposedToken=combatants.find(c=>c.id===pathProposal?.id),proposalFrom=proposedToken&&tokenPoint(proposedToken,cols,rows),proposalDistance=proposalFrom&&pathProposal?movementDistance(proposalFrom,pathProposal.p,cols,rows,tactical.scale):0;
+ useEffect(()=>{setMoveProposal(null);setPreview(null);setSelected(null);drag.current=null},[encounter.id,encounter.round_number,encounter.turn_index]);
  useEffect(()=>{setSelected(null);setPlacingMark(null);setPreview(null);setImageUrl(encounter.map_image_url||'');setZoom(1);setTool('move');setMeasurement(null)},[encounter.id]);
  useEffect(()=>{const el=inspectionDialog.current;if(inspect&&el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[inspect]);
  function openInspect(c){if(!canDirect)return;setAbilityTarget('');setInspect(c.id);setTokenDraft({portrait:'',size:1,facing:0,...c.token_meta});setHpDelta(1)}
@@ -103,10 +104,10 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const onBoard=combatants.filter(c=>tokenPoint(c,cols,rows));
  const offBoard=combatants.filter(c=>!tokenPoint(c,cols,rows));
  async function placeToken(id,p){
-  if(!movable(id)||saving||(!canDirect&&!p))return;
+  if(!movable(id)||saving||(!canDirect&&!p))return false;
   setSaving(true);
-  try{const before=tokenPoint(combatants.find(c=>c.id===id)||{},cols,rows);p=snapPoint(p);await moveEncounterToken(id,p?.x??null,p?.y??null);setUndo(old=>[...old,{id,point:before}].slice(-50));setRedo([]);setSelected(null);await onRefresh()}
-  catch(e){onError(e.message)}finally{setSaving(false);setPreview(null)}
+  try{const before=tokenPoint(combatants.find(c=>c.id===id)||{},cols,rows);p=snapPoint(p);await moveEncounterToken(id,p?.x??null,p?.y??null);setUndo(old=>[...old,{id,point:before}].slice(-50));setRedo([]);setSelected(null);await onRefresh();return true}
+  catch(e){onError(e.message);return false}finally{setSaving(false);setPreview(null)}
  }
  async function saveMarks(next){
   if(!canDirect||saving)return;
@@ -134,11 +135,13 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   e.preventDefault();
   board.current.setPointerCapture(e.pointerId);
   drag.current={pointerId:e.pointerId,token,mark,startX:e.clientX,startY:e.clientY,pos:point(e,board.current)};
-  if(token){setSelected(token);setPlacingMark(null)}
+  if(token){setMoveProposal(null);setSelected(token);setPlacingMark(null)}
   if(mark){setPlacingMark(mark);setSelected(null)}
  }
  function pointerMove(e){
-  if(!drag.current||drag.current.pointerId!==e.pointerId||!board.current)return;
+  if(!board.current)return;
+  if(!drag.current){if(!canDirect&&selected&&movable(selected)&&!moveProposal&&tool==='move')setPreview({...point(e,board.current),token:selected});return}
+  if(drag.current.pointerId!==e.pointerId)return;
   setPreview({...point(e,board.current),token:drag.current.token,mark:drag.current.mark});
  }
  function pointerUp(e){
@@ -218,18 +221,18 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
    tabIndex={canMove?0:undefined} onPointerDown={e=>{if(overlayTool)overlayStart(e);else if(tool==='measure')startMeasurement(e);else pointerDown(e)}} onPointerMove={e=>{if(overlayTool)overlayMove(e);else if(tool==='measure')moveMeasurement(e);else pointerMove(e)}} onPointerUp={e=>{if(overlayTool)overlayEnd(e);else if(tool==='measure')endMeasurement(e);else pointerUp(e)}} onPointerCancel={e=>{drag.current=null;measureDrag.current=null;overlayDrag.current=null;setSketch(null);setPreview(null)}} onKeyDown={keyDown}
    style={{aspectRatio:cols+'/'+rows,transform:'scale('+zoom+')','--map-cols':cols,'--map-rows':rows,...(encounter.map_image_url?.startsWith('https://')?{backgroundImage:'url('+JSON.stringify(encounter.map_image_url)+')',backgroundSize:'100% 100%',backgroundPosition:'center'}:{})}}>
    {gridVisible&&<div className="map-grid-overlay" aria-hidden="true" style={{backgroundSize:(100/cols)+'% '+(100/rows)+'%'}}/>}
-   {moveProposal&&proposalFrom&&<svg className="map-measurement" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1={proposalFrom.x*100} y1={proposalFrom.y*100} x2={moveProposal.p.x*100} y2={moveProposal.p.y*100} stroke={proposalDistance>(proposedToken.token_meta?.moveRemaining??30)?'#d35b63':'#c6a16a'} strokeWidth=".5" strokeDasharray="1.5 1"/><circle cx={moveProposal.p.x*100} cy={moveProposal.p.y*100} r="1.2" fill="#c6a16a"/></svg>}
+   {pathProposal&&proposalFrom&&<svg className="map-measurement" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1={proposalFrom.x*100} y1={proposalFrom.y*100} x2={pathProposal.p.x*100} y2={pathProposal.p.y*100} stroke={proposalDistance>(proposedToken.token_meta?.moveRemaining??30)?'#d35b63':'#c6a16a'} strokeWidth=".5" strokeDasharray="1.5 1"/><circle cx={pathProposal.p.x*100} cy={pathProposal.p.y*100} r="1.2" fill="#c6a16a"/></svg>}
    {measurement&&<svg className="map-measurement" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1={measurement.start.x*100} y1={measurement.start.y*100} x2={measurement.end.x*100} y2={measurement.end.y*100} stroke="#f4dc99" strokeWidth=".5" strokeDasharray="1.5 1"/><circle cx={measurement.start.x*100} cy={measurement.start.y*100} r=".85" fill="#f4dc99"/><circle cx={measurement.end.x*100} cy={measurement.end.y*100} r=".85" fill="#f4dc99"/></svg>}
    {!canDirect&&encounter.obscured_cells?.length>0&&<svg className="tabletop-fog-mask" viewBox={'0 0 '+cols+' '+rows} preserveAspectRatio="none" aria-hidden="true">{encounter.obscured_cells.map(i=><rect key={i} x={i%cols} y={Math.floor(i/cols)} width="1" height="1" fill="#080808"/>)}</svg>}
    <TacticalOverlay overlays={[...tactical.overlays,...(sketch?[sketch]:[])]} cols={cols} rows={rows} director={canDirect} selectedIndex={overlayIndex}/>
    {MARK_IDS.filter(id=>marks[id]).map(id=><button key={id} type="button" data-waymark={id} className={'waymark-onboard mark-'+id+(placingMark===id?' active':'')}
       disabled={!canDirect} style={locationStyle(preview?.mark===id?preview:marks[id])} title={'Waymark '+id}>{id}</button>)}
    {onBoard.map(c=><Token key={c.id} combatant={c} playerView={playerView} active={activeId===c.id} canDirect={movable(c.id)} onInspect={canDirect?()=>openInspect(c):()=>onTarget?.(c.id)} selected={selected===c.id}
-     position={preview?.token===c.id?preview:tokenPoint(c,cols,rows)}/>)}
+     position={canDirect&&preview?.token===c.id?preview:tokenPoint(c,cols,rows)}/>)}
   </div>
   </div>
-  {moveProposal&&proposalFrom&&<div className="tabletop-movement-confirm"><strong>{proposalDistance} {tactical.unit} · {proposedToken.token_meta?.moveRemaining??30} remaining</strong><button type="button" disabled={saving||!movable(moveProposal.id)||proposalDistance>(proposedToken.token_meta?.moveRemaining??30)} onClick={async()=>{await placeToken(moveProposal.id,moveProposal.p);setMoveProposal(null)}}>Confirm move</button><button type="button" onClick={()=>setMoveProposal(null)}>Cancel</button></div>}
-  {tabletop&&<div className="tabletop-action-bar"><button type="button" onClick={()=>{setTool('move');setSelected(null);setPlacingMark(null)}}>Select</button><button type="button" disabled={!canMove} onClick={()=>setTool('move')}>Move</button>{actionBar}</div>}
+  {moveProposal&&proposalFrom&&<div className="tabletop-movement-confirm"><strong>{proposalDistance} {tactical.unit} · {proposedToken.token_meta?.moveRemaining??30} remaining</strong><button type="button" disabled={saving||!movable(moveProposal.id)||proposalDistance>(proposedToken.token_meta?.moveRemaining??30)} onClick={async()=>{if(await placeToken(moveProposal.id,moveProposal.p))setMoveProposal(null)}}>Confirm move</button><button type="button" onClick={()=>{setMoveProposal(null);setPreview(null)}}>Cancel</button></div>}
+  {tabletop&&<div className="tabletop-action-bar"><button type="button" onClick={()=>{setTool('move');setSelected(null);setPlacingMark(null)}}>Select</button><button type="button" disabled={!canMove} onClick={()=>{setTool('move');if(!canDirect)setSelected(combatants.find(c=>c.can_move)?.id||null)}}>Move</button>{actionBar}</div>}
   {!playerView&&<div className="map-legend"><span className="map-legend-ally"/> Players <span className="map-legend-npc-ally"/> NPC allies <span className="map-legend-enemy"/> Enemies <span className="map-legend-hint">{placingMark?'Tap a location to place waymark '+placingMark+'.':selected?'Tap a location to move the selected combatant.':'Select or drag a token.'}</span></div>}
   {canDirect&&!playerView&&offBoard.length>0&&<div className="map-reserve"><div><h3>Off-map combatants <small>({offBoard.length})</small></h3><p className="muted">Choose one below, then tap anywhere on the map to place it.</p></div>
    <div className="map-reserve-items">{offBoard.map(c=><button key={c.id} className={'map-reserve-token '+(selected===c.id?'selected':'')} disabled={!canDirect||saving}
