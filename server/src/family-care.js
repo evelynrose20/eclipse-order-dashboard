@@ -2,7 +2,7 @@ import {resolveSession} from './auth.js';
 const ok=body=>({status:200,body}),fail=(status,error)=>({status,body:{error}});
 const positive=x=>Number.isSafeInteger(Number(x))&&Number(x)>0;
 const ageStages=['newborn','infant','toddler','child'];
-const actions=['nursing','bottle','meal','comfort','hygiene','sleep','play','restock_milk','restock_food'];
+const actions=['nursing','bottle','meal','comfort','hygiene','sleep','play','restock_milk','restock_food','reading','walk','learning','memory','milestone','checkup'];
 const clean=(v,max)=>typeof v==='string'&&v.trim().length<=max;
 const validDate=x=>!x||typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x+'T00:00:00Z'));
 const bool=x=>x===1||x===true;
@@ -113,6 +113,7 @@ export async function familyRoute(pool,req,path){
  if((sub==='care'||sub==='supplies')&&req.method==='POST'){
   const b=await read(req);
   if(!actions.includes(b?.action)||!clean(b.detail||'',250))return fail(400,'invalid_care');
+  if(['memory','milestone','checkup'].includes(b.action)&&(!grant.guardian||!(b.detail||'').trim()))return fail(403,'guardian_story_entry_required');
   const restock=b.action.startsWith('restock_');
   if(restock!== (sub==='supplies'))return fail(400,'invalid_care_action');
   const qty=restock?Number(b.quantity):1;
