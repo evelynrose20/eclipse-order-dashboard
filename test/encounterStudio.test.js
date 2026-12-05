@@ -83,7 +83,9 @@ test('Combatants workspace is a dedicated DM roster instead of a packed form',()
  assert.match(roster,/combat-roster-summary/);
  assert.match(roster,/combat-roster-main/);
  assert.match(roster,/combat-side-picker/);
- assert.match(roster,/combat-library-panel/);
+ assert.match(roster,/<FloatingDiceWindow title="NPC stat-block library"/);
+ assert.match(roster,/npc-template-editor/);
+ assert.match(roster,/<CombatAbilityEditor/);
  assert.match(roster,/combat-roster-details/);
  assert.match(roster,/combat-condition-chip/);
  assert.doesNotMatch(dm,/<select multiple/);
