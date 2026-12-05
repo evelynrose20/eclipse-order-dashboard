@@ -69,4 +69,4 @@ CREATE TABLE IF NOT EXISTS hydra_medical_entries (
  FOREIGN KEY(appointment_id) REFERENCES hydra_medical_appointments(id) ON DELETE SET NULL,
  KEY ix_medical_entries(patient_id,state,created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT IGNORE INTO schema_migrations(version) VALUES('178_hydra_infirmary');
+INSERT IGNORE INTO schema_migrations(version) VALUES('180_hydra_infirmary');

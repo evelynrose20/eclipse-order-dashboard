@@ -38,7 +38,7 @@ Only field and examination-room checkups are operational in this release. The ot
 
 ## Deployment and checks
 
-Back up MySQL, run npm run setup:local from server, restart the Windows API and deploy the matching frontend. Migration 178 creates empty clinical tables and unbuilt room definitions. No existing reproduction or character records are modified. Verify construction stock deductions and rollback on shortage; attempt a second build while a room is in progress; refresh after due time. Verify with separate patient, practitioner, unrelated member and command sessions; revoke each access scope and confirm direct API reads/writes fail. Confirm an examination does not change HP or reproduction. Run root and server tests and configured MySQL integration. Do not roll back by deleting medical tables.
+Back up MySQL, run npm run setup:local from server, restart the Windows API and deploy the matching frontend. Migration 180 creates empty clinical tables and unbuilt room definitions. No existing reproduction or character records are modified. Verify construction stock deductions and rollback on shortage; attempt a second build while a room is in progress; refresh after due time. Verify with separate patient, practitioner, unrelated member and command sessions; revoke each access scope and confirm direct API reads/writes fail. Confirm an examination does not change HP or reproduction. Run root and server tests and configured MySQL integration. Do not roll back by deleting medical tables.
 
 ## Later phases
 

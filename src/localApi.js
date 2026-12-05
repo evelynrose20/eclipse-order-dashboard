@@ -40,7 +40,7 @@ export const addCombatant=(id,name,kind,characterId,initiative,hp,ac)=>post('/co
 });
 export const editCombatant=(id,hp,initiative,ac,conditions)=>post('/combatants/'+id,{hp,initiative,ac,conditions});
 export const deleteCombatant=id=>del('/combatants/'+id);
-export const encounterTurn=(id,action)=>post('/encounters/'+id+'/turn',{action});
+export const encounterTurn=(id,action,expected={})=>post('/encounters/'+id+'/turn',{action,...expected});
 export const archiveEncounter=id=>post('/encounters/'+id+'/archive');
 export const restoreEncounter=id=>post('/encounters/'+id+'/restore');
 export const deleteEncounter=id=>del('/encounters/'+id);
@@ -65,8 +65,8 @@ export const requestGMRoll=(id,characterId,kind,label,formula,dc)=>post('/encoun
 export const resolveGMRoll=id=>post('/roll-requests/'+id+'/resolve');
 export const cancelGMRoll=id=>post('/roll-requests/'+id+'/cancel');
 export const adjustCombatantHP=(id,delta)=>post('/combatants/'+id+'/hp',{delta});
-export const rollEncounterAction=(id,formula,visibility,kind,target,dc)=>post('/encounters/'+id+'/rolls',{
- formula,visibility,kind,target_id:target,target_dc:dc
+export const rollEncounterAction=(id,formula,visibility,kind,target,dc,ability={})=>post('/encounters/'+id+'/rolls',{
+ formula,visibility,kind,target_id:target,target_dc:dc,...ability
 });
 export const applyRolledHP=(id,target)=>post('/rolls/'+id+'/apply-hp',{combatant_id:target});
 export const signupForEvent=(id,characterId)=>post('/events/'+id+'/signups',{character_id:characterId});
@@ -82,3 +82,16 @@ export const previewEventXp=(eventId,characterId,amount)=>post('/events/'+eventI
 
 export const saveTacticalState=(id,state)=>post('/encounters/'+id+'/tactical',state);
 
+
+export const listBattleMaps=id=>get('/encounters/'+id+'/maps');
+export const battleMapAction=(id,body)=>post('/encounters/'+id+'/maps',body);
+
+export const getDiceMacros=()=>get('/encounters/macros');
+export const saveDiceMacros=macros=>post('/encounters/macros',{macros});
+export const getCharacterJournal=(id,characterId)=>get('/encounters/'+id+'/journal?characterId='+encodeURIComponent(characterId));
+export const saveCharacterJournal=(id,characterId,notes)=>post('/encounters/'+id+'/journal',{characterId,notes});
+export const listHandouts=id=>get('/encounters/'+id+'/handouts');
+export const handoutAction=(id,body)=>post('/encounters/'+id+'/handouts',body);
+export const reorderInitiative=(id,order)=>post('/encounters/'+id+'/reorder',{order});
+
+export const rollSingleInitiative=(id,combatantId)=>post('/encounters/'+id+'/initiative-roll',{combatantId});

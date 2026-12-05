@@ -16,7 +16,7 @@ test('saved creature templates can be deployed on either side',()=>{
  assert.match(api,/addMonsterToEncounter=\(id,monsterId,kind='npc'\)/);
 });
 test('NPC allies use a visibly allied but distinct map token and never a player account',()=>{
- assert.match(map,/combatant.kind==='ally'\?'npc-ally ally'/);
+ assert.match(map,/combatant.kind==='ally'\?'npc-ally':'player-token ally'/);
  assert.match(map,/map-legend-npc-ally/);
  assert.match(styles,/\.map-token\.npc-ally/);
  assert.match(map,/playerView\?combatant.name/);

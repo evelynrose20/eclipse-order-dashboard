@@ -1,30 +1,31 @@
+import {movementDistance,movementBlocked} from './movement-budget.js';
+import {tacticalView,positionOf,visiblePosition} from './tactical-state.js';
+import {evaluateExpression,parseExpression} from './dice-expression.js';
 import {randomUUID,randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {err,ok,read,gm,getEvent,canParticipate,hasAccess,int,unpack,text,uuid} from './encounters.js';
 
-function roll(formula){
- const f=String(formula||'').toLowerCase().replace(/\s+/g,'');
- const m=/^([1-9]\d?)d(4|6|8|10|12|20|100)(kh1|kl1)?([+-]\d{1,2})?$/.exec(f);
- if(!m)return null;
- const count=Number(m[1]),sides=Number(m[2]),mode=m[3],mod=Number(m[4]||0);
- if(count>20||(mode&&(count!==2||sides!==20)))return null;
- const rolls=Array.from({length:count},()=>randomInt(1,sides+1));
- const sum=mode==='kh1'?Math.max(...rolls):mode==='kl1'?Math.min(...rolls):rolls.reduce((a,b)=>a+b,0);
- return {formula:f,rolls,total:sum+mod};
-}
+function roll(formula){try{return evaluateExpression(formula,sides=>randomInt(1,sides+1))}catch{return null}}
 async function createRoll(pool,user,encounterId,b,privateAllowed){
  const r=roll(b?.formula);if(!r)return err(400,'invalid_dice_formula');
  const visibility=b.visibility==='gm_private'?'gm_private':'public';
  if(visibility==='gm_private'&&!privateAllowed)return err(403,'gm_only_roll');
  const kinds=new Set(['custom','attack','damage','healing','ability','saving_throw','skill','contest','concentration']);
  const kind=kinds.has(b.kind)?b.kind:'custom';
- const dc=b.target_dc==null?null:int(b.target_dc,0,99);
+ let dc=b.target_dc==null?null:int(b.target_dc,0,99);
  if(b.target_dc!=null&&dc===null)return err(400,'invalid_target_dc');
+ if(b.target_id){
+  if(!uuid(b.target_id))return err(400,'invalid_target');
+  const [targets]=await pool.execute('SELECT ac FROM order_combatants WHERE id=? AND encounter_id=?',[b.target_id,encounterId]);
+  if(!targets.length)return err(404,'target_not_found');
+  if(kind==='attack')dc=Number(targets[0].ac);
+ }
+ if(['damage','healing'].includes(kind)&&r.total<0)return err(400,'negative_hp_roll');
  let outcome=null;
  if(dc!==null)outcome=r.total>=dc?'success':'failure';
  const [insert]=await pool.execute('INSERT INTO order_encounter_rolls(encounter_id,rolled_by,formula,rolls,total,visibility,kind,target_combatant_id,target_dc,outcome) VALUES(?,?,?,?,?,?,?,?,?,?)',
   [encounterId,user.id,r.formula,JSON.stringify(r.rolls),r.total,visibility,kind,uuid(b.target_id)?b.target_id:null,dc,outcome]);
- return ok({...r,id:insert.insertId,kind,visibility,target_dc:dc,outcome,rolled_by:user.id});
+ return ok({...r,id:insert.insertId,kind,visibility,target_dc:privateAllowed||kind!=='attack'?dc:null,outcome,rolled_by:user.id});
 }
 export async function rollBlockReason(pool,u,e){
  if(e.archived_at)return 'encounter_archived';
@@ -53,13 +54,72 @@ export async function diceRoute(pool,req,path){
   if(req.method==='GET'){
    const [rows]=gm(u,e)?await pool.execute('SELECT * FROM order_encounter_rolls WHERE encounter_id=? ORDER BY id DESC LIMIT 150',[e.id]):
     await pool.execute('SELECT * FROM order_encounter_rolls WHERE encounter_id=? AND visibility="public" ORDER BY id DESC LIMIT 150',[e.id]);
-   return ok(rows.reverse().map(r=>({...r,rolls:unpack(r.rolls)})));
+   return ok(rows.reverse().map(r=>({...r,target_dc:!gm(u,e)&&r.kind==='attack'?null:r.target_dc,rolls:unpack(r.rolls)})));
   }
   if(req.method==='POST'){
    const blocked=await rollBlockReason(pool,u,e);
    if(blocked)return err(blocked==='encounter_not_active'||blocked==='encounter_archived'?409:403,blocked);
    const b=await read(req);
-   return createRoll(pool,u,e.id,b,gm(u,e));
+   const director=gm(u,e);
+   if(!director&&b?.visibility==='gm_private')return err(403,'gm_only_roll');
+   if(!director||b?.abilityIndex!=null){
+    const cn=await pool.getConnection();
+    try{
+     await cn.beginTransaction();
+     const [[locked]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[e.id]);
+     if(!locked){await cn.rollback();return err(404,'encounter_not_found')}
+     const reason=await rollBlockReason(cn,u,locked);
+     if(reason){await cn.rollback();return err(403,reason)}
+     const state=tacticalView(locked.tactical_state,true);
+     const [roster]=await cn.execute('SELECT b.*,c.player_account_id FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? ORDER BY b.initiative DESC,b.created_at ASC',[e.id]);
+     const active=roster[Number(locked.turn_index)%Math.max(1,roster.length)];
+     const ability=b?.abilityIndex!=null;
+     const charged=!director&&state.actionEconomy===true&&(ability||['attack','damage','healing'].includes(b?.kind));
+     const actor=ability?roster.find(c=>c.id===b.actorId):active;
+     let meta=actor&&(state.tokens?.[actor.id]||{portrait:'',size:1,facing:0,mp:0,maxMp:0});
+     if((ability||charged)&&(!actor||(!director&&(actor.player_account_id!==u.id||Number(actor.hp)<=0||actor.id!==active?.id)))){await cn.rollback();return err(403,'not_your_turn')}
+     const round=Number(locked.round_number),turn=Number(locked.turn_index);
+     const used=meta?.actionRound===round&&meta?.actionTurn===turn?meta.actionsUsed||0:0;
+     if(charged&&used>=1){await cn.rollback();return err(409,'action_already_used')}
+     let cost=0,body=b;
+     if(ability){
+      if(!Number.isInteger(b.abilityIndex)||b.abilityIndex<0){await cn.rollback();return err(400,'invalid_ability')}
+      const entry=meta.abilities?.[b.abilityIndex];
+      if(!entry){await cn.rollback();return err(404,'ability_not_found')}
+      cost=entry.mpCost||0;
+      if((meta.mp||0)<cost){await cn.rollback();return err(409,'insufficient_mp')}
+      const mode=entry.targetMode??(entry.kind==='attack'?'target':'none');
+      const targetId=mode==='self'?actor.id:mode==='target'?b.target_id:null;
+      if(mode==='target'&&!targetId){await cn.rollback();return err(400,'target_required')}
+      if(mode==='target'){
+       const victim=roster.find(c=>c.id===targetId),cols=locked.map_columns||16,rows=locked.map_rows||10;
+       if(!victim){await cn.rollback();return err(404,'target_not_found')}
+       if(entry.range!=null){
+        const from=positionOf(actor,cols,rows),to=positionOf(victim,cols,rows);
+        if(!from||!to){await cn.rollback();return err(409,'place_both_tokens_first')}
+        if(movementDistance(from,to,cols,rows,state.scale)>entry.range+1e-8){await cn.rollback();return err(409,'target_out_of_range')}
+        if(movementBlocked(from,to,state.overlays)){await cn.rollback();return err(409,'target_blocked_by_wall')}
+       }
+      }
+      body={...b,target_id:targetId,formula:entry.formula,kind:entry.kind,target_dc:null};
+     }
+     // Do not accept hidden targets from member-supplied identifiers.
+     if(!director&&body.target_id){
+      const target=roster.find(c=>c.id===body.target_id);
+      const observers=roster.filter(c=>c.player_account_id===u.id).map(c=>{const p=positionOf(c,locked.map_columns||16,locked.map_rows||10);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
+      if(!target||(target.player_account_id!==u.id&&(state.tokens?.[target.id]?.hidden||((state.lighting||state.overlays.some(r=>r.kind==='fog'))&&!visiblePosition(positionOf(target,locked.map_columns||16,locked.map_rows||10),observers,state,locked.map_columns||16,locked.map_rows||10))))){await cn.rollback();return err(404,'target_not_found')}
+     }
+     const result=await createRoll(cn,u,e.id,body,director);
+     if(result.status>=400){await cn.rollback();return result}
+     if(ability||charged){
+      meta={...meta,mp:(meta.mp||0)-cost,...(charged?{actionRound:round,actionTurn:turn,actionsUsed:used+1}:{})};
+      state.tokens={...state.tokens,[actor.id]:meta};
+      await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),e.id]);
+     }
+     await cn.commit();return result;
+    }catch(error){await cn.rollback();throw error}finally{cn.release()}
+   }
+   return createRoll(pool,u,e.id,b,director);
   }
  }
  const requests=/^\/encounters\/([a-f0-9-]{36})\/roll-requests$/.exec(path);
@@ -74,7 +134,7 @@ export async function diceRoute(pool,req,path){
   }
   if(req.method==='POST'){
    if(!director||e.status!=='active')return err(403,'active_director_required');
-   const b=await read(req),dice=roll(b?.formula),dc=int(b?.dc,0,99),label=text(b?.label,100);
+   const b=await read(req);let dice;try{dice={formula:parseExpression(b?.formula).normalized}}catch{}const dc=int(b?.dc,0,99),label=text(b?.label,100);
    if(!dice||!label||dc===null||!uuid(b?.character_id))return err(400,'invalid_roll_request');
    const [chars]=await pool.execute('SELECT player_account_id FROM characters WHERE id=?',[b.character_id]);
    if(!chars[0]?.player_account_id)return err(404,'linked_player_required');
@@ -103,10 +163,18 @@ export async function diceRoute(pool,req,path){
   if(r.player_user_id!==u.id||r.event_status!=='active')return err(403,'player_must_roll_during_active_encounter');
   const [pauses]=await pool.execute('SELECT 1 FROM order_encounter_pauses WHERE encounter_id=? AND paused=1',[r.encounter_id]);
   if(pauses.length)return err(409,'encounter_paused');
-  const out=await createRoll(pool,u,r.encounter_id,{formula:r.formula,kind:r.kind,target_dc:r.dc,visibility:'public'},false);
-  if(out.status!==200)return out;
-  await pool.execute('UPDATE order_roll_requests SET state="resolved",result_roll_id=? WHERE id=? AND state="pending"',[out.body.id,id]);
-  return ok({roll:out.body,dc:r.dc,success:out.body.total>=r.dc});
+  const cn=await pool.getConnection();
+  try{await cn.beginTransaction();
+   const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[r.encounter_id]);
+   const [[request]]=await cn.execute('SELECT * FROM order_roll_requests WHERE id=? FOR UPDATE',[id]);
+   if(!request||request.state!=='pending'||request.player_user_id!==u.id){await cn.rollback();return err(409,'request_not_pending')}
+   if(!event){await cn.rollback();return err(404,'encounter_not_found')}
+   const reason=await rollBlockReason(cn,u,event);if(reason){await cn.rollback();return err(403,reason)}
+   const out=await createRoll(cn,u,r.encounter_id,{formula:request.formula,kind:request.kind,target_dc:request.dc,visibility:'public'},false);
+   if(out.status!==200){await cn.rollback();return out}
+   await cn.execute('UPDATE order_roll_requests SET state="resolved",result_roll_id=? WHERE id=?',[out.body.id,id]);await cn.commit();
+   return ok({roll:out.body,dc:request.dc,success:out.body.total>=request.dc});
+  }catch(error){await cn.rollback();throw error}finally{cn.release()}
  }
  const apply=/^\/rolls\/(\d+)\/apply-hp$/.exec(path);
  if(apply&&req.method==='POST'){

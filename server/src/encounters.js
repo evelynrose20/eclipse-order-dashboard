@@ -1,5 +1,7 @@
+import {parseExpression} from './dice-expression.js';
+import {movementDistance,movementRemaining,movementBlocked} from './movement-budget.js';
 import {visibleCombatant} from './battle-map-access.js';
-import {validateTacticalState,tacticalView} from './tactical-state.js';
+import {validateTacticalState,tacticalView,positionOf,containsOverlay,visiblePosition} from './tactical-state.js';
 import {randomUUID,randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {readEventStory,sanitizeEventStory} from './event-story.js';
@@ -44,12 +46,19 @@ async function shape(pool,u,e){
  const [prefs]=!director&&owned.size?await pool.execute('SELECT adult_declaration,content_preferences FROM order_profile_preferences WHERE user_id=?',[u.id]):[[]];
  const [pauses]=!director&&owned.size?await pool.execute('SELECT paused FROM order_encounter_pauses WHERE encounter_id=? AND user_id=?',[e.id,u.id]):[[]];
  const eligible=movementEligibility(e,prefs[0],Boolean(pauses[0]?.paused));
+ const state=tacticalView(e.tactical_state,true),cols=e.map_columns||16,rows=e.map_rows||10;
+ const observers=combatants.filter(c=>owned.has(c.id)).map(c=>{const p=positionOf(c,cols,rows);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
+ const active=combatants[Number(e.turn_index)%Math.max(1,combatants.length)];
+ const visible=combatants.filter(c=>director||owned.has(c.id)||(!state.tokens?.[c.id]?.hidden&&(!state.lighting&&!state.overlays.some(r=>r.kind==='fog')||visiblePosition(positionOf(c,cols,rows),observers,state,cols,rows))));
+ const activeId=visible.some(c=>c.id===active?.id)?active?.id:null;
+ const obscured=[];
+ if(!director&&(state.lighting||state.overlays.some(r=>r.kind==='fog')))for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(!visiblePosition({x:(x+.5)/cols,y:(y+.5)/rows},observers,state,cols,rows))obscured.push(y*cols+x);
  return {id:e.id,name:e.name,notes:gm(u,e)?e.notes:'',themes:unpack(e.themes),created_by:e.created_by,
-  status:e.status,archived_at:e.archived_at||null,turn_index:e.turn_index,round_number:e.round_number,
-  tactical_state:tacticalView(e.tactical_state,gm(u,e)),map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
+  status:e.status,archived_at:e.archived_at||null,turn_index:e.turn_index,round_number:e.round_number,active_combatant_id:activeId,
+  tactical_state:tacticalView(e.tactical_state,gm(u,e)),obscured_cells:obscured,map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
-  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:combatants.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id),eligible&&!u.preview)).filter(Boolean)};
+  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id),eligible&&!u.preview&&c.id===active?.id)).filter(Boolean)};
 }
 export async function encounterRoute(pool,req,path){
  if(!pool)return err(503,'database_unavailable');
@@ -58,6 +67,17 @@ export async function encounterRoute(pool,req,path){
  if(preview&&req.method!=='GET')return err(403,'preview_read_only');
  const u=preview&&session?{...session,account_role:'member',preview:true}:session;
  if(!u)return err(401,'not_authenticated');
+ if(path==='/encounters/macros'){
+  if(u.preview)return err(403,'preview_read_only');
+  const [rows]=await pool.execute('SELECT macros_json FROM hydra_dice_macros WHERE account_id=?',[u.id]);
+  if(req.method==='GET')return ok({exists:!!rows.length,macros:rows.length?unpack(rows[0].macros_json):[]});
+  if(req.method!=='POST')return err(405,'method_not_allowed');
+  const b=await read(req);
+  if(!Array.isArray(b?.macros)||b.macros.length>30)return err(400,'invalid_macros');
+  let macros;try{macros=b.macros.map(m=>{const name=text(m?.name,40);if(!name)throw Error();return {name,formula:parseExpression(m.formula).normalized}})}catch{return err(400,'invalid_macros')}
+  await pool.execute('INSERT INTO hydra_dice_macros(account_id,macros_json) VALUES(?,?) ON DUPLICATE KEY UPDATE macros_json=VALUES(macros_json)',[u.id,JSON.stringify(macros)]);
+  return ok({macros});
+ }
  if(path==='/encounters'&&req.method==='GET'){
   const [all]=await pool.query('SELECT * FROM order_encounters ORDER BY created_at DESC LIMIT 100');
   const visible=[];
@@ -74,7 +94,7 @@ export async function encounterRoute(pool,req,path){
    [id,name,text(b.notes,5000),JSON.stringify(b.themes.filter(x=>typeof x==='string').slice(0,30)),u.id,text(b.notes,2400)]);
   return ok(id,201);
  }
- const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore))?$/.exec(path);
+ const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore|maps|journal|handouts|reorder|initiative-roll))?$/.exec(path);
  if(route){
   const [,id,action]=route,e=await getEvent(pool,id);
   if(!e||!await hasAccess(pool,u,e))return err(404,'encounter_not_found');
@@ -94,7 +114,56 @@ export async function encounterRoute(pool,req,path){
    await pool.execute('INSERT INTO order_encounter_pauses(encounter_id,user_id,paused) VALUES(?,?,?) ON DUPLICATE KEY UPDATE paused=VALUES(paused)',[id,u.id,b.paused?1:0]);
    return ok({status:'saved'});
   }
-  if(!director)return err(403,'director_required');
+  if(action==='maps'&&req.method==='GET'){
+   if(!director)return err(403,'director_required');
+   const [pages]=await pool.execute('SELECT id,name FROM hydra_battle_maps WHERE encounter_id=? ORDER BY created_at',[id]);
+   const [templates]=await pool.execute('SELECT id,name FROM hydra_map_templates WHERE created_by=? ORDER BY name',[u.id]);
+   return ok({pages,templates});
+  }
+  if(action==='journal'){
+   if(u.preview)return err(403,'preview_read_only');
+   const b=req.method==='POST'?await read(req):null;
+   const characterId=b?.characterId||new URL(req.url,'http://localhost').searchParams.get('characterId');
+   if(!uuid(characterId))return err(400,'invalid_character');
+   const [owned]=await pool.execute('SELECT c.id FROM characters c JOIN order_combatants b ON b.character_id=c.id WHERE c.id=? AND c.player_account_id=? AND b.encounter_id=?',[characterId,u.id,id]);
+   if(!owned.length)return err(403,'character_owner_required');
+   if(req.method==='GET'){const [rows]=await pool.execute('SELECT notes FROM hydra_character_journals WHERE account_id=? AND character_id=?',[u.id,characterId]);return ok({notes:rows[0]?.notes||''})}
+   if(req.method!=='POST'||typeof b?.notes!=='string'||b.notes.length>10000)return err(400,'invalid_journal');
+   await pool.execute('INSERT INTO hydra_character_journals(account_id,character_id,notes) VALUES(?,?,?) ON DUPLICATE KEY UPDATE notes=VALUES(notes)',[u.id,characterId,b.notes]);return ok({saved:true});
+  }
+  if(action==='handouts'){
+   if(req.method==='GET'){const [rows]=await pool.execute('SELECT id,title,body,revealed FROM hydra_encounter_handouts WHERE encounter_id=?'+(director?'':' AND revealed=1')+' ORDER BY created_at',[id]);return ok(rows)}
+   if(!director||e.archived_at)return err(403,'director_required');
+   if(req.method!=='POST')return err(405,'method_not_allowed');
+   const b=await read(req);
+   if(b.task==='create'){const title=text(b.title,120),body=text(b.body,10000);if(!title||!body)return err(400,'invalid_handout');await pool.execute('INSERT INTO hydra_encounter_handouts(id,encounter_id,title,body,revealed) VALUES(?,?,?,?,?)',[randomUUID(),id,title,body,b.revealed===true?1:0]);return ok({saved:true})}
+   if(!uuid(b.id))return err(400,'invalid_handout');
+   if(b.task==='reveal')await pool.execute('UPDATE hydra_encounter_handouts SET revealed=? WHERE id=? AND encounter_id=?',[b.revealed===true?1:0,b.id,id]);
+   else if(b.task==='delete')await pool.execute('DELETE FROM hydra_encounter_handouts WHERE id=? AND encounter_id=?',[b.id,id]);
+   else return err(400,'invalid_handout_action');
+   return ok({saved:true});
+  }
+  if(action==='initiative-roll'&&req.method==='POST'){
+   if(!director)return err(403,'director_required');
+   if(e.archived_at||e.status!=='draft')return err(409,'initiative_already_started');
+   const b=await read(req);
+   if(!uuid(b?.combatantId))return err(400,'invalid_combatant');
+   const cn=await pool.getConnection();
+   try{
+    await cn.beginTransaction();
+    const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[id]);
+    if(!event||event.archived_at||event.status!=='draft'){await cn.rollback();return err(409,'initiative_already_started')}
+    const [rows]=await cn.execute('SELECT b.id,b.kind,c.player_account_id,m.initiative_bonus FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id LEFT JOIN order_monster_templates m ON m.id=b.monster_template_id WHERE b.encounter_id=? AND b.id=?',[id,b.combatantId]);
+    const actor=rows[0];
+    if(!actor){await cn.rollback();return err(404,'combatant_not_found')}
+    const state=tacticalView(event.tactical_state,true),meta=state.tokens?.[actor.id]||{};
+    const bonus=Number(meta.initiativeBonus??actor.initiative_bonus??0),die=randomInt(1,21),total=Math.max(-100,Math.min(100,die+bonus));
+    await cn.execute('UPDATE order_combatants SET initiative=? WHERE id=? AND encounter_id=?',[total,actor.id,id]);
+
+    await cn.commit();return ok({total,rolls:[die],formula:'1d20'+(bonus>=0?'+':'')+bonus,kind:'initiative'});
+   }catch(error){await cn.rollback();throw error}finally{cn.release()}
+  }
+  if(!director&&!(action==='turn'&&req.method==='POST'))return err(403,'director_required');
   if(!action&&req.method==='DELETE'){
    if(!e.archived_at)return err(409,'archive_before_delete');
    const [result]=await pool.execute('DELETE FROM order_encounters WHERE id=? AND archived_at IS NOT NULL',[id]);
@@ -135,6 +204,15 @@ export async function encounterRoute(pool,req,path){
    return ok({status:'saved'});
   }
   if(action==='turn'){
+   if(!director){
+    if(b?.action!=='next'||e.status!=='active'||e.archived_at)return err(403,'director_required');
+    const [turns]=await pool.execute('SELECT b.id,c.player_account_id FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? ORDER BY b.initiative DESC,b.created_at ASC',[id]);
+    if(!turns.length||turns[Number(e.turn_index)%turns.length]?.player_account_id!==u.id)return err(403,'not_your_turn');
+    const [prefs]=await pool.execute('SELECT adult_declaration,content_preferences FROM order_profile_preferences WHERE user_id=?',[u.id]);
+    const [pauses]=await pool.execute('SELECT 1 FROM order_encounter_pauses WHERE encounter_id=? AND paused=1 LIMIT 1',[id]);
+    if(!prefs[0]?.adult_declaration||pauses.length||(unpack(e.themes)||[]).some(t=>unpack(prefs[0].content_preferences)?.[t]!==true))return err(403,'participant_required');
+    if(b.expectedTurn!==Number(e.turn_index)||b.expectedRound!==Number(e.round_number))return err(409,'turn_changed');
+   }
    if(!['next','previous','reset','start','finish'].includes(b?.action))return err(400,'invalid_turn_action');
    if(b.action==='finish'){
     if(!['active','paused'].includes(e.status))return err(409,'start_event_before_finishing');
@@ -149,14 +227,63 @@ export async function encounterRoute(pool,req,path){
     await pool.execute('UPDATE order_encounters SET status="active",turn_index=0,round_number=1 WHERE id=?',[id]);
     return ok({status:'active'});
    }
-   const [combatants]=await pool.execute('SELECT id FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[id]);
+   const [combatants]=await pool.execute('SELECT id,hp FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[id]);
    const n=combatants.length;
    if(!n)return err(409,'no_combatants');
    const current=Number(e.turn_index);
-   const next=b.action==='reset'?0:b.action==='previous'?(current+n-1)%n:(current+1)%n;
-   const round=b.action==='reset'?1:b.action==='next'&&next===0?Number(e.round_number)+1:Math.max(1,Number(e.round_number)-(b.action==='previous'&&current===0?1:0));
-   await pool.execute('UPDATE order_encounters SET turn_index=?,round_number=? WHERE id=?',[next,round,id]);
+   let next=b.action==='reset'?0:b.action==='previous'?(current+n-1)%n:(current+1)%n;
+   if(b.action==='next'&&combatants.some(c=>Number(c.hp)>0)){for(let i=0;i<n&&Number(combatants[next].hp)<=0;i++)next=(next+1)%n;}
+   const round=b.action==='reset'?1:b.action==='next'&&next<=current?Number(e.round_number)+1:Math.max(1,Number(e.round_number)-(b.action==='previous'&&current===0?1:0));
+   const cn=await pool.getConnection();
+   try{
+    await cn.beginTransaction();
+    const [[locked]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[id]);
+    if(!locked||locked.status!=='active'||Number(locked.turn_index)!==current||Number(locked.round_number)!==Number(e.round_number)){await cn.rollback();return err(409,'turn_changed')}
+    if(b.action==='next'&&round>Number(e.round_number)){
+     const state=tacticalView(locked.tactical_state,true);
+     for(const m of Object.values(state.tokens||{}))if(m.effects)m.effects=m.effects.filter(effect=>effect.until>round);
+     const due=state.overlays.filter(r=>r.resolveRound!=null&&r.resolveRound<=round);
+     if(due.length){
+      const [targets]=await cn.execute('SELECT * FROM order_combatants WHERE encounter_id=? FOR UPDATE',[id]);
+      for(const target of targets){
+       const p=positionOf(target,locked.map_columns||16,locked.map_rows||10);
+       const damage=due.filter(r=>containsOverlay(r,p,locked.map_columns||16,locked.map_rows||10)).reduce((sum,r)=>sum+(r.damage||0),0);
+       if(damage)await cn.execute('UPDATE order_combatants SET hp=GREATEST(0,hp-?) WHERE id=?',[damage,target.id]);
+      }
+      state.overlays=state.overlays.filter(r=>r.resolveRound==null||r.resolveRound>round);
+     }
+     await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),id]);
+    }
+    const [fresh]=await cn.execute('SELECT tactical_state FROM order_encounters WHERE id=?',[id]);
+    const budgetState=tacticalView(fresh[0].tactical_state,true);
+    if(budgetState.tokens?.[combatants[next]?.id]){const meta=budgetState.tokens[combatants[next].id];meta.moveSpent=0;meta.moveRound=round;meta.moveTurn=next;meta.actionsUsed=0;meta.actionRound=round;meta.actionTurn=next;await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(budgetState),id])}
+    await cn.execute('UPDATE order_encounters SET turn_index=?,round_number=? WHERE id=?',[next,round,id]);await cn.commit();
+   }catch(error){await cn.rollback();throw error}finally{cn.release()}
    return ok({turn_index:next,round_number:round});
+  }
+  if(action==='maps'){
+   const name=text(b?.name,100);
+   if(b?.task==='save'||b?.task==='template'){
+    if(!name)return err(400,'map_name_required');
+    const layout={columns:e.map_columns,rows:e.map_rows,style:e.map_style,image:e.map_image_url,waymarks:unpack(e.waymarks)||{},tactical:tacticalView(e.tactical_state,true)};
+    // Reusable terrain must not carry encounter-specific token metadata or effects.
+    delete layout.tactical.tokens;layout.tactical.overlays=layout.tactical.overlays.filter(r=>r.resolveRound==null);
+    const pageId=randomUUID();
+    if(b.task==='save')await pool.execute('INSERT INTO hydra_battle_maps(id,encounter_id,name,layout_json) VALUES(?,?,?,?)',[pageId,id,name,JSON.stringify(layout)]);
+    else await pool.execute('INSERT INTO hydra_map_templates(id,name,layout_json,created_by) VALUES(?,?,?,?)',[pageId,name,JSON.stringify(layout),u.id]);
+    return ok({id:pageId});
+   }
+   if(!uuid(b?.mapId)||!['load','load_template','delete'].includes(b?.task))return err(400,'invalid_map_action');
+   if(b.task==='delete'){await pool.execute('DELETE FROM hydra_battle_maps WHERE id=? AND encounter_id=?',[b.mapId,id]);return ok({status:'deleted'})}
+   const [saved]=b.task==='load_template'?await pool.execute('SELECT layout_json FROM hydra_map_templates WHERE id=? AND created_by=?',[b.mapId,u.id]):await pool.execute('SELECT layout_json FROM hydra_battle_maps WHERE id=? AND encounter_id=?',[b.mapId,id]);
+   if(!saved.length)return err(404,'map_not_found');
+   const layout=unpack(saved[0].layout_json),tactical=validateTacticalState({...layout.tactical,tokens:tacticalView(e.tactical_state,true).tokens||{}});
+   const marks=validateWaymarks(layout.waymarks);
+   if(!tactical||marks===null||!int(layout.columns,8,30)||!int(layout.rows,6,20)||!['dungeon','forest','parchment'].includes(layout.style))return err(400,'invalid_map');
+   if(layout.image&&(typeof layout.image!=='string'||layout.image.length>1200||!layout.image.startsWith('https://')))return err(400,'invalid_map_image');
+   const cn=await pool.getConnection();
+   try{await cn.beginTransaction();await cn.execute('UPDATE order_encounters SET map_columns=?,map_rows=?,map_style=?,map_image_url=?,waymarks=?,tactical_state=? WHERE id=?',[layout.columns,layout.rows,layout.style,layout.image||null,JSON.stringify(marks),JSON.stringify(tactical),id]);await cn.execute('UPDATE order_combatants SET pos_x=NULL,pos_y=NULL,tile_x=NULL,tile_y=NULL WHERE encounter_id=?',[id]);await cn.commit()}catch(error){await cn.rollback();throw error}finally{cn.release()}
+   return ok({status:'loaded'});
   }
   if(action==='map'){
    const columns=int(b?.columns,8,30),rows=int(b?.rows,6,20);
@@ -183,11 +310,28 @@ export async function encounterRoute(pool,req,path){
    await pool.execute('UPDATE order_encounters SET map_image_url=? WHERE id=?',[image||null,id]);
    return ok({status:'saved'});
   }
+  if(action==='reorder'){
+   if(!Array.isArray(b?.order)||b.order.length>200||new Set(b.order).size!==b.order.length)return err(400,'invalid_order');
+   const cn=await pool.getConnection();
+   try{await cn.beginTransaction();const [[locked]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[id]);
+    const [rows]=await cn.execute('SELECT id FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[id]);
+    if(!locked||locked.archived_at||!['draft','active','paused'].includes(locked.status)||rows.length!==b.order.length||b.order.some(x=>!rows.some(r=>r.id===x))){await cn.rollback();return err(409,'roster_changed')}
+    const active=rows[Number(locked.turn_index)%Math.max(1,rows.length)]?.id;
+    for(let i=0;i<b.order.length;i++)await cn.execute('UPDATE order_combatants SET initiative=? WHERE id=? AND encounter_id=?',[100-i,b.order[i],id]);
+    const next=Math.max(0,b.order.indexOf(active)),state=tacticalView(locked.tactical_state,true);
+    if(state.tokens?.[active]){const meta=state.tokens[active];if(meta.moveRound===Number(locked.round_number)&&meta.moveTurn===Number(locked.turn_index))meta.moveTurn=next;if(meta.actionRound===Number(locked.round_number)&&meta.actionTurn===Number(locked.turn_index))meta.actionTurn=next}
+    await cn.execute('UPDATE order_encounters SET turn_index=?,tactical_state=? WHERE id=?',[next,JSON.stringify(state),id]);await cn.commit();return ok({saved:true})
+   }catch(error){await cn.rollback();throw error}finally{cn.release()}
+  }
   if(action==='initiative'){
-   const [rows]=await pool.execute('SELECT id FROM order_combatants WHERE encounter_id=?',[id]);
-   for(const c of rows)await pool.execute('UPDATE order_combatants SET initiative=? WHERE id=?',[randomInt(1,21),c.id]);
-   await pool.execute('UPDATE order_encounters SET turn_index=0,round_number=1 WHERE id=?',[id]);
-   return ok({status:'rolled'});
+   const cn=await pool.getConnection();
+   try{await cn.beginTransaction();const [[locked]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[id]);
+    if(!locked||locked.archived_at||locked.status!=='draft'){await cn.rollback();return err(409,'initiative_already_started')}
+    const [rows]=await cn.execute('SELECT b.id,m.initiative_bonus FROM order_combatants b LEFT JOIN order_monster_templates m ON m.id=b.monster_template_id WHERE b.encounter_id=?',[id]);
+    const meta=tacticalView(locked.tactical_state,true).tokens||{},results=[];
+    for(const c of rows){const bonus=Number(meta[c.id]?.initiativeBonus??c.initiative_bonus??0),die=randomInt(1,21),total=Math.max(-100,Math.min(100,die+bonus));await cn.execute('UPDATE order_combatants SET initiative=? WHERE id=?',[total,c.id]);results.push({id:c.id,die,bonus,total})}
+    await cn.execute('UPDATE order_encounters SET turn_index=0,round_number=1 WHERE id=?',[id]);await cn.commit();return ok({status:'rolled',results});
+   }catch(error){await cn.rollback();throw error}finally{cn.release()}
   }
  }
  if(path==='/combatants'&&req.method==='POST'){
@@ -230,6 +374,17 @@ export async function encounterRoute(pool,req,path){
    const point=normalizedPosition(b?.x,b?.y);
    if(!point)return err(400,'invalid_coordinates');
    if(!director&&point.x===null)return err(403,'movement_not_permitted');
+   if(!director){const cn=await pool.getConnection();try{await cn.beginTransaction();const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[c.encounter_id]);const [order]=await cn.execute('SELECT * FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[c.encounter_id]);const active=order[Number(event?.turn_index)%Math.max(1,order.length)];if(event?.status!=='active'||event.archived_at||active?.id!==id||Number(active.hp)<=0){await cn.rollback();return err(403,'not_your_turn')}const state=tacticalView(event.tactical_state,true),cols=event.map_columns||16,rows=event.map_rows||10,from=positionOf(active,cols,rows);
+ if(!state.playerMove||!from){await cn.rollback();return err(403,'movement_not_permitted')}
+ const meta=state.tokens?.[id]||{portrait:'',size:1,facing:0};
+ const round=Number(event.round_number),turn=Number(event.turn_index),remaining=movementRemaining(meta,round,turn);
+ const distance=movementDistance(from,point,cols,rows,state.scale);
+ if(distance>remaining+1e-8){await cn.rollback();return err(409,'movement_budget_exceeded')}
+ if(movementBlocked(from,point,state.overlays)){await cn.rollback();return err(409,'movement_blocked_by_wall')}
+ const spent=Math.round(((meta.moveLimit??30)-remaining+distance)*100)/100;
+ state.tokens={...state.tokens,[id]:{...meta,moveSpent:spent,moveRound:round,moveTurn:turn}};
+ await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),event.id]);
+ await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);await cn.commit();return ok({status:'saved',remaining:Math.max(0,remaining-distance)})}catch(error){await cn.rollback();throw error}finally{cn.release()}}
    await pool.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);
    return ok({status:'saved'});
   }

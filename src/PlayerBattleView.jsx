@@ -1,19 +1,29 @@
+import FloatingDiceWindow from './FloatingDiceWindow.jsx';
 import {useBattleLive} from './useBattleLive.js';
 import React,{useEffect,useMemo,useState} from 'react';
-import {listEncounters} from './apiBridge.js';
+import {listEncounters,encounterCheck,pauseEncounter,encounterRolls,encounterTurn,listGMRequests,resolveGMRoll,reorderInitiative,rollAllInitiative,rollSingleInitiative} from './apiBridge.js';
+import TabletopRecords from './TabletopRecords.jsx';
 import BattleMap from './BattleMap.jsx';
+import DiceTray from './DiceTray.jsx';
+import {DicePanel} from './EncounterDice.jsx';
+import './dice-tray.css';
 import './encounter-studio.css';
 
 const IN_PROGRESS=new Set(['active','paused']);
-export default function PlayerBattleView({preview=false}){
+export default function PlayerBattleView({preview=false,userId,characters=[],classCatalog}){
  const [events,setEvents]=useState([]);
  const [selectedId,setSelectedId]=useState('');
  const [error,setError]=useState('');
  const [loading,setLoading]=useState(true);
  const [revision,setRevision]=useState(0);
+ const [check,setCheck]=useState(null),[working,setWorking]=useState(false);
  const visible=useMemo(()=>events.filter(event=>event.published&&IN_PROGRESS.has(event.status)),[events]);
  const chosen=visible.find(event=>event.id===selectedId)||visible[0]||null;
  useBattleLive(()=>setRevision(n=>n+1));
+ useEffect(()=>{let live=true;if(chosen&&!preview)encounterCheck(chosen.id).then(x=>{if(live)setCheck({...x,encounterId:chosen.id})}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[chosen?.id,revision,preview]);
+ async function action(fn){if(preview)return;setWorking(true);setError('');try{const result=await fn();setRevision(n=>n+1);return result}catch(e){setError(e.message)}finally{setWorking(false)}}
+ const participant=Boolean(check?.encounterId===chosen?.id&&check?.eligible);
+ const canRoll=chosen?.status==='active'&&participant&&!preview&&!!check?.adult_declaration&&!check?.paused&&!check?.missing_themes?.length;
  useEffect(()=>{
   let mounted=true;
   async function load(){
@@ -37,7 +47,54 @@ export default function PlayerBattleView({preview=false}){
    </div>
   </header>
   {error&&<div className="alert" role="alert">{error}</div>}
-  {chosen?<BattleMap key={chosen.id} encounter={chosen} canDirect={false} readOnly={preview} playerView onRefresh={()=>setRevision(n=>n+1)} onError={setError}/>:
+  {chosen?<TabletopWorkspace key={chosen.id} encounter={chosen} canDirect={false} canRoll={canRoll} macroOwner={userId} onNext={canRoll&&chosen.combatants.find(c=>c.id===chosen.active_combatant_id)?.character_id?()=>action(()=>encounterTurn(chosen.id,'next',{expectedTurn:Number(chosen.turn_index),expectedRound:Number(chosen.round_number)})):undefined} working={working} action={action} readOnly={preview} playerView onRefresh={()=>setRevision(n=>n+1)} onError={setError} onPause={participant&&!preview?()=>action(()=>pauseEncounter(chosen.id,!check?.paused)):undefined} paused={check?.paused} renderDice={()=> !preview&&participant?<DicePanel encounter={chosen} characters={characters} userId={userId} check={check} working={working} action={action} canDirect={false} previewOnly={preview} classCatalog={classCatalog}/>:<p>Only participating characters can make rolls.</p>}/>:
    <div className="encounter-studio-empty"><span aria-hidden="true"><i className="fa-solid fa-dice-d20"/></span><h3>{loading?'Opening the battle map…':'No battle in progress'}</h3><p>{loading?'':'The map will appear here when an encounter begins.'}</p></div>}
  </div>;
+}
+
+export function TabletopWorkspace({encounter,canDirect=false,canRoll=canDirect,working,action,onRefresh,onError,readOnly=false,playerView=false,onNext,onManage,onPause,paused,renderDice,macroOwner}){
+ const [requestedKind,setRequestedKind]=useState(null),[logOpen,setLogOpen]=useState(false),[history,setHistory]=useState([]),[diceOpen,setDiceOpen]=useState(false);
+ const [recordsOpen,setRecordsOpen]=useState(false),[spellOpen,setSpellOpen]=useState(false);
+ const [spellActor,setSpellActor]=useState('');
+ const [initiativeResult,setInitiativeResult]=useState('');
+ async function rollInitiative(c){const result=await action(()=>c?rollSingleInitiative(encounter.id,c.id):rollAllInitiative(encounter.id));if(result){setInitiativeResult(c?c.name+' · '+result.formula+' = '+result.total:'Initiative rolled for '+(result.results?.length??encounter.combatants.length)+' combatants');await onRefresh?.()}}
+ async function moveInitiative(index,delta){const order=roster.map(c=>c.id),next=index+delta;if(next<0||next>=order.length)return;[order[index],order[next]]=[order[next],order[index]];await action(()=>reorderInitiative(encounter.id,order));}
+ const [rollNotice,setRollNotice]=useState(null);
+ const seenRoll=React.useRef(null);
+ const [requests,setRequests]=useState([]),[characterId,setCharacterId]=useState('');
+ const own=(encounter.combatants||[]).filter(c=>c.character_id);
+ const character=own.find(c=>c.id===characterId)||own.find(c=>c.id===encounter.active_combatant_id)||own[0];
+ const refreshRollFeed=React.useCallback(async()=>{if(readOnly)return;try{const [rollResult,checkResult]=await Promise.allSettled([encounterRolls(encounter.id),listGMRequests(encounter.id)]);if(checkResult.status==='fulfilled')setRequests(checkResult.value);if(rollResult.status==='rejected')throw rollResult.reason;const rolls=rollResult.value;const sorted=rolls.filter(r=>canDirect||r.visibility==='public').sort((a,b)=>Number(b.id)-Number(a.id));setHistory(sorted);const newest=sorted[0];if(seenRoll.current!==null&&newest&&Number(newest.id)>seenRoll.current)setRollNotice(newest);seenRoll.current=Math.max(seenRoll.current||0,Number(newest?.id)||0)}catch(e){onError(e.message)}},[encounter.id,canDirect,readOnly]);
+ useBattleLive(refreshRollFeed,!readOnly);
+ useEffect(()=>{void refreshRollFeed();const timer=setInterval(refreshRollFeed,2000);return()=>clearInterval(timer)},[refreshRollFeed]);
+ const roster=encounter.combatants||[],active=encounter.status==='active'?roster.find(c=>c.id===encounter.active_combatant_id):null;
+ const pick=kind=>setRequestedKind({kind});
+ return <section className="hydra-tabletop">
+  {playerView&&<div className="tabletop-player-status" role="status"><strong>{active?.character_id?'Your turn':active?'Turn: '+active.name:encounter.status==='paused'?'Encounter paused':'Waiting for turn'}</strong><span>{!canRoll?'Rolling unavailable':!character?'No linked combatant':character.can_move?'Movement: '+(character.token_meta?.moveRemaining??30)+' '+(encounter.tactical_state?.unit||'yalms'):readOnly?'Read-only preview':encounter.tactical_state?.playerMove===false?'GM has disabled player movement':Number(character.hp)<=0?'Character is defeated':character.id!==active?.id?'Waiting for your turn':'Movement blocked by participation requirements'}</span></div>}
+  {playerView&&requests.some(r=>r.state==='pending')&&<section className="tabletop-player-requests"><strong>Requested checks ({requests.filter(r=>r.state==='pending').length})</strong>{requests.filter(r=>r.state==='pending').map(r=><div key={r.id}><span>{r.label} · {r.formula} · DC {r.dc}</span><button type="button" disabled={!canRoll||working} onClick={async()=>{const result=await action(()=>resolveGMRoll(r.id));if(result){setRollNotice(result.roll);await refreshRollFeed()}}}>Roll</button></div>)}</section>}
+  {rollNotice&&<section className="tabletop-roll-notice" role="status"><div><strong>{rollNotice.kind||'Roll'} · {rollNotice.formula}</strong><span>{rollNotice.rolls?.join(', ')} {rollNotice.outcome||''}</span></div><b>{rollNotice.total}</b><button type="button" onClick={()=>setRollNotice(null)} aria-label="Dismiss roll result">×</button></section>}
+  {canDirect&&requests.length>0&&<details className="tabletop-player-requests" open><summary>Requested rolls ({requests.filter(r=>r.state==='pending').length} pending)</summary>{requests.slice(0,12).map(r=><div key={r.id}><span>{r.name} · {r.label}</span><strong>{r.state==='resolved'?'Result: '+r.result_total:r.state}</strong></div>)}</details>}
+  <div className="hydra-tabletop-grid">
+   <div className="hydra-tabletop-board">
+    <BattleMap encounter={encounter} canDirect={canDirect} onRefresh={onRefresh} onError={onError} readOnly={readOnly} playerView={playerView} tabletop activeId={active?.id} onTarget={id=>setRequestedKind(old=>old?.abilityIndex!=null?{...old,target:id}:{kind:'attack',target:id})} actionBar={<><button type="button" disabled={!canRoll} onClick={()=>pick('attack')}>Attack</button><button type="button" disabled={!canRoll} onClick={()=>setSpellOpen(true)}>Spells & abilities</button>{onNext&&<button type="button" className="tabletop-primary" disabled={working||encounter.status!=='active'} onClick={onNext}>{playerView?'End turn':'Next turn'}</button>}{onPause&&<button type="button" disabled={working} onClick={onPause}>{paused?'Resume OOC':'Pause OOC'}</button>}</>}/>
+   </div>
+   <aside className="hydra-tabletop-rail">
+    <header><strong>Initiative</strong><small>{encounter.status==='draft'?'Preparation':'Round '+(encounter.round_number||1)}</small></header>
+    {canDirect&&!readOnly&&encounter.status==='draft'&&<button type="button" disabled={working||!roster.length} onClick={()=>rollInitiative()}><i className="fa-solid fa-dice-d20"/> Roll all initiative</button>}
+    {canDirect&&initiativeResult&&<small role="status">{initiativeResult}</small>}
+    <div className="hydra-tabletop-turns">{roster.map((c,index)=><div key={c.id} className={'hydra-tabletop-turn '+(active?.id===c.id?'current':'')}><span>{c.initiative}</span><div><strong>{c.name}</strong>{canDirect&&!readOnly&&encounter.status==='draft'&&<button type="button" disabled={working} aria-label={'Roll initiative for '+c.name} onClick={()=>rollInitiative(c)}><i className="fa-solid fa-dice-d20"/> Roll initiative</button>}{Number.isFinite(Number(c.hp))&&c.hp!=null&&c.max_hp!=null&&<div className={'hydra-tabletop-hp '+(c.kind==='npc'?'hostile':'')} role="meter" aria-label={c.name+' health'} aria-valuemin={0} aria-valuemax={Number(c.max_hp)} aria-valuenow={Number(c.hp)}><i style={{width:Math.max(0,Math.min(100,100*c.hp/Math.max(1,c.max_hp)))+'%'}}/></div>}</div>{canDirect&&!readOnly&&<span className="tabletop-order-buttons"><button type="button" aria-label={'Move '+c.name+' up'} disabled={working||index===0} onClick={()=>moveInitiative(index,-1)}>↑</button><button type="button" aria-label={'Move '+c.name+' down'} disabled={working||index===roster.length-1} onClick={()=>moveInitiative(index,1)}>↓</button></span>}</div>)}{!roster.length&&<small>No combatants yet.</small>}</div>
+    {playerView&&character&&<section className="tabletop-my-character"><strong>My character</strong>{own.length>1&&<select value={character.id} onChange={e=>setCharacterId(e.target.value)}>{own.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}<span>{character.name} · {character.hp}/{character.max_hp} HP</span>{encounter.tactical_state?.actionEconomy&&<span>Actions: {character.token_meta?.actionsRemaining??1}/1</span>}{character.token_meta?.maxMp>0&&<span>MP {character.token_meta.mp}/{character.token_meta.maxMp}</span>}{(character.token_meta?.effects||[]).map((e,i)=><small key={i}>{e.name} · {Math.max(0,e.until-encounter.round_number)} rounds</small>)}{(character.token_meta?.abilities||[]).map((a,i)=><button key={i} type="button" disabled={!canRoll} onClick={()=>setRequestedKind({kind:a.kind,formula:a.formula,actorId:character.id,abilityIndex:i,mpCost:a.mpCost,targetMode:a.targetMode,range:a.range})}>{a.name} · {a.formula}{a.mpCost?' · '+a.mpCost+' MP':''}</button>)}</section>}
+    {!readOnly&&<button type="button" onClick={()=>setRecordsOpen(true)}>Journal & handouts</button>}
+    {onManage&&<button type="button" onClick={onManage}>Manage combatants</button>}
+    <DiceTray encounter={encounter} canDirect={canDirect} canRoll={canRoll&&!readOnly} working={working} action={action} compact readOnly={readOnly} macroOwner={macroOwner} publicOnly={playerView||readOnly} requestedKind={requestedKind} sharedHistory={history} onOpenFull={()=>setDiceOpen(true)}/>
+   </aside>
+  </div>
+  <div className="hydra-tabletop-log"><header><strong>Combat log</strong><button type="button" aria-expanded={logOpen} onClick={()=>setLogOpen(v=>!v)}>{logOpen?'Collapse':'Expand'} <i className={'fa-solid fa-chevron-'+(logOpen?'down':'up')}/></button></header>{(logOpen?history:history.slice(0,1)).map(r=><div key={r.id}>{r.roller_name||'Roll'} · {r.kind||'Roll'} · {r.formula} = <strong>{r.total}</strong>{r.outcome?' · '+r.outcome:''}{r.visibility==='gm_private'?' · GM only':''}</div>)}{!history.length&&<small>No rolls recorded.</small>}</div>
+  {spellOpen&&<FloatingDiceWindow title="Spells & abilities" onClose={()=>setSpellOpen(false)}><section className="tabletop-spellbook">
+   {canDirect&&<label>Combatant<select value={spellActor||roster[0]?.id||''} onChange={e=>setSpellActor(e.target.value)}>{roster.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+   {(()=>{const actor=canDirect?roster.find(c=>c.id===spellActor)||roster[0]:character;const abilities=actor?.token_meta?.abilities||[];return <><strong>{actor?.name||'No character selected'}</strong>{!abilities.length&&<p>No spells or abilities assigned. The GM can assign them in token settings.</p>}{abilities.map((a,i)=><button type="button" key={i} disabled={!canRoll||working||(actor.token_meta?.mp||0)<(a.mpCost||0)} onClick={()=>{setRequestedKind({kind:a.kind,formula:a.formula,actorId:actor.id,abilityIndex:i,mpCost:a.mpCost,targetMode:a.targetMode,range:a.range});setSpellOpen(false)}}><strong>{a.name}</strong><small>{a.formula} · {a.mpCost||0} MP · {a.targetMode==='self'?'Self':a.range!=null?a.range+' '+(encounter.tactical_state?.unit||'yalms'):a.targetMode==='target'||a.kind==='attack'?'Any range':'No target'}</small></button>)}</>})()}
+  </section></FloatingDiceWindow>}
+  {recordsOpen&&<TabletopRecords encounterId={encounter.id} characterId={playerView?character?.character_id:undefined} canDirect={canDirect} readOnly={readOnly} onClose={()=>setRecordsOpen(false)}/>}
+  {diceOpen&&<FloatingDiceWindow onClose={()=>setDiceOpen(false)}>{renderDice?.()}</FloatingDiceWindow>}
+ </section>
 }

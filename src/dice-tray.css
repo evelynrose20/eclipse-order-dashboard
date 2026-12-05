@@ -30,3 +30,43 @@
 .dice-tray-recent>p{margin:0;color:#cbb8b6;font-size:11px}
 .dice-tray-validation{margin:0;color:#c6cfd0;font-size:11px;line-height:1.5}
 .compact-dice-tray button:focus-visible{outline:2px solid #f2c8a5;outline-offset:2px}
+
+.dice-result-animated strong{animation:hydra-die-reveal .38s cubic-bezier(.2,.7,.3,1)}@keyframes hydra-die-reveal{0%{transform:rotate(-22deg) scale(.65);opacity:.35}65%{transform:rotate(5deg) scale(1.12)}100%{transform:none;opacity:1}}.tabletop-animation-toggle{display:flex;align-items:center;gap:6px;font-size:11px}.tabletop-animation-toggle input{width:auto}@media(prefers-reduced-motion:reduce){.dice-result-animated strong{animation:none}}
+
+/* Floating dice tools share the tabletop palette without inheriting map grid geometry. */
+.hydra-floating-dice{position:fixed;right:24px;top:88px;width:min(440px,calc(100vw - 16px));max-height:calc(100dvh - 16px);display:flex;flex-direction:column;z-index:1200;box-sizing:border-box;background:#171214;color:#f0e5dc;border:1px solid #754650;border-radius:4px;box-shadow:0 8px 24px #0009;font:12px var(--imperial-ui,sans-serif)}
+.hydra-floating-dice>header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:#392024;color:#dfc4a5;cursor:move;touch-action:none;user-select:none;border-bottom:1px solid #754650}
+.hydra-floating-dice>header>div{display:flex;gap:4px}
+.hydra-floating-dice-body{min-height:0;overflow:auto;padding:9px}
+.hydra-floating-dice-body[hidden]{display:none}
+.hydra-floating-dice .dice-panel{display:grid;gap:10px;margin:0;padding:0;background:none;border:0;box-shadow:none;min-width:0}
+.hydra-floating-dice button{box-sizing:border-box;min-width:0;min-height:28px;padding:5px 8px;background:#211316;color:#f0e5dc;border:1px solid #563137;border-radius:3px;font:12px var(--imperial-ui,sans-serif);cursor:pointer;text-transform:none;letter-spacing:0}
+.hydra-floating-dice button:hover:not(:disabled),.hydra-floating-dice button[aria-pressed=true]{border-color:#c6a16a;background:#563137}
+.hydra-floating-dice button:disabled{opacity:.45;cursor:not-allowed}
+.hydra-floating-dice button:focus-visible,.hydra-floating-dice header:focus-visible{outline:2px solid #c6a16a;outline-offset:1px}
+.hydra-floating-dice .tabletop-dice-tabs{display:flex;gap:4px;margin:0}
+.hydra-floating-dice .tabletop-dice-tabs button{flex:1}
+.hydra-floating-dice .field{display:grid;gap:4px;margin:0;min-width:0}
+.hydra-floating-dice .field>span{font-size:10px;color:#b6a4ad;letter-spacing:.04em;text-transform:uppercase}
+.hydra-floating-dice input,.hydra-floating-dice select{width:100%;min-width:0;box-sizing:border-box;min-height:30px;padding:5px 7px;background:#0e0c0d;border:1px solid #563137;color:#f0e5dc;border-radius:2px;font:12px var(--imperial-ui,sans-serif)}
+.hydra-floating-dice .encounter-roll-controls,.hydra-floating-dice .gm-check-grid,.hydra-floating-dice .apply-roll-hp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:end}
+.hydra-floating-dice .encounter-roll-controls>button:last-child,.hydra-floating-dice .gm-check-grid>button[type=submit]{grid-column:1/-1;background:#702832;min-height:32px}
+.hydra-floating-dice .floating-dice-choices{display:grid;gap:7px}
+.hydra-floating-dice .floating-die-buttons{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.hydra-floating-dice .floating-die-buttons button{padding:4px 2px;font-size:11px}
+.hydra-floating-dice .dice-class-tools{padding:7px;border:1px solid #563137;background:#211316}
+.hydra-floating-dice .dice-class-tools summary{cursor:pointer;color:#dfc4a5}
+.hydra-floating-dice .dice-class-tools .encounter-roll-controls{margin-top:8px}
+.hydra-floating-dice .skill-check-preview{display:grid;gap:3px}
+.hydra-floating-dice .gm-check-form{margin:0;padding:0;border:0}
+.hydra-floating-dice h3{font-size:14px;color:#dfc4a5;margin:0 0 6px}
+.hydra-floating-dice p{font-size:12px;margin:0 0 8px;color:#b6a4ad}
+.hydra-floating-dice .gm-request-list,.hydra-floating-dice .encounter-roll-log{display:grid;gap:5px;margin:0}
+.hydra-floating-dice .gm-request-row,.hydra-floating-dice .encounter-roll-log>div{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #563137;padding:7px;background:#211316;overflow-wrap:anywhere}
+.hydra-floating-dice .gm-request-row>div:first-child{display:grid;gap:4px;min-width:0}
+.hydra-floating-dice .gm-request-actions{display:flex;gap:4px;flex-wrap:wrap}
+.hydra-floating-dice .dice-result{display:grid;gap:4px;text-align:center;padding:10px;border:1px solid #c6a16a;background:#211316}
+.hydra-floating-dice .dice-result strong{font-size:30px;color:#dfc4a5}
+.hydra-floating-dice .dice-result span{overflow-wrap:anywhere}
+
+.hydra-floating-dice .tabletop-spellbook{display:grid;gap:7px}.tabletop-spellbook>button{display:grid;gap:4px;text-align:left}.tabletop-spellbook small{color:#b6a4ad}.tabletop-spellbook strong{color:#dfc4a5}
