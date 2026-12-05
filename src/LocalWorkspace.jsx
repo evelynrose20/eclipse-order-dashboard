@@ -1,3 +1,4 @@
+import SliceOfLife,{DevelopmentPopup,useSliceOfLife} from './SliceOfLife.jsx';
 import CharacterRoster from './CharacterRoster.jsx';
 import SearchPicker from './SearchPicker';
 import Infirmary from './Infirmary.jsx';
@@ -72,6 +73,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
  const reloadClasses=async()=>{const result=await request('/classes');setClassCatalog(result.classes||{})};
  const staff=['domina','high_command','handler'].includes(profile.role);
  const [playerPreview,setPlayerPreview]=useState(false);
+ const developmentModel=useSliceOfLife(request,profile.id,playerPreview);
  const changeView=()=>{setMenuOpen(false);setPlayerPreview(v=>!v);setTab('overview');setDraft(null);setSelected('');setFilter('');setMessage('')};
  const load=async()=>{
   const roster=await request('/characters');
@@ -101,6 +103,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
  const admin=!playerPreview&&canManage(profile.role);
  const navigation=[
   ['overview','Overview','◈'],
+  ['slice-of-life','Slice of Life','◇'],
   ['handbook','Hydra Handbook','◇'],
   ...(!playerPreview&&profile.role==='domina'?[['tickets','Ticket Management','◇'],['discord-management','Discord Management','◇']]:[]),
   ['roster','Character roster','▦'],
@@ -166,7 +169,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
   }catch(err){setMessage(err.message)}
   finally{setBusy(false)}
  };
- return <div className="app-shell eo-local">
+ return <div className="app-shell eo-local"><DevelopmentPopup model={developmentModel} onOpen={()=>setTab('slice-of-life')}/>
   <OrderNavigation items={navigation} active={tab} mode={playerPreview||!staff?'member':'staff'} open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{if(id==='workshop')setWorkshopStart('overview');setTab(id);setDraft(null);setMessage('')}} footer={<div className="side-bottom"><div className="monogram" aria-hidden="true">{memberMonogram(memberIdentity(profile))}</div><div className="side-identity"><strong title={memberIdentity(profile)}>{memberIdentity(profile)}</strong><small>{primaryOrderRank(profile)}</small></div></div>}/>
   <main className="main">
    <header className="topbar"><button type="button" className="order-nav-menu" aria-label="Open navigation" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}>☰</button><div className="breadcrumb">{getNavSection(tab)} <span>/</span> {navigation.find(n=>n[0]===tab)?.[1]||'Household records'}</div><div className="top-actions">{staff&&<button type="button" className={'view-switch '+(playerPreview?'preview-active':'')} aria-pressed={playerPreview} onClick={changeView}>{playerPreview?'Return to staff view':'Preview player view'}</button>}<span className="local-status"><span className="pulse"/> Ledger available</span><button className="mini-btn" onClick={onLogout}>Sign out</button></div></header>
@@ -204,6 +207,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     {tab==='chamber'&&chamberAccess&&<ThrallChamber request={request}/>}
     {tab==='rna-research'&&<RNAWorkspace request={request} readOnly={playerPreview}/>}
     {tab==='lineage-research'&&<GenesisWorkspace request={request} participantOnly={playerPreview||!staff} readOnly={playerPreview}/>}
+    {tab==='slice-of-life'&&<SliceOfLife model={developmentModel} onInfirmary={()=>setTab('infirmary')}/>}
     {tab==='infirmary'&&<Infirmary request={request} readOnly={playerPreview} onHandbook={()=>setTab('handbook')} onWorkshop={()=>{setWorkshopStart('overview');setTab('workshop')}}/>}
     {tab==='family'&&<FamilyCare request={request} readOnly={playerPreview}/>}
     {tab==='fronts'&&<Fronts request={request} characters={visibleCharacters} userId={profile.id} canManage={canManage(profile.role)||['gilded_talon','high_claw'].includes(profile.order_ranks?.golden_claws)} canApproveSite={canManage(profile.role)} readOnly={playerPreview}/>}
