@@ -176,8 +176,28 @@ export async function encounterRoute(pool,req,path){
    let next=b.action==='reset'?0:b.action==='previous'?(current+n-1)%n:(current+1)%n;
    if(b.action==='next'&&combatants.some(c=>Number(c.hp)>0)){for(let i=0;i<n&&Number(combatants[next].hp)<=0;i++)next=(next+1)%n;}
    const round=b.action==='reset'?1:b.action==='next'&&next<=current?Number(e.round_number)+1:Math.max(1,Number(e.round_number)-(b.action==='previous'&&current===0?1:0));
-   const [changed]=await pool.execute('UPDATE order_encounters SET turn_index=?,round_number=? WHERE id=? AND turn_index=? AND round_number=?',[next,round,id,e.turn_index,e.round_number]);
-   if(!changed.affectedRows&&(next!==current||round!==Number(e.round_number)))return err(409,'turn_changed');
+   const cn=await pool.getConnection();
+   try{
+    await cn.beginTransaction();
+    const [[locked]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[id]);
+    if(!locked||locked.status!=='active'||Number(locked.turn_index)!==current||Number(locked.round_number)!==Number(e.round_number)){await cn.rollback();return err(409,'turn_changed')}
+    if(b.action==='next'&&round>Number(e.round_number)){
+     const state=tacticalView(locked.tactical_state,true);
+     for(const m of Object.values(state.tokens||{}))if(m.effects)m.effects=m.effects.filter(effect=>effect.until>round);
+     const due=state.overlays.filter(r=>r.resolveRound!=null&&r.resolveRound<=round);
+     if(due.length){
+      const [targets]=await cn.execute('SELECT * FROM order_combatants WHERE encounter_id=? FOR UPDATE',[id]);
+      for(const target of targets){
+       const p=positionOf(target,locked.map_columns||16,locked.map_rows||10);
+       const damage=due.filter(r=>containsOverlay(r,p,locked.map_columns||16,locked.map_rows||10)).reduce((sum,r)=>sum+(r.damage||0),0);
+       if(damage)await cn.execute('UPDATE order_combatants SET hp=GREATEST(0,hp-?) WHERE id=?',[damage,target.id]);
+      }
+      state.overlays=state.overlays.filter(r=>r.resolveRound==null||r.resolveRound>round);
+     }
+     await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),id]);
+    }
+    await cn.execute('UPDATE order_encounters SET turn_index=?,round_number=? WHERE id=?',[next,round,id]);await cn.commit();
+   }catch(error){await cn.rollback();throw error}finally{cn.release()}
    return ok({turn_index:next,round_number:round});
   }
   if(action==='maps'){
