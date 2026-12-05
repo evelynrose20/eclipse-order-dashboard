@@ -35,12 +35,13 @@ export async function vitaRoute(pool,req,path){
   const [tanks]=await pool.execute('SELECT t.id,t.name,t.capacity,t.created_at,COALESCE(SUM(c.quantity),0) AS used FROM hydra_vita_tanks t LEFT JOIN hydra_vita_contents c ON c.tank_id=t.id GROUP BY t.id ORDER BY t.id');
   const [contents]=await pool.execute('SELECT c.id,c.tank_id,c.material_id,c.quantity,c.preserved_at,c.source_character_id,COALESCE(ch.character_name,\'Unattributed\') AS source_name FROM hydra_vita_contents c LEFT JOIN characters ch ON ch.id=c.source_character_id WHERE c.quantity>0 ORDER BY c.id');
   const [batches]=await pool.execute("SELECT id,material,source_name,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_thrall_chamber_batches WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
+  const [[reservoirs]]=await pool.execute("SELECT upper_volume,lower_volume,DATE_FORMAT(upper_expires_at,'%Y-%m-%dT%H:%i:%sZ') AS upper_expiry_utc,DATE_FORMAT(lower_expires_at,'%Y-%m-%dT%H:%i:%sZ') AS lower_expiry_utc FROM order_thrall_chamber WHERE id=1");
   const [stock]=await pool.execute("SELECT s.material_id,s.quantity FROM fc_material_stock s WHERE s.material_id IN ('chamber-breast-milk','chamber-secondary-fluid','iron-ingot','moonstone','veiled-essence')");
   const [lots]=await pool.execute("SELECT id,material_id,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_chamber_workshop_lots WHERE quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id");
   const [history]=await pool.execute('SELECT action,detail,created_at FROM hydra_vita_activity ORDER BY id DESC LIMIT 30');
   const [research_inputs]=await pool.execute('SELECT phase_index,material_id,required_quantity,contributed_quantity FROM hydra_vita_research_inputs ORDER BY phase_index,material_id');
   const [[certificate]]=await pool.execute('SELECT unlocked_at FROM hydra_vita_project WHERE id=1');
-  return ok({project:project&&{...project,plan:typeof project.plan==='string'?JSON.parse(project.plan):project.plan},unlocked:Boolean(certificate?.unlocked_at),rna,admin,tanks,contents,batches,stock,lots,history,research_inputs,cost:VITA_TANK_COST,capacity_per_tank:25});
+  return ok({project:project&&{...project,plan:typeof project.plan==='string'?JSON.parse(project.plan):project.plan},unlocked:Boolean(certificate?.unlocked_at),rna,admin,tanks,contents,batches,reservoirs,stock,lots,history,research_inputs,cost:VITA_TANK_COST,capacity_per_tank:25});
  }
  if(req.method!=='POST'||path!=='/vita')return fail(404,'not_found');
  const b=await body(req);
@@ -80,7 +81,7 @@ export async function vitaRoute(pool,req,path){
  }
  const [[certificate]]=await pool.execute('SELECT unlocked_at FROM hydra_vita_project WHERE id=1');
  if(!certificate?.unlocked_at)return fail(403,'vita_research_locked');
- if(!admin)return fail(403,'admin_required');
+ if(b.action==='build'&&!admin)return fail(403,'admin_required');
  if(b.action==='build')return tx(pool,async db=>{
   if(!validTankName(b.name))return fail(400,'invalid_tank_name');
   for(const [id,n] of VITA_TANK_COST){
@@ -106,7 +107,16 @@ export async function vitaRoute(pool,req,path){
   if(b.action==='preserve'){
    if(vitaAvailableSpace(tank.capacity,used.total)<b.quantity)return fail(409,'vita_tank_full');
    let material,source=null;
-   if(b.source==='batch'){
+   if(b.source==='reservoir'){
+    if(!['upper','lower'].includes(b.channel))return fail(400,'invalid_channel');
+    const ch=b.channel;
+    const [[machine]]=await db.execute('SELECT * FROM order_thrall_chamber WHERE id=1 FOR UPDATE');
+    const [[fresh]]=await db.execute('SELECT '+ch+'_expires_at>UTC_TIMESTAMP(3) AS fresh FROM order_thrall_chamber WHERE id=1');
+    if(!fresh?.fresh||Number(machine[ch+'_volume'])<b.quantity)return fail(409,'reservoir_expired_or_insufficient');
+    material=VITA_MATERIALS[ch];source=machine[ch+'_source_character_id'];
+    const remain=Math.round((Number(machine[ch+'_volume'])-b.quantity)*10)/10;
+    await db.execute('UPDATE order_thrall_chamber SET '+ch+'_volume='+ch+'_volume-?'+(remain===0?','+ch+'_source_character_id=NULL,'+ch+'_expires_at=NULL'+(ch==='lower'?",lower_material_type='unclassified'":''):'')+',revision=revision+1 WHERE id=1',[b.quantity]);
+   }else if(b.source==='batch'){
     if(!Number.isSafeInteger(b.batch_id)||b.batch_id<1)return fail(400,'invalid_batch');
     const [[batch]]=await db.execute('SELECT * FROM order_thrall_chamber_batches WHERE id=? FOR UPDATE',[b.batch_id]);
     if(!batch)return fail(404,'batch_not_found');
