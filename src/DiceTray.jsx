@@ -37,7 +37,7 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
  useEffect(()=>{if(!requestedKind){setAbility(null);setTarget('');return}if(requestedKind){setAbility(requestedKind.abilityIndex!=null?{actorId:requestedKind.actorId,abilityIndex:requestedKind.abilityIndex,mpCost:requestedKind.mpCost||0,targetMode:requestedKind.targetMode??(requestedKind.kind==='attack'?'target':'none'),range:requestedKind.range,ground:requestedKind.ground,castReady:requestedKind.castReady,castRounds:requestedKind.castRounds,persistent:requestedKind.persistent}:null);const preset=ROLLS.find(r=>r.id===requestedKind.kind);if(preset){setKind(preset.id);setFormula(requestedKind.formula||preset.formula);setTarget(requestedKind.target||'')}}},[requestedKind]);
  const parsed=parseDiceFormula(formula);
  const requiresTarget=ability?ability.targetMode==='target':selected.target;
- const cols=encounter.map_columns||16,rows=encounter.map_rows||10,scale=encounter.tactical_state?.scale||1;
+ const cols=encounter.map_columns||16,rows=encounter.map_rows||10,scale=encounter.tactical_state?.scale||5;
  const position=c=>c?.pos_x!=null&&c?.pos_y!=null?{x:Number(c.pos_x),y:Number(c.pos_y)}:c?.tile_x!=null&&c?.tile_y!=null?{x:(Number(c.tile_x)+.5)/cols,y:(Number(c.tile_y)+.5)/rows}:null;
  const from=position(encounter.combatants.find(c=>c.id===ability?.actorId)),to=position(encounter.combatants.find(c=>c.id===target));
  const distance=from&&to?movementDistance(from,to,cols,rows,scale):null;
