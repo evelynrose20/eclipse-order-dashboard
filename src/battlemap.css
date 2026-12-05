@@ -114,3 +114,21 @@
 .battlemap-panel .map-token.map-floating{transition:left 380ms ease-in-out,top 380ms ease-in-out}
 .battlemap-panel .map-token.map-floating.token-drag-preview{transition:none}
 @media(prefers-reduced-motion:reduce){.battlemap-panel .map-token.map-floating{transition:none}}
+
+.hydra-floating-dice .map-window{display:grid;gap:10px;color:#f0e5dc;font-size:13px}
+.hydra-floating-dice .map-window-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.hydra-floating-dice .map-window-tabs button{padding:8px 4px;white-space:normal;font-size:12px}
+.hydra-floating-dice .map-window-tabs button[aria-pressed=true]{border-color:#c6a16a;background:#392024;color:#dfc4a5}
+.map-window-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;background:#171214;border:1px solid #563137}
+.map-window-summary strong{color:#dfc4a5}.map-window-summary small{color:#b6a4ad}
+.map-window-content{display:grid;gap:10px;min-width:0}.map-window-content h3{font-size:16px;margin:0;color:#dfc4a5;font-family:var(--imperial-heading,serif)}
+.map-window .map-calibration,.map-window-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.map-window .map-calibration button{grid-column:1/-1}
+.hydra-floating-dice .map-window label:not(.map-window-switch){display:grid;gap:4px;min-width:0;font-size:12px}
+.hydra-floating-dice .map-window input:not([type=checkbox]),.hydra-floating-dice .map-window select{width:100%;min-width:0;box-sizing:border-box;background:#0e0c0d;color:#f0e5dc;border:1px solid #563137;padding:7px}
+.hydra-floating-dice .map-window-switch{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #563137;background:#171214;cursor:pointer}
+.hydra-floating-dice .map-window-switch input{width:18px;height:18px;flex:none;accent-color:#c6a16a;margin:0}
+.map-window-switch span{display:grid;gap:3px}.map-window-switch small{color:#b6a4ad}
+.map-window .map-image-form{display:grid;gap:7px;padding:0}.map-window .map-library{padding:10px;gap:8px}.map-window .map-library>div{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.map-window .waymark-tools{margin:0;display:grid;gap:10px}.map-window .waymark-picker{display:flex;flex-wrap:wrap;gap:6px}.map-window .waymark-actions{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:480px){.hydra-floating-dice .map-window-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.map-window .map-window-summary{display:grid}}
