@@ -53,7 +53,7 @@ const safeProfile=row=>row?{...blank(),...row,
 export async function reproductionRoute(pool,req,path){
  const actor=await resolveSession(pool,req);
  if(!actor)return fail(401,'not_authenticated');
- const match=/^\/characters\/([0-9a-f-]{36})\/reproduction(?:\/(settings|pregnancy|complete|roll))?$/.exec(path);
+ const match=/^\/characters\/([0-9a-f-]{36})\/reproduction(?:\/(settings|pregnancy|complete|roll|medical-events))?$/.exec(path);
  if(!match||!UUID.test(match[1]))return fail(404,'record_not_found');
  const [,id,action]=match;
  const [rows]=await pool.execute(`SELECT c.id,c.player_account_id,c.handler_account_id,c.collar_bound,c.created_at,cor.rank_code
@@ -71,6 +71,11 @@ export async function reproductionRoute(pool,req,path){
  // Start legacy bound characters on a stable character date, not today's first visit.
  const cycleProfile={...profile,cycle_anchor:profile.cycle_anchor||dateKey(character.created_at||'2026-01-01')};
  const cycle=cycleStatus(cycleProfile,Boolean(character.collar_bound),character.rank_code);
+ if(action==='medical-events'&&owner&&req.method==='POST'){
+  const body=await readBody(req);if(!['off','occasional','frequent'].includes(body.frequency))return fail(400,'invalid_frequency');
+  if(!records.length)return fail(409,'register_pregnancy_first');
+  await pool.execute('UPDATE character_reproductive_profiles SET medical_event_frequency=? WHERE character_id=?',[body.frequency,id]);return ok({saved:true});
+ }
  if(!action&&req.method==='GET'){
   // Command always sees IC status and stage; sealed notes, rolls and private details
   // require separate affirmative sharing from the character owner.
@@ -80,7 +85,13 @@ export async function reproductionRoute(pool,req,path){
   const publicIC={cycle_type:profile.cycle_type,cycle_days:profile.cycle_days,
    pregnancy_status:profile.pregnancy_status,pregnancy_anchor:profile.pregnancy_anchor,
    pregnancy_start_day:profile.pregnancy_start_day,pregnancy_total_days:profile.pregnancy_total_days};
-  return ok({profile:full?{...profile,cycle_anchor:cycleProfile.cycle_anchor}:publicIC,cycle,pregnancy:pregnancyProgress(profile),rolls,history,
+  const progress=pregnancyProgress(profile);let observations=[];
+  if(owner&&progress){
+   const frequency=profile.medical_event_frequency||'off';
+   if(frequency!=='off'&&progress.days>0){const slot=Math.floor(Math.min(progress.days,progress.total_days)/Math.max(1,Math.ceil(progress.total_days/6)));if(slot>0){const candidates=['No new observation','Unusual fatigue','Persistent nausea','Possible anemia','Elevated blood pressure','Possible glucose imbalance','Aetheric depletion','Elemental instability','Unusual aetheric resonance'];const chance=frequency==='frequent'?55:25;const observation=randomInt(100)<chance?candidates[randomInt(1,candidates.length)]:candidates[0];await pool.execute('INSERT IGNORE INTO character_pregnancy_observations(character_id,pregnancy_anchor,pregnancy_slot,observation) VALUES(?,?,?,?)',[id,profile.pregnancy_anchor,slot,observation]);}}
+   const [rows]=await pool.execute('SELECT pregnancy_slot,observation,created_at FROM character_pregnancy_observations WHERE character_id=? AND pregnancy_anchor=? AND observation<>? ORDER BY pregnancy_slot DESC',[id,profile.pregnancy_anchor,'No new observation']);observations=rows;
+  }
+  return ok({observations,profile:full?{...profile,cycle_anchor:cycleProfile.cycle_anchor}:publicIC,cycle,pregnancy:pregnancyProgress(profile),rolls,history,
    can_edit:owner,can_register_pregnancy:canRegisterPregnancy,command_view:(command||assignedHandler)&&!owner,details_shared:full,character_bound:bound});
  }
  // Registration is a distinct staff action on bound characters; all other
