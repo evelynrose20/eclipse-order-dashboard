@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {addCombatant,editCombatant,deleteCombatant,adjustCombatantHP,listMonsterTemplates,createMonsterTemplate,updateMonsterTemplate,deleteMonsterTemplate,addMonsterToEncounter} from './apiBridge.js';
+import FloatingDiceWindow from './FloatingDiceWindow.jsx';
+import {addCombatant,editCombatant,deleteCombatant,adjustCombatantHP,listMonsterTemplates,createMonsterTemplate,updateMonsterTemplate,deleteMonsterTemplate,addMonsterToEncounter,rollAllInitiative,rollSingleInitiative} from './apiBridge.js';
 import './combatant-workspace.css';
 
 const SIDES=[
@@ -11,7 +12,7 @@ const CONDITIONS=['Blinded','Charmed','Deafened','Frightened','Grappled','Incapa
 const freshTemplate=()=>({name:'',challenge:'Custom',hit_points:20,armor_class:10,initiative_bonus:0,actions:'',notes:''});
 const labelKind=kind=>SIDES.find(x=>x.id===kind)?.name||'Combatant';
 
-function CombatantRow({combatant,active,canDirect,working,action}){
+function CombatantRow({combatant,active,canDirect,working,action,encounter}){
  const [expanded,setExpanded]=useState(false);
  const [amount,setAmount]=useState(5);
  const [draft,setDraft]=useState(combatant);
@@ -21,7 +22,7 @@ function CombatantRow({combatant,active,canDirect,working,action}){
  function toggle(condition){setDraft(old=>({...old,conditions:(old.conditions||[]).includes(condition)?old.conditions.filter(c=>c!==condition):[...(old.conditions||[]),condition]}))}
  return <article className={'combat-roster-card side-'+combatant.kind+(active?' acting':'')}>
   <div className="combat-roster-main">
-   <div className="combat-roster-init"><span>INIT</span><strong>{combatant.initiative}</strong></div>
+   <div className="combat-roster-init"><span>INIT</span><strong>{combatant.initiative}</strong>{canDirect&&encounter.status==='draft'&&<button type="button" disabled={working} aria-label={'Roll initiative for '+combatant.name} onClick={()=>action(()=>rollSingleInitiative(encounter.id,combatant.id))}><i className="fa-solid fa-dice-d20"/></button>}</div>
    <div className="combat-roster-profile">
     <div className="combat-roster-name"><strong>{combatant.name}</strong>{active&&<span className="combat-now-playing">Acting</span>}</div>
     <span className="combat-roster-side">{labelKind(combatant.kind)}{combatant.kind==='ally'?' · DM controlled':''}</span>
@@ -53,7 +54,7 @@ export default function CombatantWorkspace({encounter,characters=[],canDirect,wo
  const [kind,setKind]=useState('ally');
  const [name,setName]=useState('');
  const [charId,setCharId]=useState('');
- const [initiative,setInitiative]=useState(10);
+
  const [hp,setHp]=useState(20);
  const [ac,setAc]=useState(10);
  const [libraryOpen,setLibraryOpen]=useState(false);
@@ -73,7 +74,7 @@ export default function CombatantWorkspace({encounter,characters=[],canDirect,wo
   e.preventDefault();
   const character=characters.find(c=>c.id===charId);
   if(kind==='player'&&!character)return;
-  const id=await action(()=>addCombatant(encounter.id,kind==='player'?character.name:name,kind,kind==='player'?charId:null,Number(initiative),Number(hp),Number(ac)));
+  const id=await action(()=>addCombatant(encounter.id,kind==='player'?character.name:name,kind,kind==='player'?charId:null,0,Number(hp),Number(ac)));
   if(id){setName('');setCharId('');setAdding(false)}
  }
  async function useTemplate(){
@@ -93,23 +94,23 @@ export default function CombatantWorkspace({encounter,characters=[],canDirect,wo
  }
  return <section className="combat-workspace">
   <div className="combat-workspace-header"><div><span className="combat-eyebrow">ENCOUNTER ROSTER</span><h2>Combatants</h2><p>Manage the party, friendly NPCs, and opposition.</p></div>
-   {canDirect&&<div className="combat-workspace-actions"><button type="button" className="btn secondary" aria-expanded={libraryOpen} onClick={()=>setLibraryOpen(x=>!x)}>Stat-block library</button><button type="button" className="btn primary" aria-expanded={adding} onClick={()=>{setAdding(x=>!x);setLibraryOpen(false)}}>{adding?'Close':'＋ Add combatant'}</button></div>}
+   {canDirect&&<div className="combat-workspace-actions">{encounter.status==='draft'&&<button type="button" className="btn secondary" disabled={working||!combatants.length} onClick={()=>action(()=>rollAllInitiative(encounter.id))}>Roll all initiative</button>}<button type="button" className="btn secondary" aria-expanded={libraryOpen} onClick={()=>setLibraryOpen(x=>!x)}>Stat-block library</button><button type="button" className="btn primary" aria-expanded={adding} onClick={()=>{setAdding(x=>!x);setLibraryOpen(false)}}>{adding?'Close':'＋ Add combatant'}</button></div>}
   </div>
   <div className="combat-roster-summary" role="group" aria-label="Combatant sides">
    <button type="button" className={'combat-summary-tile '+(filter==='all'?'active':'')} aria-pressed={filter==='all'} onClick={()=>setFilter('all')}><span>All combatants</span><strong>{combatants.length}</strong></button>
    {SIDES.map(side=><button type="button" key={side.id} className={'combat-summary-tile side-'+side.id+' '+(filter===side.id?'active':'')} aria-pressed={filter===side.id} onClick={()=>setFilter(side.id)}><span><i className={'fa-solid fa-'+side.symbol}/> {side.name}</span><strong>{counts[side.id]}</strong></button>)}
   </div>
-  {canDirect&&adding&&<form className="combat-add-panel" onSubmit={submitCombatant}>
+  {canDirect&&adding&&<FloatingDiceWindow title="Add combatant" onClose={()=>setAdding(false)}><form className="combat-add-panel" onSubmit={submitCombatant}>
    <div className="combat-panel-title"><h3>Add to encounter</h3><span>Controlled by the DM unless linked to a player character</span></div>
    <div className="combat-side-picker" role="group" aria-label="Combatant type">{SIDES.map(side=><button key={side.id} type="button" className={'combat-side-choice side-'+side.id+' '+(kind===side.id?'selected':'')} aria-pressed={kind===side.id} onClick={()=>setKind(side.id)}><span><i className={'fa-solid fa-'+side.symbol}/></span><strong>{side.name}</strong></button>)}</div>
    <div className="combat-add-fields">
     {kind==='player'?<label>Player character<select required value={charId} onChange={e=>{const v=e.target.value;const c=characters.find(x=>x.id===v);setCharId(v);if(c){setHp(c.max_hp||c.hp||20);setAc(c.armor_class||10)}}}><option value="">Select character</option>{characters.filter(c=>c.view_mode!=='bound'&&c.player_user_id).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>:<label>Name<input required maxLength={120} placeholder={kind==='ally'?'e.g. Order Guardian':'e.g. Ashen Marauder'} value={name} onChange={e=>setName(e.target.value)}/></label>}
-    <label>Initiative<input required type="number" min="-100" max="100" value={initiative} onChange={e=>setInitiative(e.target.value)}/></label>
+    <p>Initiative is rolled automatically.</p>
     <label>Max HP<input required type="number" min="1" max="999999" value={hp} onChange={e=>setHp(e.target.value)}/></label>
     <label>Armor Class<input required type="number" min="0" max="99" value={ac} onChange={e=>setAc(e.target.value)}/></label>
    </div>
    <div className="combat-add-actions"><button type="submit" className="btn primary" disabled={working||kind==='player'&&!charId}>Add {kind==='ally'?'NPC ally':kind==='npc'?'enemy':'player character'}</button><button type="button" className="btn secondary" onClick={()=>setAdding(false)}>Cancel</button></div>
-  </form>}
+  </form></FloatingDiceWindow>}
   {canDirect&&libraryOpen&&<section className="combat-library-panel">
    <div className="combat-panel-title"><h3>Stat-block library</h3><button type="button" className="btn secondary" onClick={()=>{setEditingTemplate(null);setTemplateForm(freshTemplate());setTemplateEditor(x=>!x)}}>{templateEditor?'Close editor':'＋ New stat block'}</button></div>
    {libraryError&&<p role="alert">{libraryError}</p>}
@@ -123,6 +124,6 @@ export default function CombatantWorkspace({encounter,characters=[],canDirect,wo
    </form>}
   </section>}
   <div className="combat-roster-list-heading"><h3>{filter==='all'?'All combatants':labelKind(filter)}</h3><span>{filtered.length} in encounter</span></div>
-  <div className="combat-roster-list">{filtered.length?filtered.map((c,i)=><CombatantRow key={c.id} combatant={c} active={encounter.status==='active'&&combatants.findIndex(x=>x.id===c.id)===encounter.turn_index%Math.max(1,combatants.length)} canDirect={canDirect} working={working} action={action}/>):<div className="combat-roster-empty"><strong>No combatants in this group</strong><p>{canDirect?'Add a combatant to prepare the encounter.':'The DM has not added combatants here.'}</p></div>}</div>
+  <div className="combat-roster-list">{filtered.length?filtered.map((c,i)=><CombatantRow key={c.id} combatant={c} encounter={encounter} active={encounter.status==='active'&&combatants.findIndex(x=>x.id===c.id)===encounter.turn_index%Math.max(1,combatants.length)} canDirect={canDirect} working={working} action={action}/>):<div className="combat-roster-empty"><strong>No combatants in this group</strong><p>{canDirect?'Add a combatant to prepare the encounter.':'The DM has not added combatants here.'}</p></div>}</div>
  </section>;
 }
