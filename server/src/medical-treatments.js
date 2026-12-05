@@ -60,6 +60,12 @@ export async function treatmentAction(db,actor,b){
   await db.execute('INSERT INTO hydra_medical_treatment_links(plan_id,prescription_entry_id) VALUES(?,?) ON DUPLICATE KEY UPDATE prescription_entry_id=VALUES(prescription_entry_id)',[p.id,entry.insertId]);
   await db.execute("UPDATE hydra_medical_treatment_plans SET state='active',started_at=UTC_TIMESTAMP(),review_at=DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? HOUR) WHERE id=?",[Number(t.recovery_hours),p.id]);return ok({saved:true});
  }
+ if(b.action==='record-followup'){
+  if(!a.doctor||p.state!=='active'||typeof b.notes!=='string'||!b.notes.trim()||b.notes.length>1000)return fail(400,'invalid_recovery_findings');
+  const [[ap]]=await db.execute("SELECT id FROM hydra_medical_appointments WHERE patient_id=? AND practitioner_id=? AND status IN ('accepted','completed') ORDER BY scheduled_at DESC,id DESC LIMIT 1",[p.patient_id,p.practitioner_id]);if(!ap)return fail(409,'appointment_required');
+  const payload={'Recovery plan reference':p.id,'Recovery findings':b.notes.trim()};if(p.condition_id)payload['Combat condition ID']=p.condition_id;
+  await db.execute("INSERT INTO hydra_medical_entries(patient_id,appointment_id,author_character_id,author_account_id,category,certainty,scope,payload,state) VALUES(?,?,?,?,?,'observed',?,?,'pending')",[p.patient_id,ap.id,p.practitioner_id,actor.id,p.condition_id?'combat-treatment':p.scope==='private'?'confidential-checkup':'follow-up-checkup',p.scope,JSON.stringify(payload)]);return ok({saved:true});
+ }
  if(b.action==='review'){
   if(!a.doctor||p.state!=='active'||!Number(p.due)||!positive(b.entry_id))return fail(409,'recovery_review_not_ready');
   const e=await evidence(db,p,b.entry_id);if(!recoveryMatches(e,p))return fail(409,'approved_followup_required');
