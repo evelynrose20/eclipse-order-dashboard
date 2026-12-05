@@ -13,7 +13,7 @@ const ROLLS=[
  {id:'disadvantage',name:'Disadvantage',formula:'2d20kl1+0',dc:true},
  {id:'custom',name:'Custom',formula:'1d20+0'}
 ];
-export default function DiceTray({encounter,canDirect,working,action,onOpenFull,canRoll=canDirect,requestedKind,compact=false}){
+export default function DiceTray({encounter,canDirect,working,action,onOpenFull,canRoll=canDirect,requestedKind,compact=false,publicOnly=false}){
  const [kind,setKind]=useState('custom');
  const [formula,setFormula]=useState('1d20+0');
  const [visibility,setVisibility]=useState('public');
@@ -30,19 +30,19 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
  useEffect(()=>{
   let mounted=true;
   const refresh=async()=>{
-   try{const rows=await encounterRolls(encounter.id);if(mounted)setHistory(rows.slice(-5).reverse());}
+   try{const rows=await encounterRolls(encounter.id);if(mounted)setHistory((publicOnly?rows.filter(r=>r.visibility==='public'):rows).slice(-5).reverse());}
    catch(e){if(mounted)setError(e.message)}
   };
   refresh();const timer=setInterval(refresh,15000);
   return()=>{mounted=false;clearInterval(timer)};
- },[encounter.id]);
+ },[encounter.id,publicOnly]);
  async function roll(){
   if(!enabled)return;
   setRolling(true);setError('');
   try{
    const rollKind=['advantage','disadvantage'].includes(kind)?'custom':kind;
    const result=await action(()=>rollEncounterAction(encounter.id,parsed.normalized,visibility,rollKind,selected.target?target:null,selected.dc?Number(dc):null));
-   if(result){setLatest(result);const rows=await encounterRolls(encounter.id);setHistory(rows.slice(-5).reverse())}
+   if(result){setLatest(result);const rows=await encounterRolls(encounter.id);setHistory((publicOnly?rows.filter(r=>r.visibility==='public'):rows).slice(-5).reverse())}
   }catch(e){setError(e.message)}
   finally{setRolling(false)}
  }
