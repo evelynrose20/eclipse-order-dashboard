@@ -30,7 +30,8 @@ export async function rnaRoute(pool,req,path){
   const [candidates]=rna?await pool.execute("SELECT DISTINCT a.id,a.display_name FROM accounts a JOIN account_order_ranks r ON r.account_id=a.id WHERE r.track='household' AND a.is_active=1 AND a.approval_status='approved' ORDER BY a.display_name"):[[]];
   const noteIds=notes.map(n=>n.id);
   const [revisions]=noteIds.length?await pool.execute('SELECT r.*,a.display_name AS editor_name FROM hydra_rna_note_revisions r JOIN accounts a ON a.id=r.editor_id WHERE note_id IN ('+noteIds.map(()=>'?').join(',')+') ORDER BY r.id DESC',noteIds):[[]];
-  return ok({rna,master,user_id:a.id,team,candidates,reviews,revisions,projects:projects.map(p=>({...p,plan:parse(p.plan),own:p.owner_id===a.id,collaborator:rna&&team.some(t=>String(t.project_id)===String(p.id)&&t.account_id===a.id),elapsed:elapsed(p)})),notes,findings,petitions});
+  const [[refinement]]=await pool.execute("SELECT unlocked_at FROM hydra_vita_research_tracks WHERE code='fractionation'");
+  return ok({refinement_unlocked:Boolean(refinement?.unlocked_at),rna,master,user_id:a.id,team,candidates,reviews,revisions,projects:projects.map(p=>({...p,plan:parse(p.plan),own:p.owner_id===a.id,collaborator:rna&&team.some(t=>String(t.project_id)===String(p.id)&&t.account_id===a.id),elapsed:elapsed(p)})),notes,findings,petitions});
  }
  if(req.method!=='POST'||path!=='/rna')return fail(404,'not_found');
  const b=await read(req);if(!b)return fail(400,'invalid_request');
