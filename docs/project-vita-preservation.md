@@ -50,3 +50,43 @@ These events are suggestions. Actual research progress is managed by the RNA pro
 ## Deployment
 
 Pull `main`, run `npm run setup:local` to apply migrations `196_vita_fluid_spoilage.sql`, `197_vita_preservation_tanks.sql`, and `198_vita_research_materials.sql`, restart the API, and rebuild the frontend.
+
+## VITA II — Expanded Preservation
+
+This second RNA project is **seeded automatically** into the research registry, using the existing RNA project workflow and its approvals. Research materials are contributed in the VITA tab and consumed from shared Workshop inventory. RNA must also complete its objectives and minimum durations.
+
+| Phase | Duration | Material contributions | RP focus |
+| --- | --- | --- | --- |
+| I — Reinforcement schematics | 0 days | 3 iron ingots, 2 moonstone fragments | Evaluate the original 25-unit vessel and design its structure |
+| II — Alchemical capacity trial | 1 day | 3 veiled essences, 4 iron ingots | Reinforcement, resonance, and capacity tests |
+| III — Certified expansion module | 1 day | 3 moonstone fragments, 2 veiled essences | Demonstrate expanded storage and certify the design |
+
+After RNA approval, Domina administrators can purchase +25-unit expansion modules for each existing tank. Each module costs **5 iron ingots, 3 moonstone fragments, and 2 veiled essences**. Four upgrades are available per tank:
+
+| Upgrade level | Tank capacity |
+| --- | ---: |
+| 0 | 25.0 units |
+| 1 | 50.0 units |
+| 2 | 75.0 units |
+| 3 | 100.0 units |
+| 4 | 125.0 units |
+
+These modules increase capacity only. They do not change spoilage behavior, which remains stopped entirely while a sample is properly sealed.
+
+## VITA III — Chamber Optimization
+
+This additional seeded RNA research project replaces the old staff-adjusted production enhancement selectors. It does **not** automate character permissions or change the chamber's stimulation meter.
+
+| Phase | Duration | Material contributions | RP focus |
+| --- | --- | --- | --- |
+| I — Baseline output survey | 0 days | 1 unit of each chamber fluid | Measure voluntary baseline output and identify calibration losses |
+| II — Equipment calibration trial | 1 day | 4 wild herbs, 3 veiled essences | Build and test a fictional equipment-calibration prototype |
+| III — Opt-in upgrade certification | 1 day | 3 moonstone fragments, 5 iron ingots | Approve calibration safeguards and installation procedures |
+
+After RNA certification, the administrator can purchase **one tier at a time** for a participating character and a selected assembly, at a cost of **2 iron ingots, 2 moonstone fragments, and 2 veiled essences per tier**. The previous production tiers, up to tier 4, are retained for existing characters, but no longer directly editable.
+
+The player's **Allow chamber seating** permission remains separate and fully revocable. If that permission is turned off, the character cannot receive additional equipment upgrades. Existing daily capacity and anatomy availability rules still apply, and an unavailable assembly cannot produce output.
+
+The two new projects are created by the Project VITA page when an authorized RNA member first visits it. Their default owners are the currently active Domina account if present, otherwise the seeding researcher. The owner can use the existing RNA collaboration tools to assign team members.
+
+**Deploy migration:** `199_vita_expansion_research.sql`, via `npm run setup:local` after the previous Project VITA migrations.
