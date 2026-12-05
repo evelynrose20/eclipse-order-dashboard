@@ -56,8 +56,13 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const [zoom,setZoom]=useState(1);
  const [tool,setTool]=useState('move');
  const [overlayOpen,setOverlayOpen]=useState(false),[overlayIndex,setOverlayIndex]=useState(-1);
- const overlayDialog=useRef(null);
- useEffect(()=>{if(overlayOpen&&!overlayDialog.current?.open)overlayDialog.current?.showModal()},[overlayOpen]);
+ const overlayDialog=useRef(null),windowDrag=useRef(null);
+ const [windowPosition,setWindowPosition]=useState(null),[windowTab,setWindowTab]=useState('tools');
+ function clampWindow(x,y){const el=overlayDialog.current;return {x:Math.max(8,Math.min(x,window.innerWidth-(el?.offsetWidth||320)-8)),y:Math.max(8,Math.min(y,window.innerHeight-(el?.offsetHeight||300)-8))}}
+ function beginWindowDrag(e){if(e.button!==0||e.target.closest('button'))return;const bounds=overlayDialog.current.getBoundingClientRect();windowDrag.current={id:e.pointerId,x:e.clientX-bounds.left,y:e.clientY-bounds.top};e.currentTarget.setPointerCapture(e.pointerId)}
+ function moveWindow(e){const d=windowDrag.current;if(d?.id===e.pointerId)setWindowPosition(clampWindow(e.clientX-d.x,e.clientY-d.y))}
+ function endWindowDrag(e){if(windowDrag.current?.id===e.pointerId)windowDrag.current=null}
+ useEffect(()=>{if(!overlayOpen)return;const resize=()=>{const r=overlayDialog.current?.getBoundingClientRect();if(r)setWindowPosition(clampWindow(r.left,r.top))};window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize)},[overlayOpen]);
  const overlayTool=SHAPES.includes(tool);
  const [gridVisible,setGridVisible]=useState(true);
  const [settingsOpen,setSettingsOpen]=useState(false);
@@ -176,12 +181,21 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
     <button type="button" aria-label="Reset map view" onClick={()=>{setZoom(1)}}><i className="fa-solid fa-rotate-left"/></button><button type="button" onClick={fullscreen} aria-label="Toggle fullscreen"><i className="fa-solid fa-expand"/></button>
    </div>
   </div>
-  {canDirect&&overlayOpen&&<dialog ref={overlayDialog} className="map-settings-panel map-settings-dialog" aria-label="Map objects" onCancel={()=>setOverlayOpen(false)}><header className="tabletop-object-head"><h3>Map objects</h3><button type="button" onClick={()=>setOverlayOpen(false)}>Close</button></header><div className="map-tactical-toolbar"><label>AOE damage <input type="number" min="0" max="999999" value={damage} onChange={e=>setDamage(Math.max(0,Math.min(999999,Number(e.target.value)||0)))}/></label><label>Rounds <input type="number" min="1" max="20" value={delay} onChange={e=>setDelay(Math.max(1,Math.min(20,Number(e.target.value)||1)))}/></label>
-   {SHAPES.map(kind=><button type="button" key={kind} className={'map-tool '+(tool===kind?'active':'')} aria-pressed={tool===kind} onClick={()=>{setTool(kind);setSelected(null);setPlacingMark(null);setOverlayOpen(false)}}>{kind}</button>)}
-   <label><input type="checkbox" checked={privateLayer} onChange={e=>setPrivateLayer(e.target.checked)}/> GM only</label>
-   </div><div className="tabletop-object-list">{tactical.overlays.map((o,i)=><div key={i} className={overlayIndex===i?'active':''}><button type="button" onClick={()=>{setOverlayIndex(i);setTool('move');setOverlayOpen(false)}}>{i+1}. {o.kind}{o.hidden?' · GM only':''}{o.resolveRound?' · Round '+o.resolveRound:''}</button><button type="button" disabled={saving} aria-label={'Delete '+o.kind+' '+(i+1)} onClick={async()=>{await persistTactical({...tactical,overlays:tactical.overlays.filter((_,j)=>j!==i)});setOverlayIndex(-1)}}><i className="fa-solid fa-trash"/></button></div>)}{!tactical.overlays.length&&<small>No placed objects.</small>}</div><div className="map-tactical-toolbar">
-   <button type="button" disabled={saving||!undo.length} onClick={()=>replay(undo,redo,setUndo,setRedo)}>Undo move</button><button type="button" disabled={saving||!redo.length} onClick={()=>replay(redo,undo,setRedo,setUndo)}>Redo move</button>
-  </div></dialog>}
+  {canDirect&&overlayOpen&&<section ref={overlayDialog} className="tabletop-floating-tools" role="dialog" aria-label="Map objects" aria-modal="false" style={windowPosition?{left:windowPosition.x,top:windowPosition.y,right:'auto'}:undefined} onKeyDown={e=>{if(e.key==='Escape')setOverlayOpen(false)}}>
+   <header className="tabletop-floating-title" onPointerDown={beginWindowDrag} onPointerMove={moveWindow} onPointerUp={endWindowDrag} onPointerCancel={endWindowDrag} tabIndex={0} onKeyDown={e=>{if(e.target!==e.currentTarget||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const r=overlayDialog.current.getBoundingClientRect();setWindowPosition(clampWindow(r.left+(e.key==='ArrowLeft'?-20:e.key==='ArrowRight'?20:0),r.top+(e.key==='ArrowUp'?-20:e.key==='ArrowDown'?20:0)))}}>
+    <strong><i className="fa-solid fa-layer-group"/> Map objects</strong><button type="button" aria-label="Close map objects" onClick={()=>setOverlayOpen(false)}><i className="fa-solid fa-xmark"/></button>
+   </header>
+   <nav className="tabletop-floating-tabs" aria-label="Map object tools">{[['tools','Draw'],['objects','Placed ('+tactical.overlays.length+')']].map(([id,label])=><button key={id} type="button" aria-pressed={windowTab===id} onClick={()=>setWindowTab(id)}>{label}</button>)}</nav>
+   <div className="tabletop-floating-body">
+    {windowTab==='tools'?<>
+     <div className="tabletop-shape-grid">{SHAPES.map(kind=><button type="button" key={kind} aria-pressed={tool===kind} title={kind} onClick={()=>{setTool(kind);setSelected(null);setPlacingMark(null);setOverlayIndex(-1)}}><i className={'fa-solid '+({circle:'fa-circle',cone:'fa-play',line:'fa-minus',rectangle:'fa-square',donut:'fa-circle-dot',draw:'fa-pencil',fog:'fa-cloud',wall:'fa-grip-lines',light:'fa-sun'}[kind])}/><span>{kind}</span></button>)}</div>
+     <div className="tabletop-effect-fields"><label>Damage<input type="number" min="0" max="999999" value={damage} onChange={e=>setDamage(Math.max(0,Math.min(999999,Math.trunc(Number(e.target.value)||0))))}/></label><label>Delay (rounds)<input type="number" min="1" max="20" value={delay} onChange={e=>setDelay(Math.max(1,Math.min(20,Math.trunc(Number(e.target.value)||1))))}/></label></div>
+     <label className="tabletop-private-toggle"><input type="checkbox" checked={privateLayer} onChange={e=>setPrivateLayer(e.target.checked)}/> GM only</label>
+     <small>{overlayTool?'Drag on the battlefield to place '+tool+'.':'Choose a drawing tool.'}</small>
+    </>:<div className="tabletop-object-list">{tactical.overlays.map((o,i)=><div key={i} className={overlayIndex===i?'active':''}><button type="button" onClick={()=>{setOverlayIndex(i);setTool('move')}}>{i+1}. {o.kind}{o.hidden?' · GM only':''}{o.resolveRound?' · Round '+o.resolveRound:''}</button><button type="button" disabled={saving} aria-label={'Delete '+o.kind+' '+(i+1)} onClick={async()=>{await persistTactical({...tactical,overlays:tactical.overlays.filter((_,j)=>j!==i)});setOverlayIndex(-1)}}><i className="fa-solid fa-trash"/></button></div>)}{!tactical.overlays.length&&<small>No placed objects.</small>}</div>}
+   </div>
+   <footer className="tabletop-floating-footer"><button type="button" onClick={()=>{setTool('move');setOverlayIndex(-1)}}><i className="fa-solid fa-arrow-pointer"/> Select</button><button type="button" title="Undo token move" aria-label="Undo token move" disabled={saving||!undo.length} onClick={()=>replay(undo,redo,setUndo,setRedo)}><i className="fa-solid fa-rotate-left"/></button><button type="button" title="Redo token move" aria-label="Redo token move" disabled={saving||!redo.length} onClick={()=>replay(redo,undo,setRedo,setUndo)}><i className="fa-solid fa-rotate-right"/></button></footer>
+  </section>}
   {canDirect&&settingsOpen&&<dialog ref={settings} className="map-settings-panel map-settings-dialog" onCancel={e=>{e.preventDefault();setSettingsOpen(false)}} aria-label="Map settings">
     <button type="button" className="mini-btn" onClick={()=>setSettingsOpen(false)}>Close</button>
     <form className="map-calibration" onSubmit={e=>{e.preventDefault();updateMap(style,Number(dimensions?.cols??cols),Number(dimensions?.rows??rows))}}><label>Columns<input type="number" min="8" max="30" value={dimensions?.cols??cols} onChange={e=>setDimensions({...dimensions,cols:e.target.value})}/></label><label>Rows<input type="number" min="6" max="20" value={dimensions?.rows??rows} onChange={e=>setDimensions({...dimensions,rows:e.target.value})}/></label><button type="submit" disabled={saving}>Apply grid</button></form>
