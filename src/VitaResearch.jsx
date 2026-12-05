@@ -30,7 +30,7 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
  const quantity=Number(selection.quantity);
  const allowed=unlocked&&data.rna&&!readOnly&&activeTank&&quantity>0&&Number.isFinite(quantity)&&Math.round(quantity*10)===quantity&&quantity<=availableInput&&quantity<=available&&(selection.source!=='workshop'||Number.isInteger(quantity));
  return <section className="vita-research">
-  <header className="vita-head"><div><small>HYDRA / RNA · RESEARCH & ALCHEMY</small><h2>Project VITA</h2><p>I — Eternal Preservation · A research program developing alchemically sealed tanks that preserve both chamber fluids indefinitely.</p></div><i className="fa-solid fa-flask-vial"/></header>
+  <header className="vita-head"><div><small>HYDRA / RNA · RESEARCH & ALCHEMY</small><h2>Project VITA</h2><p>I — Eternal Preservation · A research program developing alchemically sealed tanks that preserve both chamber fluids indefinitely.</p></div><button type="button" className="vita-refresh" disabled={busy} onClick={()=>load().catch(e=>setError(e.message))}><i className="fa-solid fa-rotate"/> Refresh</button></header>
   {error&&<p className="vita-alert" role="alert">{error.replaceAll('_',' ')}</p>}
   {notice&&<p className="vita-notice" role="status">{notice}</p>}
   <section className="vita-card">
