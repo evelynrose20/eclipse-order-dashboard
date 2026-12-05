@@ -28,7 +28,7 @@ test('read-only map conceals GM configuration, reserves and exact enemy HP',()=>
 });
 test('DM encounters open on the shared map and preserve live combat and dice tools',()=>{
  assert.match(dm,/useState\('map'\)/);
- assert.match(dm,/<TabletopWorkspace key=\{selected\.id\}/);
+ assert.match(dm,/<TabletopWorkspace\b[^>]*\bkey=\{selected\.id\}/);
  assert.match(player,/hydra-tabletop-grid/);
  assert.match(player,/hydra-tabletop-turns/);
  assert.match(player,/<BattleMap encounter=\{encounter\}/);
