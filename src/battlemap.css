@@ -99,3 +99,5 @@
 .eo-local .tabletop-floating-tools input[type=checkbox]{width:auto;margin:0}
 .tabletop-floating-tools small{font-size:11px;color:#b6a4ad}
 .tabletop-floating-tools .tabletop-object-list{max-height:240px;overflow:auto}
+
+.tabletop-movement-confirm{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border:1px solid #c6a16a;background:#211316;font-size:12px}.tabletop-movement-confirm strong{flex:1;color:#dfc4a5}.tabletop-movement-confirm button{padding:5px 8px;min-height:28px;font-size:11px}
