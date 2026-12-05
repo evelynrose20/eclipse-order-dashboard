@@ -10,6 +10,6 @@ test('movement eligibility requires consent and active unpaused event',()=>{
  assert.equal(movementEligibility(event,prefs,true),false);
  assert.equal(movementEligibility(event,{...prefs,content_preferences:{}},false),false);
  assert.equal(movementEligibility({...event,status:'paused'},prefs,false),false);
- assert.equal(visibleCombatant({id:'x',kind:'player'},event,false,true,false).can_move,false);
- assert.equal(visibleCombatant({id:'x',kind:'player'},event,false,true,true).can_move,true);
+ assert.equal(visibleCombatant({id:'x',kind:'player',hp:8},event,false,true,false).can_move,false);
+ assert.equal(visibleCombatant({id:'x',kind:'player',hp:8},event,false,true,true).can_move,true);
 });

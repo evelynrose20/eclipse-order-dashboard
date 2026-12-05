@@ -94,7 +94,7 @@ export async function encounterRoute(pool,req,path){
    [id,name,text(b.notes,5000),JSON.stringify(b.themes.filter(x=>typeof x==='string').slice(0,30)),u.id,text(b.notes,2400)]);
   return ok(id,201);
  }
- const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore|maps|journal|handouts|reorder))?$/.exec(path);
+ const route=/^\/encounters\/([a-f0-9-]{36})(?:\/(turn|map|image|waymarks|tactical|plan|state|check|pause|initiative|archive|restore|maps|journal|handouts|reorder|initiative-roll))?$/.exec(path);
  if(route){
   const [,id,action]=route,e=await getEvent(pool,id);
   if(!e||!await hasAccess(pool,u,e))return err(404,'encounter_not_found');
@@ -142,6 +142,26 @@ export async function encounterRoute(pool,req,path){
    else if(b.task==='delete')await pool.execute('DELETE FROM hydra_encounter_handouts WHERE id=? AND encounter_id=?',[b.id,id]);
    else return err(400,'invalid_handout_action');
    return ok({saved:true});
+  }
+  if(action==='initiative-roll'&&req.method==='POST'){
+   if(!director)return err(403,'director_required');
+   if(e.archived_at||e.status!=='draft')return err(409,'initiative_already_started');
+   const b=await read(req);
+   if(!uuid(b?.combatantId))return err(400,'invalid_combatant');
+   const cn=await pool.getConnection();
+   try{
+    await cn.beginTransaction();
+    const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[id]);
+    if(!event||event.archived_at||event.status!=='draft'){await cn.rollback();return err(409,'initiative_already_started')}
+    const [rows]=await cn.execute('SELECT b.id,b.kind,c.player_account_id,m.initiative_bonus FROM order_combatants b LEFT JOIN characters c ON c.id=b.character_id LEFT JOIN order_monster_templates m ON m.id=b.monster_template_id WHERE b.encounter_id=? AND b.id=?',[id,b.combatantId]);
+    const actor=rows[0];
+    if(!actor){await cn.rollback();return err(404,'combatant_not_found')}
+    const state=tacticalView(event.tactical_state,true),meta=state.tokens?.[actor.id]||{};
+    const bonus=Number(meta.initiativeBonus??actor.initiative_bonus??0),die=randomInt(1,21),total=Math.max(-100,Math.min(100,die+bonus));
+    await cn.execute('UPDATE order_combatants SET initiative=? WHERE id=? AND encounter_id=?',[total,actor.id,id]);
+
+    await cn.commit();return ok({total,rolls:[die],formula:'1d20'+(bonus>=0?'+':'')+bonus,kind:'initiative'});
+   }catch(error){await cn.rollback();throw error}finally{cn.release()}
   }
   if(!director&&!(action==='turn'&&req.method==='POST'))return err(403,'director_required');
   if(!action&&req.method==='DELETE'){
@@ -304,12 +324,14 @@ export async function encounterRoute(pool,req,path){
    }catch(error){await cn.rollback();throw error}finally{cn.release()}
   }
   if(action==='initiative'){
-   if(e.status!=='draft')return err(409,'initiative_already_started');
-   const [rows]=await pool.execute('SELECT b.id,m.initiative_bonus FROM order_combatants b LEFT JOIN order_monster_templates m ON m.id=b.monster_template_id WHERE b.encounter_id=?',[id]);
-   const meta=tacticalView(e.tactical_state,true).tokens||{};
-   for(const c of rows)await pool.execute('UPDATE order_combatants SET initiative=? WHERE id=?',[Math.max(-100,Math.min(100,randomInt(1,21)+Number(meta[c.id]?.initiativeBonus??c.initiative_bonus??0))),c.id]);
-   await pool.execute('UPDATE order_encounters SET turn_index=0,round_number=1 WHERE id=?',[id]);
-   return ok({status:'rolled'});
+   const cn=await pool.getConnection();
+   try{await cn.beginTransaction();const [[locked]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[id]);
+    if(!locked||locked.archived_at||locked.status!=='draft'){await cn.rollback();return err(409,'initiative_already_started')}
+    const [rows]=await cn.execute('SELECT b.id,m.initiative_bonus FROM order_combatants b LEFT JOIN order_monster_templates m ON m.id=b.monster_template_id WHERE b.encounter_id=?',[id]);
+    const meta=tacticalView(locked.tactical_state,true).tokens||{},results=[];
+    for(const c of rows){const bonus=Number(meta[c.id]?.initiativeBonus??c.initiative_bonus??0),die=randomInt(1,21),total=Math.max(-100,Math.min(100,die+bonus));await cn.execute('UPDATE order_combatants SET initiative=? WHERE id=?',[total,c.id]);results.push({id:c.id,die,bonus,total})}
+    await cn.execute('UPDATE order_encounters SET turn_index=0,round_number=1 WHERE id=?',[id]);await cn.commit();return ok({status:'rolled',results});
+   }catch(error){await cn.rollback();throw error}finally{cn.release()}
   }
  }
  if(path==='/combatants'&&req.method==='POST'){

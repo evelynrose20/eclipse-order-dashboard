@@ -101,3 +101,6 @@
 .tabletop-floating-tools .tabletop-object-list{max-height:240px;overflow:auto}
 
 .tabletop-movement-confirm{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border:1px solid #c6a16a;background:#211316;font-size:12px}.tabletop-movement-confirm strong{flex:1;color:#dfc4a5}.tabletop-movement-confirm button{padding:5px 8px;min-height:28px;font-size:11px}
+
+/* Player and allied NPC identities must match their legend, including tabletop overrides. */
+.eo-local .hydra-tabletop .tabletop-map .map-token.player-token{background:#39212b;border-color:#caa2af}.eo-local .hydra-tabletop .tabletop-map .map-token.npc-ally{background:#24453f;border-color:#85c9b8}.eo-local .hydra-tabletop .map-legend-ally{background:#39212b;border:1px solid #caa2af}.eo-local .hydra-tabletop .map-legend-npc-ally{background:#24453f;border:1px solid #85c9b8}
