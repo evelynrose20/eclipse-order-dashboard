@@ -129,7 +129,7 @@ const server=http.createServer(async(req,res)=>{
  }
  let result;
  try{
-  if(pool&&(/^(\/workshop|\/thralls\/chamber|\/hydra-supply|\/rna|\/commerce|\/genesis)(?:\/|$)/.test(pathname)))await settleVitaSpoilage(pool);
+  if(pool&&((req.method==='GET'&&['/workshop','/thralls/chamber'].includes(pathname))||(req.method!=='GET'&&/^(\/workshop|\/thralls\/chamber|\/hydra-supply|\/rna|\/commerce|\/genesis)(?:\/|$)/.test(pathname))))await settleVitaSpoilage(pool);
   if(pathname==='/encounters/live'&&req.method==='GET'){result=await battleLive.connect(pool,req,res,cors);if(!result)return;}
   else if(pathname==='/faq'||pathname.startsWith('/faq/'))result=await faqRoute(pool,req,pathname);
   else if(pathname==='/lore'||pathname==='/lore/public'||pathname.startsWith('/lore/'))result=await loreRoute(pool,req,pathname);
