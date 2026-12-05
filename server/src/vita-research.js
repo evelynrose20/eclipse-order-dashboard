@@ -251,10 +251,10 @@ export async function vitaRoute(pool,req,path){
     const [lots]=await db.execute('SELECT id,quantity FROM order_chamber_workshop_lots WHERE material_id=? AND quantity>0 AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id FOR UPDATE',[material]);
     if(lots.reduce((sum,l)=>sum+Number(l.quantity),0)<b.quantity)return fail(409,'insufficient_fresh_materials');
     // Withdraw the oldest fresh Workshop lot without losing its classification.
-    const [[lot]]=await db.execute('SELECT material_type FROM order_chamber_workshop_lots WHERE material_id=? AND quantity>=? AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id LIMIT 1 FOR UPDATE',[material,b.quantity]);
+    const [[lot]]=await db.execute('SELECT id,material_type FROM order_chamber_workshop_lots WHERE material_id=? AND quantity>=? AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at,id LIMIT 1 FOR UPDATE',[material,b.quantity]);
     if(!lot)return fail(409,'classified_lot_required');
     sampleType=lot.material_type;
-    await consumeVitaLots(db,material,b.quantity);
+    await db.execute('UPDATE order_chamber_workshop_lots SET quantity=quantity-? WHERE id=?',[b.quantity,lot.id]);
     await db.execute('UPDATE fc_material_stock SET quantity=quantity-? WHERE material_id=?',[b.quantity,material]);
     const [[remaining]]=await db.execute('SELECT quantity FROM fc_material_stock WHERE material_id=?',[material]);
     await db.execute('INSERT INTO fc_material_ledger(material_id,delta,balance_after,activity,account_id,note) VALUES(?,?,?,?,?,?)',[material,-b.quantity,remaining.quantity,'upgrade',actor.id,'Sealed in VITA preservation tank #'+tank.id]);
