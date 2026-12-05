@@ -81,3 +81,7 @@ The Clinical procedures tab now includes all 21 equipment types, filtered by dep
 ### Constructed clinical departments
 
 Clinical procedures only lists departments with a completed room at level one or higher. Choose a constructed department to view its equipment; unbuilt rooms remain in Development. Instruments in constructed rooms still show whether installation or a higher room level is required. If no rooms have been built, the workspace links to Development.
+
+### Laboratory specimens and investigations
+
+Once the laboratory or reproductive suite is constructed, open Laboratory. A patient with an accepted checkup registers a labeled specimen after the sample cabinet is installed. Each specimen provides three investigation units. The attending practitioner requests a compatible test panel; the patient approves or declines the order. Processing checks the required installed instrument, consumes one sample unit and the displayed clinical analysis reagents from Household Stores, and sets a server-controlled completion time. Refresh the register after that time and record agreed findings. Results are stored in the existing clinical archive for patient approval; confidential panels require separate sensitive access. History preserves reported, declined and cancelled orders. Cancelling processing does not refund spent materials. Specimens cannot be discarded during active investigations. Existing immediate diagnostic procedures and their historical records remain separate from the new timed specimen workflow. No automatic diagnosis or treatment occurs.

@@ -1,3 +1,4 @@
+import {laboratoryView,laboratoryAction} from './medical-laboratory.js';
 import {clinicalProcedureAction,approveCareAction} from './medical-procedures.js';
 import {diagnosticAction} from './medical-diagnostics.js';
 import {medicalEquipmentList,changeMedicalEquipment} from './medical-equipment.js';
@@ -33,6 +34,7 @@ export async function infirmaryRoute(pool,req,path){
  const a=await resolveSession(pool,req);if(!a)return fail(401,'not_authenticated');
  const preview=new URL(req.url||path,'http://localhost').searchParams.get('preview')==='member',manage=command(a)&&!preview;
  if(preview&&req.method!=='GET')return fail(403,'preview_read_only');
+ if(path==='/infirmary/laboratory'&&req.method==='GET')return ok(await laboratoryView(pool,a));
  if(path==='/infirmary/pediatric'&&req.method==='GET'){
   const [appointments]=await pool.execute(`SELECT ap.*,d.name AS dependent_name,c.character_name AS practitioner_name,
    (d.guardian_account_id=?) AS guardian_owned,(c.player_account_id=?) AS practitioner_owned
@@ -101,6 +103,7 @@ export async function infirmaryRoute(pool,req,path){
    }
    return fail(400,'invalid_checkup_action');
   }
+  if(path==='/infirmary/laboratory')return laboratoryAction(db,a,b);
   if(path==='/infirmary/procedures')return clinicalProcedureAction(db,a,b);
   if(path==='/infirmary/diagnostics')return diagnosticAction(db,a,b);
   if(path==='/infirmary/equipment'){if(!manage)return fail(403,'command_required');return changeMedicalEquipment(db,a,b);}
