@@ -76,12 +76,12 @@ export async function diceRoute(pool,req,path){
      await populateClassCombat(cn,state,roster);
      const active=roster[Number(locked.turn_index)%Math.max(1,roster.length)];
      const ability=b?.abilityIndex!=null;
-     let charged=!director&&state.actionEconomy===true&&(ability||['attack','damage','healing'].includes(b?.kind));
+     let charged=state.actionEconomy===true&&(ability||['attack','damage','healing'].includes(b?.kind));
      const actor=ability?roster.find(c=>c.id===b.actorId):active;
      let meta=actor&&(state.tokens?.[actor.id]||{portrait:'',size:1,facing:0,mp:0,maxMp:0});
      const reaction=ability&&meta?.abilities?.[b.abilityIndex]?.reaction===true;
      if(reaction)charged=false;
-     if((ability||charged)&&(!actor||Number(actor.hp)<=0||(!director&&(actor.player_account_id!==u.id||(!reaction&&actor.id!==active?.id))))){await cn.rollback();return err(403,'not_your_turn')}
+     if((ability||charged)&&(!actor||Number(actor.hp)<=0||((actor.kind==='player'?actor.player_account_id!==u.id:!director)||(!reaction&&actor.id!==active?.id)))){await cn.rollback();return err(403,'not_your_turn')}
      const round=Number(locked.round_number),turn=Number(locked.turn_index);
      const used=meta?.actionRound===round&&meta?.actionTurn===turn?meta.actionsUsed||0:0;
      if(charged&&used>=1){await cn.rollback();return err(409,'action_already_used')}
