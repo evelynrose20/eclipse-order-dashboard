@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {vitaItemUnlocked,vitaSellable,VITA_FINISHED_GOODS} from '../src/vita-catalog.js';
+import {vitaItemUnlocked,vitaSellable,isVitaTradeMaterial,VITA_FINISHED_GOODS} from '../src/vita-catalog.js';
 import {refinementQuality} from '../src/vita-refinement.js';
 
 const locked={basic:false,special:false,applied:false};
@@ -17,6 +17,9 @@ test('VITA medicines and sale contracts remain locked before Applied Alchemy',()
  assert.equal(vitaSellable('vita-therapeutic-tonic',certified),true);
  assert.equal(vitaSellable('vita-genetic-sample',certified),false);
  assert.equal(vitaSellable('chamber-breast-milk',certified),false);
+ assert.equal(isVitaTradeMaterial('chamber-breast-milk'),true);
+ assert.equal(isVitaTradeMaterial('chamber-secondary-fluid'),true);
+ assert.equal(isVitaTradeMaterial('iron-ingot'),false);
  assert.equal(vitaSellable('vita-inert-residue',certified),false);
  assert.equal(vitaSellable('vita-garden-culture',certified),true);
 });
