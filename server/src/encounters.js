@@ -1,3 +1,4 @@
+import {applyCharacterPortrait} from './combat-token-portrait.js';
 import {populateClassCombat} from './combat-class-abilities.js';
 import {parseExpression} from './dice-expression.js';
 import {movementDistance,movementRemaining,movementBlocked} from './movement-budget.js';
@@ -49,6 +50,8 @@ async function shape(pool,u,e){
  const eligible=movementEligibility(e,prefs[0],Boolean(pauses[0]?.paused));
  const state=tacticalView(e.tactical_state,true),cols=e.map_columns||16,rows=e.map_rows||10;
  await populateClassCombat(pool,state,combatants.filter(c=>director||owned.has(c.id)));
+ state.tokens={...state.tokens};
+ for(const c of combatants){if(c.character_id){const meta=state.tokens[c.id]||{portrait:'',size:1,facing:0};state.tokens[c.id]=applyCharacterPortrait(meta,c.sheet_json)}}
  const conditionIds=[...new Set(combatants.filter(c=>owned.has(c.id)).map(c=>c.character_id).filter(Boolean))];
  const [persistent]=conditionIds.length?await pool.execute('SELECT id,character_id,name,description FROM hydra_character_conditions WHERE resolved_at IS NULL AND character_id IN ('+conditionIds.map(()=>'?').join(',')+')',conditionIds):[[]];
  const observers=combatants.filter(c=>owned.has(c.id)).map(c=>{const p=positionOf(c,cols,rows);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
