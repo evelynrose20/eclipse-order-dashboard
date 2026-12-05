@@ -1,3 +1,4 @@
+import {attackOutcome} from './combat-hit.js';
 import {populateClassCombat} from './combat-class-abilities.js';
 import {movementDistance,movementBlocked} from './movement-budget.js';
 import {tacticalView,positionOf,visiblePosition} from './tactical-state.js';
@@ -23,7 +24,7 @@ async function createRoll(pool,user,encounterId,b,privateAllowed){
  }
  if(['damage','healing'].includes(kind)&&r.total<0)return err(400,'negative_hp_roll');
  let outcome=null;
- if(dc!==null)outcome=r.total>=dc?'success':'failure';
+ if(dc!==null)outcome=kind==='attack'?attackOutcome(r,dc):r.total>=dc?'success':'failure';
  const [insert]=await pool.execute('INSERT INTO order_encounter_rolls(encounter_id,rolled_by,formula,rolls,total,visibility,kind,target_combatant_id,target_dc,outcome) VALUES(?,?,?,?,?,?,?,?,?,?)',
   [encounterId,user.id,r.formula,JSON.stringify(r.rolls),r.total,visibility,kind,uuid(b.target_id)?b.target_id:null,dc,outcome]);
  return ok({...r,id:insert.insertId,kind,visibility,target_dc:privateAllowed||kind!=='attack'?dc:null,outcome,rolled_by:user.id});
@@ -133,6 +134,7 @@ export async function diceRoute(pool,req,path){
      if(result.status>=400){await cn.rollback();return result}
      if(entry){
       const victims=areaTargets||roster.filter(c=>c.id===body.target_id),hit=entry.kind!=='attack'||result.body.outcome==='success';
+      if(entry.kind==='attack'&&!hit){result.body.hpDelta=0;result.body.missed=true;}
       for(const victim of victims){if(!hit)continue;
        let hpRoll=result.body,kind=entry.kind;
        if(kind==='attack'&&entry.damageFormula){
