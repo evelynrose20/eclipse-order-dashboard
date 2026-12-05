@@ -9,6 +9,7 @@ import {authRoute,resolveSession} from './auth.js';
 import {createBattleLive,isBattleMutation} from './battle-live.js';
 import {thrallsRoute} from './thralls.js';
 import {stimulationRoute} from './chamber-stimulation.js';
+import {settleVitaSpoilage} from './chamber-spoilage.js';
 import {recruitmentRoute} from './recruitment.js';
 import {venueRoute} from './venue.js';
 import {loreRoute} from './lore.js';
@@ -128,6 +129,7 @@ const server=http.createServer(async(req,res)=>{
  }
  let result;
  try{
+  if(pool&&(/^(\/workshop|\/thralls\/chamber|\/hydra-supply|\/rna|\/commerce|\/genesis)(?:\/|$)/.test(pathname)))await settleVitaSpoilage(pool);
   if(pathname==='/encounters/live'&&req.method==='GET'){result=await battleLive.connect(pool,req,res,cors);if(!result)return;}
   else if(pathname==='/faq'||pathname.startsWith('/faq/'))result=await faqRoute(pool,req,pathname);
   else if(pathname==='/lore'||pathname==='/lore/public'||pathname.startsWith('/lore/'))result=await loreRoute(pool,req,pathname);
