@@ -28,6 +28,7 @@ export const vitaItemUnlocked=(id,flags)=>{
  if(VITA_APPLIED_CRAFT_REQUIRES_SPECIAL.has(id)&&!flags.special)return false;
  return true;
 };
+export const isVitaTradeMaterial=id=>String(id||'').startsWith('vita-')||id==='chamber-breast-milk'||id==='chamber-secondary-fluid';
 export const vitaSellable=(id,flags)=>VITA_FINISHED_GOODS.has(id)&&!!flags?.applied&&vitaItemUnlocked(id,flags);
 export async function vitaCertifications(db){
  const [rows]=await db.execute("SELECT code,unlocked_at FROM hydra_vita_research_tracks WHERE code IN ('fractionation','lower-fractionation','applied-alchemy')");
