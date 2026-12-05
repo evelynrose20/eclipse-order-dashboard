@@ -1,3 +1,4 @@
+import {diagnosticAction} from './medical-diagnostics.js';
 import {medicalEquipmentList,changeMedicalEquipment} from './medical-equipment.js';
 import {listCharacterConditions,resolveCharacterCondition} from './character-conditions.js';
 import {resolveSession} from './auth.js';
@@ -99,6 +100,7 @@ export async function infirmaryRoute(pool,req,path){
    }
    return fail(400,'invalid_checkup_action');
   }
+  if(path==='/infirmary/diagnostics')return diagnosticAction(db,a,b);
   if(path==='/infirmary/equipment'){if(!manage)return fail(403,'command_required');return changeMedicalEquipment(db,a,b);}
   if(path==='/infirmary/room'){
    if(!manage)return fail(403,'command_required');
