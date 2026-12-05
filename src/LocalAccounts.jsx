@@ -9,6 +9,17 @@ import DiscordAccessPage from './DiscordAccessPage.jsx';
 const API=(import.meta.env.VITE_ECLIPSE_API_URL||'').replace(/\/+$/,'');
 const storageKey='eclipse-order-local-session';
 const ERROR_MESSAGES={
+ vita_refinery_locked:'Complete and certify Project VITA IV to unlock the Refinement Lab.',
+ refinery_not_built:'Construct the Refinement Apparatus before starting a recipe.',
+ refinery_busy:'The refinement apparatus is already processing another sample.',
+ refinement_recipe_locked:'This refinement recipe has not been unlocked by RNA research.',
+ incompatible_or_expired_source:'The sample is expired, insufficient, or incompatible with this recipe.',
+ incompatible_or_insufficient_source:'The protected sample cannot be used with this recipe or has insufficient volume.',
+ invalid_refinement_request:'Choose an unlocked recipe and a compatible source.',
+ insufficient_refined_stock:'Not enough completed product is in the refinement output vessel.',
+ invalid_station_state:'The station cannot perform that upgrade in its present condition.',
+ vita_refinement_locked:'Finish the required VITA research before crafting this reagent.',
+
  vita_track_not_found:'This VITA research branch has not been seeded. Refresh Project VITA.',
  vita_upgrade_maxed:'This tank or assembly has reached its highest upgrade level.',
  invalid_output_upgrade:'Choose an eligible character and assembly for the upgrade.',
