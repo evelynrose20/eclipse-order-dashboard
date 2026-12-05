@@ -66,6 +66,7 @@ export async function rnaRoute(pool,req,path){
    await c.execute('UPDATE hydra_rna_reviews SET state=?,reviewer_id=?,detail=?,decided_at=UTC_TIMESTAMP() WHERE project_id=?',[b.decision,a.id,b.detail.trim(),p.id]);
    if(b.decision==='approved')await c.execute("UPDATE hydra_rna_projects SET state='completed' WHERE id=?",[p.id]);
    if(b.decision==='approved')await c.execute('UPDATE hydra_vita_project SET unlocked_at=COALESCE(unlocked_at,UTC_TIMESTAMP()) WHERE rna_project_id=?',[p.id]);
+   if(b.decision==='approved')await c.execute('UPDATE hydra_vita_research_tracks SET unlocked_at=COALESCE(unlocked_at,UTC_TIMESTAMP()) WHERE rna_project_id=?',[p.id]);
    return ok({saved:true});
   }
   if(!canReadProject(p,a,rna)&&!collaborator)return fail(404,'not_found');
@@ -109,6 +110,8 @@ export async function rnaRoute(pool,req,path){
    if(!phaseReady(phase,seconds,f))return fail(409,'phase_requirements_incomplete');
    const [[vita]]=await c.execute('SELECT rna_project_id FROM hydra_vita_project WHERE rna_project_id=?',[p.id]);
    if(vita){const [[pending]]=await c.execute('SELECT COUNT(*) AS missing FROM hydra_vita_research_inputs WHERE phase_index=? AND contributed_quantity<required_quantity',[p.phase_index]);if(Number(pending.missing))return fail(409,'vita_reagents_required');}
+   const [[track]]=await c.execute('SELECT code FROM hydra_vita_research_tracks WHERE rna_project_id=?',[p.id]);
+   if(track){const [[pending]]=await c.execute('SELECT COUNT(*) AS missing FROM hydra_vita_track_inputs WHERE track_code=? AND phase_index=? AND contributed_quantity<required_quantity',[track.code,p.phase_index]);if(Number(pending.missing))return fail(409,'vita_reagents_required');}
 
    const done=Number(p.phase_index)+1===plan.length;
    await c.execute("UPDATE hydra_rna_projects SET state=?,phase_index=?,elapsed_seconds=0,active_since="+(done?'NULL':'UTC_TIMESTAMP()')+" WHERE id=?",[done?'paused':'active',done?p.phase_index:Number(p.phase_index)+1,p.id]);
