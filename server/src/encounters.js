@@ -44,7 +44,7 @@ async function shape(pool,u,e){
  const [approved]=await pool.execute('SELECT COUNT(*) AS n FROM order_event_signups WHERE encounter_id=? AND status="approved"',[e.id]);
  const [pending]=gm(u,e)?await pool.execute('SELECT COUNT(*) AS n FROM order_event_signups WHERE encounter_id=? AND status="requested"',[e.id]):[[{n:0}]];
  const director=gm(u,e);
- const owned=(!director)?new Set((await pool.execute('SELECT b.id FROM order_combatants b JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? AND c.player_account_id=?',[e.id,u.id]))[0].map(r=>r.id)):new Set();
+ const owned=new Set((await pool.execute('SELECT b.id FROM order_combatants b JOIN characters c ON c.id=b.character_id WHERE b.encounter_id=? AND c.player_account_id=?',[e.id,u.id]))[0].map(r=>r.id));
  const [prefs]=!director&&owned.size?await pool.execute('SELECT adult_declaration,content_preferences FROM order_profile_preferences WHERE user_id=?',[u.id]):[[]];
  const [pauses]=!director&&owned.size?await pool.execute('SELECT paused FROM order_encounter_pauses WHERE encounter_id=? AND user_id=?',[e.id,u.id]):[[]];
  const eligible=movementEligibility(e,prefs[0],Boolean(pauses[0]?.paused));
@@ -409,19 +409,37 @@ export async function encounterRoute(pool,req,path){
   if(action==='move'){
    const point=normalizedPosition(b?.x,b?.y);
    if(!point)return err(400,'invalid_coordinates');
-   if(!director&&point.x===null)return err(403,'movement_not_permitted');
-   if(!director){const cn=await pool.getConnection();try{await cn.beginTransaction();const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[c.encounter_id]);const [order]=await cn.execute('SELECT * FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[c.encounter_id]);const active=order[Number(event?.turn_index)%Math.max(1,order.length)];if(event?.status!=='active'||event.archived_at||active?.id!==id||Number(active.hp)<=0){await cn.rollback();return err(403,'not_your_turn')}const state=tacticalView(event.tactical_state,true),cols=event.map_columns||16,rows=event.map_rows||10,from=positionOf(active,cols,rows);
- if(!state.playerMove||!from){await cn.rollback();return err(403,'movement_not_permitted')}
- const meta=state.tokens?.[id]||{portrait:'',size:1,facing:0};
- const round=Number(event.round_number),turn=Number(event.turn_index),remaining=movementRemaining(meta,round,turn);
- const distance=movementDistance(from,point,cols,rows,state.scale);
- if(distance>remaining+1e-8){await cn.rollback();return err(409,'movement_budget_exceeded')}
- if(movementBlocked(from,point,state.overlays)){await cn.rollback();return err(409,'movement_blocked_by_wall')}
- const spent=Math.round(((meta.moveLimit??30)-remaining+distance)*100)/100;
- state.tokens={...state.tokens,[id]:{...meta,moveSpent:spent,moveRound:round,moveTurn:turn}};
- await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),event.id]);
- await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);await cn.commit();return ok({status:'saved',remaining:Math.max(0,remaining-distance)})}catch(error){await cn.rollback();throw error}finally{cn.release()}}
-   const cn=await pool.getConnection();try{await cn.beginTransaction();const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[c.encounter_id]);if(!event||event.archived_at||!['draft','active','paused'].includes(event.status)){await cn.rollback();return err(409,'encounter_not_editable')}await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);await cn.commit();return ok({status:'saved'})}catch(error){await cn.rollback();throw error}finally{cn.release()}
+   const cn=await pool.getConnection();
+   try{
+    await cn.beginTransaction();
+    const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[c.encounter_id]);
+    if(!event||event.archived_at||!['draft','active','paused'].includes(event.status)){await cn.rollback();return err(409,'encounter_not_editable')}
+    // Draft placement is preparation, not a combat action.
+    if(director&&event.status==='draft'){
+     await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);
+     await cn.commit();return ok({status:'saved'});
+    }
+    const [order]=await cn.execute('SELECT * FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[c.encounter_id]);
+    const active=order[Number(event.turn_index)%Math.max(1,order.length)];
+    if(event.status!=='active'||active?.id!==id||Number(active.hp)<=0){await cn.rollback();return err(403,'not_your_turn')}
+    if(active.kind==='player'){
+     const [owners]=await cn.execute('SELECT id FROM characters WHERE id=? AND player_account_id=?',[active.character_id,u.id]);
+     if(!owners.length){await cn.rollback();return err(403,'combatant_not_owned')}
+    }else if(!director){await cn.rollback();return err(403,'director_required')}
+    const state=tacticalView(event.tactical_state,true),cols=event.map_columns||16,rows=event.map_rows||10,from=positionOf(active,cols,rows);
+    if((active.kind==='player'&&!state.playerMove)||!from||point.x===null){await cn.rollback();return err(403,'movement_not_permitted')}
+    const meta=state.tokens?.[id]||{portrait:'',size:1,facing:0};
+    const round=Number(event.round_number),turn=Number(event.turn_index),remaining=movementRemaining(meta,round,turn);
+    const distance=movementDistance(from,point,cols,rows,state.scale);
+    if(distance>remaining+1e-8){await cn.rollback();return err(409,'movement_budget_exceeded')}
+    if(movementBlocked(from,point,state.overlays)){await cn.rollback();return err(409,'movement_blocked_by_wall')}
+    const spent=Math.round(((meta.moveLimit??30)-remaining+distance)*100)/100;
+    state.tokens={...state.tokens,[id]:{...meta,moveSpent:spent,moveRound:round,moveTurn:turn}};
+    await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),event.id]);
+    await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);
+    await cn.commit();return ok({status:'saved',remaining:Math.max(0,remaining-distance)});
+   }catch(error){await cn.rollback();throw error}finally{cn.release()}
+
   }
   if(action==='hp'){
    const delta=int(b?.delta,-999999,999999);
