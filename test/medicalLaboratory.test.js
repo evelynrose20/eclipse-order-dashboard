@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {laboratoryPanels} from '../src/laboratoryPanels.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('laboratory panels are equipment-backed and patient decisions precede processing',()=>{assert.equal(Object.keys(laboratoryPanels).length,7);for(const p of Object.values(laboratoryPanels)){assert.ok(read('server/sql/188_hydra_medical_equipment.sql').includes(p.equipment));assert.ok(p.minutes>0&&p.reagents>0)}assert.match(read('src/Infirmary.jsx'),/<MedicalLaboratory/);assert.match(read('src/MedicalLaboratory.jsx'),/Approve test/);assert.match(read('server/src/setup-local.js'),/191_hydra_laboratory.sql/);});

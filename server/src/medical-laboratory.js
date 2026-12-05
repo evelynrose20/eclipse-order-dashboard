@@ -23,7 +23,7 @@ async function ready(db,material){
 export async function laboratoryView(db,actor){
  const auth="(p.player_account_id=? OR (d.player_account_id=? AND mp.active=1 AND (ap.patient_id=ap.practitioner_id OR EXISTS(SELECT 1 FROM hydra_medical_access g WHERE g.patient_id=ap.patient_id AND g.practitioner_id=ap.practitioner_id AND g.scope=s.scope))))";
  const joins=" FROM hydra_medical_lab_specimens s JOIN hydra_medical_appointments ap ON ap.id=s.appointment_id JOIN characters p ON p.id=ap.patient_id JOIN characters d ON d.id=ap.practitioner_id LEFT JOIN hydra_medical_practitioners mp ON mp.character_id=d.id";
- const [samples]=await db.execute("SELECT s.*,p.character_name AS patient_name,(p.player_account_id=?) AS owner"+joins+" WHERE "+auth+" ORDER BY s.collected_at DESC",[actor.id,actor.id,actor.id]);
+ const [samples]=await db.execute("SELECT s.*,p.character_name AS patient_name,(p.player_account_id=?) AS owner,(d.player_account_id=? AND mp.active=1 AND (ap.patient_id=ap.practitioner_id OR EXISTS(SELECT 1 FROM hydra_medical_access g WHERE g.patient_id=ap.patient_id AND g.practitioner_id=ap.practitioner_id AND g.scope=s.scope))) AS practitioner"+joins+" WHERE "+auth+" ORDER BY s.collected_at DESC",[actor.id,actor.id,actor.id,actor.id]);
  const [orders]=await db.execute("SELECT o.*,s.label AS sample_label,p.character_name AS patient_name,(p.player_account_id=?) AS owner,(d.player_account_id=? AND mp.active=1) AS practitioner,COALESCE(o.ready_at<=UTC_TIMESTAMP(),0) AS due,e.state AS result_state"+joins+" JOIN hydra_medical_lab_orders o ON o.specimen_id=s.id LEFT JOIN hydra_medical_entries e ON e.id=o.entry_id WHERE "+auth+" AND (o.scope=s.scope) ORDER BY o.created_at DESC",[actor.id,actor.id,actor.id,actor.id]);
  return {samples,orders};
 }
