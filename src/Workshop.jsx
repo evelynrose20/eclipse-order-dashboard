@@ -61,6 +61,8 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
  const [recipeDraft,setRecipeDraft]=useState(initialRecipe);
  const [crop,setCrop]=useState('');
  const [replantPlot,setReplantPlot]=useState(null);
+ const [vitaGardenPlot,setVitaGardenPlot]=useState('');
+ const [vitaGardenMaterial,setVitaGardenMaterial]=useState('vita-garden-culture');
  const [search,setSearch]=useState('');
  const [recipeSearch,setRecipeSearch]=useState(''),[craftableOnly,setCraftableOnly]=useState(false),[favoritesOnly,setFavoritesOnly]=useState(false);
  const [favorites,setFavorites]=useState(()=>{try{return JSON.parse(localStorage.getItem('hydra-workshop-favorites')||'[]')}catch{return []}});
@@ -200,7 +202,20 @@ export default function Workshop({request,characters=[],canManage=false,readOnly
    
    {tab==='garden'&&<GardenGenetics request={request} materials={materials} plots={data.plots} characterId={characterId} command={command} eligible={eligible} readOnly={readOnly} onRefresh={refresh} renderBeds={({beds,loading,openPlant,openEnvironment,canPlant,manage,geneticsBusy})=><>
     <div className="fc-scene-title"><div><span>THE GLASSHOUSE</span><h3>Every hand helps it flourish</h3><p>Select one of your characters to water or tend each bed once per UTC day. Care increases growth immediately, and all members contribute to the same beds. Crops grow every six hours, even when nobody is online. Registered cultivars grow according to their traits and environment. Mature harvests go to FC stores.</p></div><div className="fc-garden-badge">✿ <strong>Garden {data.garden.level}</strong></div></div>
-    <div className="fc-garden-world">{data.plots.map(plot=><article className="fc-garden-bed" key={plot.id}>
+    {data.vita_garden_unlocked&&<details className="vita-garden-treatment">
+      <summary><i className="fa-solid fa-flask-vial"/> Project VITA · Cultivation treatments <small>Research-certified reagents</small></summary>
+      <p>Use one finished VITA cultivation reagent to improve a Garden bed. A bed can receive only one VITA treatment per UTC day, independent of ordinary care.</p>
+      <div className="vita-garden-treatment-controls">
+       <label>Garden bed<select value={vitaGardenPlot||String(data.plots[0]?.id||'')} onChange={e=>setVitaGardenPlot(e.target.value)}>{data.plots.map(p=><option key={p.id} value={p.id}>Bed {p.id} · {name(p.crop_material)} · {p.growth}% growth, {p.health}% health</option>)}</select></label>
+       <label>Reagent<select value={vitaGardenMaterial} onChange={e=>setVitaGardenMaterial(e.target.value)}>
+        {['vita-garden-culture','vita-root-treatment','vita-reclaimed-medium'].filter(id=>materials.some(m=>m.id===id)).map(id=><option key={id} value={id}>{name(id)} · {stock(id)} available</option>)}
+       </select></label>
+       <button type="button" disabled={!canWork||busy||!data.plots.length||!stock(vitaGardenMaterial)||!materials.some(m=>m.id===vitaGardenMaterial)||(data.vita_garden_treated_today||[]).some(t=>Number(t.plot_id)===Number(vitaGardenPlot||data.plots[0]?.id))}
+        onClick={()=>run('/workshop/garden/'+(vitaGardenPlot||data.plots[0]?.id)+'/vita',{character_id:characterId,material_id:vitaGardenMaterial},'VITA treatment applied to the Garden bed.')}>Apply treatment</button>
+      </div>
+      {(data.vita_garden_treated_today||[]).some(t=>Number(t.plot_id)===Number(vitaGardenPlot||data.plots[0]?.id))&&<small>Already treated today. This bed can receive another VITA treatment after the UTC day resets.</small>}
+     </details>}
+     <div className="fc-garden-world">{data.plots.map(plot=><article className="fc-garden-bed" key={plot.id}>
       <div className="fc-bed-sky"><div className="fc-bed-glow"/><div className={'fc-bed-plant '+(plot.crop_material==='hellshade-bloom'?'hellshade ':'')+'stage-'+(plot.growth>=100?'grown':plot.growth>=50?'growing':'seedling')} aria-hidden="true">{plot.growth>=100?'✿':plot.growth>=50?'❀':'♧'}</div><div className="fc-bed-earth"/></div>
       <div className="fc-bed-content"><span>GARDEN BED {plot.id}</span><h4>{beds.find(g=>Number(g.plot_id)===Number(plot.id))?.name||name(plot.crop_material)}</h4>{beds.filter(g=>Number(g.plot_id)===Number(plot.id)).map(g=><div className="gg-bed-genetics" key={g.plot_id}><small>Generation {g.generation} · {name(plot.crop_material)}</small><div className="gg-facts"><span>Environment<strong>{g.environment}</strong></span><span>Prefers<strong>{g.preferred_environment}</strong></span><span>Vigour<strong>{g.vigor}%</strong></span><span>Hardiness<strong>{g.hardiness}%</strong></span><span>Fertility<strong>{g.fertility}%</strong></span><span>Growth / 6h<strong>{g.growth_rate}%</strong></span></div>{g.mutation&&<small>Mutation · {g.mutation}</small>}{manage&&<button type="button" disabled={busy||geneticsBusy} onClick={e=>openEnvironment(g,e)}>Configure environment</button>}</div>)}
        <div className="fc-bed-meter"><label>Growth <strong>{plot.growth}%</strong></label><div><span style={{width:plot.growth+'%'}}/></div></div>
