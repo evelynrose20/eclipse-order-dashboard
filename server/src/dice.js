@@ -130,7 +130,7 @@ export async function diceRoute(pool,req,path){
       if(state.overlays.length>=100){await cn.rollback();return err(409,'too_many_map_objects')}
       const result=await createRoll(cn,u,e.id,body,director);if(result.status>=400){await cn.rollback();return result}
       await cn.execute('UPDATE order_encounter_rolls SET hp_applied=1 WHERE id=?',[result.body.id]);
-      state.overlays.push({...area,casterId:actor.id,damage:result.body.total,resolveRound:round+entry.castRounds});
+      state.overlays.push({...area,casterId:actor.id,damage:result.body.total,resolveRound:round+entry.castRounds,...(entry.effect?{areaEffect:{name:entry.effect.name,description:entry.effect.description||'',rounds:entry.effect.rounds}}:{})});
       state.tokens[actor.id]={...meta,mp:(meta.mp||0)-cost,abilities:meta.abilities.map((a,i)=>i===b.abilityIndex?{...a,readyRound:round+Math.max(entry.cooldown||0,entry.castRounds),castReady:0}:a),...(charged?{actionRound:round,actionTurn:turn,actionsUsed:used+1}:{})};
       await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),e.id]);await cn.commit();return ok({casting:true,readyRound:round+entry.castRounds});
      }
