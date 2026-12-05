@@ -85,3 +85,11 @@ export const saveTacticalState=(id,state)=>post('/encounters/'+id+'/tactical',st
 
 export const listBattleMaps=id=>get('/encounters/'+id+'/maps');
 export const battleMapAction=(id,body)=>post('/encounters/'+id+'/maps',body);
+
+export const getDiceMacros=()=>get('/encounters/macros');
+export const saveDiceMacros=macros=>post('/encounters/macros',{macros});
+export const getCharacterJournal=(id,characterId)=>get('/encounters/'+id+'/journal?characterId='+encodeURIComponent(characterId));
+export const saveCharacterJournal=(id,characterId,notes)=>post('/encounters/'+id+'/journal',{characterId,notes});
+export const listHandouts=id=>get('/encounters/'+id+'/handouts');
+export const handoutAction=(id,body)=>post('/encounters/'+id+'/handouts',body);
+export const reorderInitiative=(id,order)=>post('/encounters/'+id+'/reorder',{order});
