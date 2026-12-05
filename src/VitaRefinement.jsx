@@ -64,6 +64,7 @@ export default function VitaRefinement({request,readOnly=false}){
  const built=!!data.station?.built_at,outputs=[...new Map((data.outputs||[]).map(o=>[o.material_id,o])).values()];
  const stockBy=id=>Number(data.stock.find(s=>s.material_id===id)?.quantity||0);
  const maxVisual=activeRecipe?.input_quantity||selected?.input_quantity||5;
+ const activeSourceLabel=activeJob?(activeJob.source_kind==='reservoir'?'Chamber reservoir':activeJob.source_kind==='batch'?'Collection batch':activeJob.source_kind==='preserved'?'VITA preservation vessel':'Workshop source lot'):chosen?.name||'No compatible source';
  return <section className="vita-refinement">
   <header className="vita-ref-header"><div><small>HYDRA · RNA · PROJECT VITA</small><h2>Biological Refinement Laboratory</h2><p>Certified alchemical fractionation. Process individual classified sources into biological reagents, dry materials and preserved research samples.</p></div><button type="button" onClick={()=>load().catch(e=>setError(e.message))} disabled={busy}><i className="fa-solid fa-rotate"/> Refresh</button></header>
   {error&&<p role="alert" className="vita-ref-error">{error.replaceAll('_',' ')}</p>}
@@ -83,7 +84,7 @@ export default function VitaRefinement({request,readOnly=false}){
     </div>
     <p className="vita-ref-hint">{selected?.input_quantity} units of {sampleName(selected?.branch)} material + {selected?.reagent_quantity} × {materials[selected?.reagent_material_id]||selected?.reagent_material_id} · {Math.ceil((selected?.duration_seconds||0)*(1-0.15*Number(data.station.level)))}s processing time. {chosen?.expires?'Sample expires '+new Date(chosen.expires).toLocaleString():''}</p>
     <div className={'vita-ref-machine '+(activeJob?'running':'')}>
-     <div className="vita-ref-stage"><h4>Source vessel</h4><Vessel name={chosen?.name||'No compatible source'} quantity={activeJob?Math.max(0,maxVisual*(1-progress)):chosen?.quantity||0} max={Math.max(maxVisual,chosen?.quantity||0)} active={!!activeJob} caption={activeJob?'Draining into separator':chosen?.type||'Awaiting sample'}/></div>
+     <div className="vita-ref-stage"><h4>Source vessel</h4><Vessel name={activeSourceLabel} quantity={activeJob?Math.max(0,maxVisual*(1-progress)):chosen?.quantity||0} max={Math.max(maxVisual,chosen?.quantity||0)} active={!!activeJob} caption={activeJob?'Draining into separator':chosen?.type||'Awaiting sample'}/></div>
      <div className="vita-ref-flow"><div className="vita-ref-pipe"/><div className="vita-ref-core"><i className="fa-solid fa-atom"/><strong>FRACTIONATION</strong><span>{activeJob?Math.floor(progress*100)+'%':'STANDBY'}</span></div><div className="vita-ref-pipe right"/><div className="vita-ref-progress"><span style={{width:Math.round(progress*100)+'%'}}/></div></div>
      <div className="vita-ref-stage"><h4>Separated outputs</h4><div className="vita-ref-stage-outputs">{animatedOutputs.map(o=><Vessel key={o.material_id} name={o.name} quantity={activeJob?o.amount*progress:stockBy(o.material_id)} max={Math.max(o.amount,stockBy(o.material_id),1)} kind={tone(o.material_id)} active={!!activeJob} caption={activeJob?'Visual separation in progress':o.amount+' units per recipe'}/>)}</div></div>
     </div>
