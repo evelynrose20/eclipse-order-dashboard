@@ -10,12 +10,15 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
  const [selection,setSelection]=useState({tank_id:'',source:'reservoir',channel:'upper',batch_id:'',material_id:'chamber-breast-milk',quantity:1});
  const [withdrawals,setWithdrawals]=useState({});
  const [researchAmounts,setResearchAmounts]=useState({});
+ const [trackAmounts,setTrackAmounts]=useState({});
+ const [targetCharacter,setTargetCharacter]=useState('');
+ const [targetChannel,setTargetChannel]=useState('upper');
  async function load(){setData(await request('/vita'))}
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function action(action,values={}){
   if(busy||readOnly)return;
   setBusy(true);setError('');setNotice('');
-  try{await request('/vita',{method:'POST',body:{action,...values}});await load();setNotice(action==='initiate'?'Project VITA was opened in the RNA research registry.':action==='build'?'Preservation vessel constructed.':action==='preserve'?'Samples sealed for indefinite preservation.':action==='contribute'?'Research materials recorded.':'Protected samples withdrawn to Workshop with a 72-hour shelf life.')}
+  try{await request('/vita',{method:'POST',body:{action,...values}});await load();setNotice(action==='initiate'?'Project VITA was opened in the RNA research registry.':action==='build'?'Preservation vessel constructed.':action==='preserve'?'Samples sealed for indefinite preservation.':['contribute','contribute_track'].includes(action)?'Research materials recorded.':action==='upgrade_tank'?'Tank capacity increased by 25 units.':action==='upgrade_output'?'Character equipment upgrade applied.':'Protected samples withdrawn to Workshop with a 72-hour shelf life.')}
   catch(e){setError(e.message||'Project VITA operation failed')}finally{setBusy(false)}
  }
  if(!data)return <div className="vita-research"><p role="status">{error||'Opening Project VITA…'}</p></div>;
@@ -47,12 +50,48 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
     <button type="button" onClick={()=>onOpenProject(project.id)}>Open RNA research dossier</button>
    </>}
   </section>
+  <section className="vita-card">
+   <div className="vita-section-head"><h3>VITA research expansions</h3><span>Seeded RNA projects · two new branches</span></div>
+   <p>Both research branches are automatically seeded in the RNA project registry. Their progress depends on recorded objectives, minimum phase durations, material contributions, and RNA review. Unlocks remain certified even after archiving.</p>
+   {(data.tracks||[]).map(track=>{
+    const certified=Boolean(track.unlocked_at),currentPhase=Number(track.phase_index||0);
+    const inputs=(data.track_inputs||[]).filter(input=>input.track_code===track.code&&Number(input.phase_index)===currentPhase);
+    return <div className="vita-track" key={track.code}>
+     <div className="vita-section-head"><h4>{track.title}</h4><span className={'vita-state '+(certified?'ready':'')}>{certified?'CERTIFIED':track.state||'Draft'}</span></div>
+     <p>{track.description}</p>
+     <ol className="vita-phases">{(track.plan||[]).map((phase,i)=><li key={i} className={certified||i<currentPhase?'complete':i===currentPhase?'active':''}><strong>{phase.title}</strong><small>{phase.days} day minimum · {phase.objectives.length} objectives{phase.rolls?' · RP roll':''}</small></li>)}</ol>
+     <div className="vita-research-reagents"><h4>Research materials · current phase</h4>
+      {inputs.map(input=>{const missing=Math.max(0,Number(input.required_quantity)-Number(input.contributed_quantity));const amount=Number(trackAmounts[track.code+':'+input.material_id]??missing);return <div key={input.material_id} className="vita-held-row"><div><strong>{title(input.material_id)}</strong><small>{input.contributed_quantity} / {input.required_quantity} supplied · {allStock(input.material_id)} in Workshop</small></div>
+       {missing>0&&track.state==='active'&&!readOnly?<div><input type="number" min="1" step="1" max={Math.min(missing,allStock(input.material_id))} aria-label={'Supply '+title(input.material_id)+' to '+track.title} value={trackAmounts[track.code+':'+input.material_id]??missing} onChange={e=>setTrackAmounts(v=>({...v,[track.code+':'+input.material_id]:e.target.value}))}/><button type="button" disabled={busy||!Number.isInteger(amount)||amount<1||amount>missing||amount>allStock(input.material_id)} onClick={()=>action('contribute_track',{track_code:track.code,material_id:input.material_id,quantity:amount})}>Contribute</button></div>:!missing?<span className="vita-reagent-complete">Supplied</span>:null}
+      </div>})}
+     </div>
+     {track.project_id&&<button type="button" onClick={()=>onOpenProject(track.project_id)}>Open RNA project</button>}
+    </div>;
+   })}
+  </section>
   <section className="vita-card"><div className="vita-section-head"><h3>Permanent preservation tanks</h3><span>25.0 units per vessel</span></div>
    <p>Sealed material does not spoil. Each tank holds a mixture of upper and secondary fluid stock, tracked as separate lots. Material must be sealed before its ordinary 72-hour deadline.</p>
    <div className="vita-tank-grid">{tanks.map(t=><article className="vita-tank" key={t.id}><div className="vita-tank-art"><i className="fa-solid fa-flask"/><span style={{height:Math.min(100,100*Number(t.used)/Number(t.capacity))+'%'}}/></div><div><strong>{t.name}</strong><small>Tank #{t.id} · Permanently sealed</small><span>{units(t.used)} / {units(t.capacity)} units</span>{(data.contents||[]).filter(c=>Number(c.tank_id)===Number(t.id)).map(c=><small key={c.id}>{title(c.material_id)} · {units(c.quantity)} · {c.source_name}</small>)}</div></article>)}{!tanks.length&&<p>No preservation vessels have been constructed.</p>}</div>
    <div className="vita-costs"><strong>Construction requirements · per tank</strong>{data.cost.map(([id,n])=><span key={id}>{n} × {title(id)} <small>({allStock(id)} in Workshop)</small></span>)}</div>
    {unlocked&&data.admin&&!readOnly&&<div className="vita-controls"><label>Tank name<input maxLength="80" value={tankName} onChange={e=>setTankName(e.target.value)}/></label><button type="button" disabled={busy||!tankName.trim()||data.cost.some(([id,n])=>allStock(id)<n)} onClick={()=>action('build',{name:tankName})}>Construct preservation tank</button></div>}
    {!unlocked&&<p className="vita-hint">Complete Project VITA I and obtain RNA approval to unlock construction.</p>}
+   {unlocked&&<div className="vita-research-reagents"><h4>Expanded capacity modules · Project VITA II</h4>
+    <p>Certified expansion modules add +25.0 capacity per tank, up to level {data.max_tank_level} (125.0 total capacity). Every expansion costs: {(data.tank_upgrade_cost||[]).map(([id,n])=>n+' × '+title(id)).join(', ')}.</p>
+    {(data.tanks||[]).map(t=><div className="vita-held-row" key={t.id}><div><strong>{t.name}</strong><small>Level {t.upgrade_level||0} / {data.max_tank_level} · {units(t.capacity)} units of permanent storage</small></div>{data.admin&&!readOnly&&<button type="button" disabled={busy||!(data.tracks||[]).some(x=>x.code==='reservoir-expansion'&&x.unlocked_at)||Number(t.upgrade_level)>=Number(data.max_tank_level)||(data.tank_upgrade_cost||[]).some(([id,n])=>allStock(id)<n)} onClick={()=>action('upgrade_tank',{tank_id:Number(t.id)})}>Expand +25 units</button>}</div>)}
+    {!(data.tracks||[]).some(x=>x.code==='reservoir-expansion'&&x.unlocked_at)&&<p className="vita-hint">Complete VITA II to unlock capacity expansions.</p>}
+   </div>}
+
+  </section>
+  <section className="vita-card">
+   <div className="vita-section-head"><h3>Chamber output optimization · Project VITA III</h3><span>Optional equipment upgrades</span></div>
+   <p>Production capacity improvements are earned through research and Workshop resources rather than staff tier toggles. An administrator can apply each paid upgrade only to a character registered for chamber participation. The character's player still controls participation permissions.</p>
+   <div className="vita-costs"><strong>Cost per one channel upgrade</strong>{(data.output_upgrade_cost||[]).map(([id,n])=><span key={id}>{n} × {title(id)} <small>({allStock(id)} available)</small></span>)}</div>
+   {(data.eligible_characters||[]).length>0&&<div className="vita-controls">
+    <label>Participating character<select value={targetCharacter} onChange={e=>setTargetCharacter(e.target.value)}><option value="">Choose character</option>{data.eligible_characters.map(c=><option key={c.id} value={c.id}>{c.name} · Upper T{c.upper_enhancement} / Lower T{c.lower_enhancement}</option>)}</select></label>
+    <label>Assembly<select value={targetChannel} onChange={e=>setTargetChannel(e.target.value)}><option value="upper">Upper assembly</option><option value="lower">Secondary assembly</option></select></label>
+    {data.admin&&!readOnly&&<button type="button" disabled={busy||!targetCharacter||!(data.tracks||[]).some(x=>x.code==='production-research'&&x.unlocked_at)||Number(data.eligible_characters.find(c=>c.id===targetCharacter)?.[targetChannel+'_enhancement']||0)>=4||(data.output_upgrade_cost||[]).some(([id,n])=>allStock(id)<n)} onClick={()=>action('upgrade_output',{character_id:targetCharacter,channel:targetChannel})}>Apply earned upgrade</button>}
+   </div>}
+   {!(data.tracks||[]).some(x=>x.code==='production-research'&&x.unlocked_at)&&<p className="vita-hint">Complete and certify VITA III to unlock individually funded upgrades.</p>}
   </section>
   {unlocked&&<section className="vita-card"><div className="vita-section-head"><h3>Sealed inventory transfers</h3><span>Permanent while stored</span></div>
    <p>Seal fresh samples directly from the chamber reservoirs, batch tanks or Workshop stores. Withdrawal releases whole units back into Workshop inventory and begins a new 72-hour expiry timer.</p>
