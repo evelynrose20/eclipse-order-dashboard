@@ -6,6 +6,7 @@ import {workshopEligible,workshopCharacterAllowed} from './workshop-eligibility.
 import {randomInt,randomUUID} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {consumeVitaLots} from './chamber-spoilage.js';
+import {vitaCertifications,vitaItemUnlocked} from './vita-catalog.js';
 
 const fail=(status,error)=>({status,body:{error}});
 const ok=(body)=>({status:200,body});
@@ -66,17 +67,12 @@ const zonePayload=b=>{
  b.materials.some(x=>!validId(x.material_id)||!Number.isInteger(x.minimum_level)||x.minimum_level<b.minimum_level||x.minimum_level>100))return null;
  return b;
 };
-const VITA_SPECIAL_MATERIALS=new Set(['vita-mucin-concentrate','vita-organic-acid','vita-cellular-sample','vita-protective-protein','vita-saccharide','vita-enzyme','vita-mineral-powder','vita-genetic-sample','vita-preservation-gel','vita-infirmary-serum','vita-botanical-stimulant','vita-research-vial','vita-compatibility-kit']);
-async function vitaVisibleTracks(db){
- const [rows]=await db.execute("SELECT code,unlocked_at FROM hydra_vita_research_tracks WHERE code IN ('fractionation','lower-fractionation')");
- return {basic:rows.some(x=>x.code==='fractionation'&&x.unlocked_at),special:rows.some(x=>x.code==='lower-fractionation'&&x.unlocked_at)};
-}
-const canUseVitaItem=(id,flags)=>!String(id||'').startsWith('vita-')||(flags.basic&&(!VITA_SPECIAL_MATERIALS.has(id)||flags.special));
 async function executeRecipe(conn,user,body,qty){
    if(!await checkCharacter(conn,user,body.character_id,{wilderness:true}))return fail(403,'workshop_rank_required');
-   if(String(body.recipe_id||'').startsWith('vita-')&&!canUseVitaItem(body.recipe_id,await vitaVisibleTracks(conn)))return fail(403,'vita_refinement_locked');
+   if(!vitaItemUnlocked(body.recipe_id,await vitaCertifications(conn)))return fail(403,'vita_refinement_locked');
    const [recipes]=await conn.execute('SELECT output_material,output_quantity,minimum_level FROM fc_recipes WHERE id=?',[body.recipe_id]);
    if(!recipes.length)return fail(404,'recipe_not_found');
+   if(!vitaItemUnlocked(recipes[0].output_material,await vitaCertifications(conn)))return fail(403,'vita_refinement_locked');
    if(recipes[0].output_material==='blood-bag')return fail(403,'blood_production_required');
    const characterCraftLevel=await characterLevel(conn,user,body.character_id);
    if(characterCraftLevel===null)return fail(403,'character_owner_required');
@@ -298,8 +294,8 @@ export async function craftingRoute(pool,req,path){
   const [eligibleCharacters]=await pool.execute("SELECT c.id,c.collar_bound,cor.rank_code AS servitude_rank FROM characters c LEFT JOIN character_order_ranks cor ON cor.character_id=c.id AND cor.rank_code IN (SELECT code FROM order_rank_catalog WHERE track='servitude') WHERE c.player_account_id=?",[user.id]);
   const [vita_lots]=await pool.execute("SELECT material_id,quantity,DATE_FORMAT(expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc FROM order_chamber_workshop_lots WHERE quantity>0 ORDER BY expires_at,id");
   const [vita_spoilage]=await pool.execute("SELECT material_id,quantity,location,created_at FROM order_vita_spoilage_log ORDER BY id DESC LIMIT 20");
-  const vitaFlags=await vitaVisibleTracks(pool);
-  return ok({vita_lots,vita_spoilage,workshop_bound_character_ids:eligibleCharacters.filter(c=>Number(c.collar_bound)).map(c=>c.id),workshop_eligible_character_ids:eligibleCharacters.filter(workshopEligible).map(c=>c.id),materials:materials.filter(m=>canUseVitaItem(m.id,vitaFlags)),categories,recipes:recipes.filter(r=>canUseVitaItem(r.id,vitaFlags)).map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
+  const vitaFlags=await vitaCertifications(pool);
+  return ok({vita_lots,vita_spoilage,workshop_bound_character_ids:eligibleCharacters.filter(c=>Number(c.collar_bound)).map(c=>c.id),workshop_eligible_character_ids:eligibleCharacters.filter(workshopEligible).map(c=>c.id),materials:materials.filter(m=>vitaItemUnlocked(m.id,vitaFlags)),categories,recipes:recipes.filter(r=>vitaItemUnlocked(r.id,vitaFlags)&&vitaItemUnlocked(r.output_material,vitaFlags)).map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),plots:plots.map(plot=>({...plot,cared_today:todayCare.some(c=>Number(c.plot_id)===Number(plot.id)),helpers_today:Number(teamCare.find(c=>Number(c.plot_id)===Number(plot.id))?.helpers||0)})),garden:garden[0]||{level:1},ledger,expeditions,expedition_limit:5});
  }
  if(path==='/workshop/recruit'&&req.method==='POST'){
   const body=await read(req);
