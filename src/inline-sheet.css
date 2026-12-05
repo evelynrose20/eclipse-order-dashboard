@@ -76,3 +76,5 @@
 .skill-check-preview strong{color:#f0e7e1;font-size:13px}
 .skill-check-preview small{color:#cbb8b6;font-size:10px}
 @media(max-width:760px){.inline-computed-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.combat-token-editor{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start;padding:14px;margin:12px 0;border:1px solid #563137;background:#211316}.combat-token-editor .combat-token-preview{width:72px;height:72px;border:2px solid #c6a16a;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#39212b;color:#f0e5dc;font-weight:700}.combat-token-editor .combat-token-preview img{width:100%;height:100%;object-fit:cover}.combat-token-editor h4{margin:0 0 8px;color:#dfc4a5}.combat-token-editor>div:last-child{display:grid;gap:8px;min-width:0}.combat-token-editor button{justify-self:start}
