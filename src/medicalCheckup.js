@@ -96,3 +96,19 @@ export function seedCheckup(entries,category){
  return payload;
 }
 export const isCheckup=category=>Object.hasOwn(checkupSections,category);
+
+export const confidentialCheckupSections={
+ 'initial-checkup':[
+ ['Sexual health & history',['Patient-reported sexual health history','Current sexual health concerns','Previous infections and screening','Relevant relationship or exposure history','Contraception and prevention','Previous examinations or treatments']],
+ ['Reproductive health & history',['Reproductive health concerns','Patient-reported fertility history','Previous pregnancies and outcomes','Previous reproductive complications','Cycle or hormonal history','Relevant procedures and treatment history']]
+ ],
+ 'follow-up-checkup':[
+ ['Sexual & reproductive follow-up',['Changes in sexual health','New concerns or symptoms','Screening or treatment follow-up','Changes in reproductive health','Follow-up recommendations']]
+ ]
+};
+export const confidentialFields=new Set(Object.values(confidentialCheckupSections).flatMap(sections=>sections.flatMap(([,fields])=>fields)));
+export function splitCheckupPayload(payload){
+ const general={},confidential={};
+ for(const [k,v] of Object.entries(payload||{}))if(typeof v==='string'&&v.trim())(confidentialFields.has(k)?confidential:general)[k]=v;
+ return {general,confidential};
+}
