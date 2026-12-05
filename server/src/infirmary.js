@@ -7,11 +7,14 @@ const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const text=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const parse=v=>typeof v==='string'?JSON.parse(v):v;
 const sqlDate=d=>d.toISOString().slice(0,19).replace('T',' ');
-export const categories=['intake','vitals','medical-history','surgical-history','allergies','medication','family-history','lifestyle','mental-health','sexual-health','reproductive-history','augmentations','aetheric-health','examination','laboratory','clinical-note'];
+export const categories=['intake','vitals','medical-history','surgical-history','allergies','medication','family-history','lifestyle','mental-health','sexual-health','reproductive-history','augmentations','aetheric-health','examination','laboratory','clinical-note','initial-checkup','follow-up-checkup','combat-treatment'];
 export const privateCategories=new Set(['sexual-health','reproductive-history','mental-health']);
 export const validManifest=items=>Array.isArray(items)&&items.length>=1&&items.length<=30&&new Set(items.map(i=>i?.material_id)).size===items.length&&items.every(i=>i&&typeof i.material_id==='string'&&i.material_id.length<=48&&integer(i.quantity,1,100000));
 export function roomCost(requirements,level){return requirements.map(i=>({...i,quantity:i.quantity*(Number(level)+1)})).sort((a,b)=>a.material_id.localeCompare(b.material_id))}
-export function entryValid(b){return !!b&&categories.includes(b.category)&&['reported','observed','suspected','confirmed','historical','disputed'].includes(b.certainty)&&['general','private'].includes(b.scope)&&(!privateCategories.has(b.category)||b.scope==='private')&&b.payload&&typeof b.payload==='object'&&!Array.isArray(b.payload)&&Object.keys(b.payload).length>0&&Object.keys(b.payload).length<=30&&Object.entries(b.payload).every(([k,v])=>text(k,80)&&typeof v==='string'&&v.length<=4000)&&JSON.stringify(b.payload).length<=12000}
+export function entryValid(b){return !!b&&categories.includes(b.category)&&['reported','observed','suspected','confirmed','historical','disputed'].includes(b.certainty)&&['general','private'].includes(b.scope)&&(!privateCategories.has(b.category)||b.scope==='private')&&b.payload&&typeof b.payload==='object'&&!Array.isArray(b.payload)&&Object.keys(b.payload).length>0&&Object.keys(b.payload).length<=40&&Object.entries(b.payload).every(([k,v])=>text(k,80)&&typeof v==='string'&&v.length<=4000)&&JSON.stringify(b.payload).length<=12000}
+export function independentTreatment(entry,patientOwner,conditionId){
+ return !!entry&&entry.category==='combat-treatment'&&entry.state==='approved'&&entry.scope==='general'&&entry.author_account_id!==patientOwner&&entry.author_character_id!==entry.patient_id&&!!entry.appointment_id&&parse(entry.payload)?.['Combat condition ID']===conditionId;
+}
 async function body(req){let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>24000)return null;chunks.push(c)}try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return null}}
 async function owned(db,id,actor){if(!uuid(id))return false;const [[r]]=await db.execute('SELECT player_account_id FROM characters WHERE id=?',[id]);return r?.player_account_id===actor.id}
 async function practitioner(db,id,actor){if(!await owned(db,id,actor))return false;const [[r]]=await db.execute('SELECT active FROM hydra_medical_practitioners WHERE character_id=?',[id]);return Number(r?.active)===1}
@@ -128,7 +131,7 @@ export async function infirmaryRoute(pool,req,path){
    return ok({saved:true});
   }
   if(path==='/infirmary/appointment'){
-   if(!await owned(db,b.patient_id,a)||!uuid(b.practitioner_id)||b.patient_id===b.practitioner_id||!['field','examination'].includes(b.location)||!text(b.reason,500))return fail(400,'invalid_appointment');
+   if(!await owned(db,b.patient_id,a)||!uuid(b.practitioner_id)||!['field','examination'].includes(b.location)||!text(b.reason,500))return fail(400,'invalid_appointment');
    const when=new Date(b.scheduled_at);if(!Number.isFinite(when.getTime())||when.getTime()<Date.now()-60000)return fail(400,'invalid_appointment_time');
    const [[p]]=await db.execute('SELECT active FROM hydra_medical_practitioners WHERE character_id=?',[b.practitioner_id]);if(!Number(p?.active))return fail(409,'practitioner_unavailable');
    if(b.location==='examination'){const [[r]]=await db.execute("SELECT level FROM hydra_medical_rooms WHERE id='examination'");if(!Number(r?.level))return fail(409,'examination_room_unbuilt')}
@@ -146,9 +149,14 @@ export async function infirmaryRoute(pool,req,path){
   if(path==='/infirmary/entry'){
    if(!uuid(b.patient_id)||!uuid(b.author_character_id)||!entryValid(b))return fail(400,'invalid_medical_entry');
    const owner=await owned(db,b.patient_id,a),self=owner&&b.author_character_id===b.patient_id;
+   const treatment=b.category==='combat-treatment'||Object.hasOwn(b.payload,'Combat condition ID');
+   if(treatment&&(owner||b.category!=='combat-treatment'||b.scope!=='general'||!uuid(b.payload['Combat condition ID'])))return fail(403,'independent_practitioner_required');
+   if(treatment){const conditions=await listCharacterConditions(db,b.patient_id);if(!conditions.some(c=>c.id===b.payload['Combat condition ID']&&!c.resolved_at))return fail(409,'condition_not_active');}
+   const checkup=['initial-checkup','follow-up-checkup'].includes(b.category);
+   if(checkup&&(!await practitioner(db,b.author_character_id,a)||!integer(b.appointment_id,1,Number.MAX_SAFE_INTEGER)||b.scope!=='general'))return fail(403,'practitioner_checkup_required');
    if(!self&&(!await practitioner(db,b.author_character_id,a)||!await scopeAllowed(db,b.patient_id,b.author_character_id,b.scope)))return fail(403,'medical_access_required');
    if(!self&&(!integer(b.appointment_id,1,Number.MAX_SAFE_INTEGER)))return fail(400,'appointment_required');
-   if(b.appointment_id){const [[ap]]=await db.execute('SELECT * FROM hydra_medical_appointments WHERE id=?',[b.appointment_id]);if(!ap||ap.patient_id!==b.patient_id||!['accepted','completed'].includes(ap.status)||!self&&ap.practitioner_id!==b.author_character_id)return fail(403,'appointment_required')}
+   if(b.appointment_id){const [[ap]]=await db.execute('SELECT * FROM hydra_medical_appointments WHERE id=?',[b.appointment_id]);if(!ap||ap.patient_id!==b.patient_id||!['accepted','completed'].includes(ap.status)||(!self||checkup)&&ap.practitioner_id!==b.author_character_id)return fail(403,'appointment_required')}
    if(b.amends_id){const [[old]]=await db.execute('SELECT patient_id,scope,state FROM hydra_medical_entries WHERE id=?',[b.amends_id]);if(!old||old.patient_id!==b.patient_id||old.scope!==b.scope||old.state!=='approved')return fail(400,'invalid_amendment')}
    await db.execute('INSERT INTO hydra_medical_entries(patient_id,appointment_id,author_character_id,author_account_id,category,certainty,scope,payload,state,amends_id,decided_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[b.patient_id,b.appointment_id||null,b.author_character_id,a.id,b.category,b.certainty,b.scope,JSON.stringify(b.payload),self?'approved':'pending',b.amends_id||null,self?sqlDate(new Date()):null]);return ok({saved:true});
   }
@@ -157,7 +165,11 @@ export async function infirmaryRoute(pool,req,path){
    if(b.action==='resolve'){
     if(!integer(b.entry_id,1,Number.MAX_SAFE_INTEGER))return fail(400,'approved_treatment_required');
     const [[entry]]=await db.execute('SELECT * FROM hydra_medical_entries WHERE id=? AND patient_id=? AND state="approved" AND scope="general"',[b.entry_id,b.patient_id]);
-    if(!entry||entry.category!=='clinical-note'||parse(entry.payload)?.['Combat condition ID']!==b.condition_id)return fail(409,'approved_treatment_required');
+    if(!independentTreatment(entry,a.id,b.condition_id)||!await scopeAllowed(db,b.patient_id,entry.author_character_id,'general'))return fail(409,'approved_treatment_required');
+    const [[doctor]]=await db.execute('SELECT p.active,c.player_account_id FROM hydra_medical_practitioners p JOIN characters c ON c.id=p.character_id WHERE p.character_id=?',[entry.author_character_id]);
+    if(!Number(doctor?.active)||doctor.player_account_id===a.id||doctor.player_account_id!==entry.author_account_id)return fail(403,'independent_practitioner_required');
+    const [[ap]]=await db.execute('SELECT patient_id,practitioner_id,status FROM hydra_medical_appointments WHERE id=?',[entry.appointment_id]);
+    if(!ap||ap.patient_id!==b.patient_id||ap.practitioner_id!==entry.author_character_id||!['accepted','completed'].includes(ap.status))return fail(409,'approved_treatment_required');
     if(!await resolveCharacterCondition(db,b.patient_id,b.condition_id))return fail(409,'condition_not_active');
     return ok({saved:true});
    }
