@@ -1,3 +1,4 @@
+import {movementDistance} from '../server/src/movement-budget.js';
 import React,{useEffect,useState} from 'react';
 import {rollEncounterAction,encounterRolls,getDiceMacros,saveDiceMacros} from './apiBridge.js';
 import {parseDiceFormula} from './rpRules.js';
@@ -33,9 +34,15 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
  const [rolling,setRolling]=useState(false);
  const displayed=sharedHistory?.[0]&&(!latest||Number(sharedHistory[0].id)>Number(latest.id))?sharedHistory[0]:latest||history.at(0);
  const selected=ROLLS.find(r=>r.id===kind)||ROLLS[0];
- useEffect(()=>{if(requestedKind){setAbility(requestedKind.abilityIndex!=null?{actorId:requestedKind.actorId,abilityIndex:requestedKind.abilityIndex,mpCost:requestedKind.mpCost||0}:null);const preset=ROLLS.find(r=>r.id===requestedKind.kind);if(preset){setKind(preset.id);setFormula(requestedKind.formula||preset.formula);if(requestedKind.target)setTarget(requestedKind.target)}}},[requestedKind]);
+ useEffect(()=>{if(requestedKind){setAbility(requestedKind.abilityIndex!=null?{actorId:requestedKind.actorId,abilityIndex:requestedKind.abilityIndex,mpCost:requestedKind.mpCost||0,targetMode:requestedKind.targetMode??(requestedKind.kind==='attack'?'target':'none'),range:requestedKind.range}:null);const preset=ROLLS.find(r=>r.id===requestedKind.kind);if(preset){setKind(preset.id);setFormula(requestedKind.formula||preset.formula);setTarget(requestedKind.target||'')}}},[requestedKind]);
  const parsed=parseDiceFormula(formula);
- const enabled=encounter.status==='active'&&!encounter.archived_at&&canRoll&&!working&&!rolling&&parsed.ok&&(!selected.target||target);
+ const requiresTarget=ability?ability.targetMode==='target':selected.target;
+ const cols=encounter.map_columns||16,rows=encounter.map_rows||10,scale=encounter.tactical_state?.scale||1;
+ const position=c=>c?.pos_x!=null&&c?.pos_y!=null?{x:Number(c.pos_x),y:Number(c.pos_y)}:c?.tile_x!=null&&c?.tile_y!=null?{x:(Number(c.tile_x)+.5)/cols,y:(Number(c.tile_y)+.5)/rows}:null;
+ const from=position(encounter.combatants.find(c=>c.id===ability?.actorId)),to=position(encounter.combatants.find(c=>c.id===target));
+ const distance=from&&to?movementDistance(from,to,cols,rows,scale):null;
+ const rangeInvalid=requiresTarget&&ability?.range!=null&&(distance==null||distance>ability.range);
+ const enabled=encounter.status==='active'&&!encounter.archived_at&&canRoll&&!working&&!rolling&&parsed.ok&&(!requiresTarget||target)&&!rangeInvalid;
  useEffect(()=>{
   let mounted=true;
   const refresh=async()=>{
@@ -50,7 +57,7 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
   setRolling(true);setError('');
   try{
    const rollKind=['advantage','disadvantage'].includes(kind)?'custom':kind;
-   const result=await action(()=>rollEncounterAction(encounter.id,parsed.normalized,visibility,rollKind,selected.target?target:null,selected.dc?Number(dc):null,ability?{actorId:ability.actorId,abilityIndex:ability.abilityIndex}:{}));
+   const result=await action(()=>rollEncounterAction(encounter.id,parsed.normalized,visibility,rollKind,requiresTarget?target:null,selected.dc?Number(dc):null,ability?{actorId:ability.actorId,abilityIndex:ability.abilityIndex}:{}));
    if(result){setLatest(result);const rows=await encounterRolls(encounter.id);setHistory((publicOnly?rows.filter(r=>r.visibility==='public'):rows).slice(-5).reverse())}
   }catch(e){setError(e.message)}
   finally{setRolling(false)}
@@ -64,11 +71,11 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
   <div className="dice-tray-roll-fields">
    <label><span>Dice formula</span><input value={formula} readOnly={!!ability} maxLength={120} onChange={e=>setFormula(e.target.value)} aria-invalid={!parsed.ok}/></label>
    {selected.dc&&<label><span>DC</span><input type="number" min="0" max="99" value={dc} onChange={e=>setDc(e.target.value)}/></label>}
-   {selected.target&&<label className="dice-tray-wide"><span>Target</span><select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose target</option>{encounter.combatants.map(c=><option key={c.id} value={c.id}>{c.name}{c.ac!=null?' · AC '+c.ac:''}</option>)}</select></label>}
+   {requiresTarget&&<label className="dice-tray-wide"><span>Target</span><select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose target</option>{encounter.combatants.map(c=><option key={c.id} value={c.id}>{c.name}{c.ac!=null?' · AC '+c.ac:''}</option>)}</select></label>}
    {canDirect&&<label className="dice-tray-wide"><span>Visibility</span><select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Public roll</option><option value="gm_private">GM only</option></select></label>}
   </div>
-  {!readOnly&&macroOwner&&<details><summary>Saved dice macros</summary><div className="dice-tray-roll-fields"><label><span>Name</span><input maxLength={40} value={macroName} onChange={e=>setMacroName(e.target.value)}/></label><button type="button" disabled={!macroReady||macroBusy||!parsed.ok||!macroName.trim()||macros.length>=30} onClick={()=>{saveMacros([...macros,{name:macroName.trim(),formula:parsed.normalized}]);setMacroName('')}}>Save formula</button></div>{macros.map((m,i)=><div className="dice-tray-history-row" key={i}><button type="button" onClick={()=>{setKind('custom');setFormula(m.formula)}}>{m.name} · {m.formula}</button><button type="button" disabled={!macroReady||macroBusy} aria-label={'Delete '+m.name} onClick={()=>saveMacros(macros.filter((_,j)=>j!==i))}>×</button></div>)}</details>}
-  {ability&&<small>Assigned ability · {ability.mpCost} MP</small>}
+  {!readOnly&&macroOwner&&<details><summary>Saved dice macros</summary><div className="dice-tray-roll-fields"><label><span>Name</span><input maxLength={40} value={macroName} onChange={e=>setMacroName(e.target.value)}/></label><button type="button" disabled={!macroReady||macroBusy||!parsed.ok||!macroName.trim()||macros.length>=30} onClick={()=>{saveMacros([...macros,{name:macroName.trim(),formula:parsed.normalized}]);setMacroName('')}}>Save formula</button></div>{macros.map((m,i)=><div className="dice-tray-history-row" key={i}><button type="button" onClick={()=>{setAbility(null);setKind('custom');setFormula(m.formula)}}>{m.name} · {m.formula}</button><button type="button" disabled={!macroReady||macroBusy} aria-label={'Delete '+m.name} onClick={()=>saveMacros(macros.filter((_,j)=>j!==i))}>×</button></div>)}</details>}
+  {ability&&<small>Assigned ability · {ability.mpCost} MP{ability.range!=null?' · Range '+ability.range+' '+(encounter.tactical_state?.unit||'yalms'):''}{distance!=null&&requiresTarget?' · Target '+distance+' away':''}</small>}{rangeInvalid&&<p role="alert">{distance==null?'Both tokens must be on the map.':'Target is out of range.'}</p>}
   <label className="tabletop-animation-toggle"><input type="checkbox" checked={animate} onChange={e=>setAnimate(e.target.checked)}/> Dice animation</label>
   {!parsed.ok&&<p className="dice-tray-validation" role="alert">{parsed.error}</p>}
   <button type="button" className="dice-tray-roll-button" disabled={!enabled} onClick={roll}><i className="fa-solid fa-dice-d20"/> {rolling?'Rolling…':'Roll '+selected.name}</button>

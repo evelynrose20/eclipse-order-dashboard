@@ -1,3 +1,4 @@
+import {movementDistance,movementBlocked} from './movement-budget.js';
 import {tacticalView,positionOf,visiblePosition} from './tactical-state.js';
 import {evaluateExpression,parseExpression} from './dice-expression.js';
 import {randomUUID,randomInt} from 'node:crypto';
@@ -87,8 +88,20 @@ export async function diceRoute(pool,req,path){
       if(!entry){await cn.rollback();return err(404,'ability_not_found')}
       cost=entry.mpCost||0;
       if((meta.mp||0)<cost){await cn.rollback();return err(409,'insufficient_mp')}
-      if(entry.kind==='attack'&&!b.target_id){await cn.rollback();return err(400,'target_required')}
-      body={...b,formula:entry.formula,kind:entry.kind,target_dc:null};
+      const mode=entry.targetMode??(entry.kind==='attack'?'target':'none');
+      const targetId=mode==='self'?actor.id:mode==='target'?b.target_id:null;
+      if(mode==='target'&&!targetId){await cn.rollback();return err(400,'target_required')}
+      if(mode==='target'){
+       const victim=roster.find(c=>c.id===targetId),cols=locked.map_columns||16,rows=locked.map_rows||10;
+       if(!victim){await cn.rollback();return err(404,'target_not_found')}
+       if(entry.range!=null){
+        const from=positionOf(actor,cols,rows),to=positionOf(victim,cols,rows);
+        if(!from||!to){await cn.rollback();return err(409,'place_both_tokens_first')}
+        if(movementDistance(from,to,cols,rows,state.scale)>entry.range+1e-8){await cn.rollback();return err(409,'target_out_of_range')}
+        if(movementBlocked(from,to,state.overlays)){await cn.rollback();return err(409,'target_blocked_by_wall')}
+       }
+      }
+      body={...b,target_id:targetId,formula:entry.formula,kind:entry.kind,target_dc:null};
      }
      // Do not accept hidden targets from member-supplied identifiers.
      if(!director&&body.target_id){
