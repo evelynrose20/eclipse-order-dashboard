@@ -82,3 +82,6 @@ export const previewEventXp=(eventId,characterId,amount)=>post('/events/'+eventI
 
 export const saveTacticalState=(id,state)=>post('/encounters/'+id+'/tactical',state);
 
+
+export const listBattleMaps=id=>get('/encounters/'+id+'/maps');
+export const battleMapAction=(id,body)=>post('/encounters/'+id+'/maps',body);
