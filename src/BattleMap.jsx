@@ -80,7 +80,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
  const marks=encounter.waymarks||{};
  const pathProposal=moveProposal||(preview?.token&&!canDirect?{id:preview.token,p:snapPoint(preview)}:null);
  const proposedToken=combatants.find(c=>c.id===pathProposal?.id),proposalFrom=proposedToken&&tokenPoint(proposedToken,cols,rows),proposalDistance=proposalFrom&&pathProposal?movementDistance(proposalFrom,pathProposal.p,cols,rows,tactical.scale):0;
- useEffect(()=>setMoveProposal(null),[encounter.id,encounter.round_number,encounter.turn_index]);
+ useEffect(()=>{setMoveProposal(null);setPreview(null);setSelected(null);drag.current=null},[encounter.id,encounter.round_number,encounter.turn_index]);
  useEffect(()=>{setSelected(null);setPlacingMark(null);setPreview(null);setImageUrl(encounter.map_image_url||'');setZoom(1);setTool('move');setMeasurement(null)},[encounter.id]);
  useEffect(()=>{const el=inspectionDialog.current;if(inspect&&el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[inspect]);
  function openInspect(c){if(!canDirect)return;setAbilityTarget('');setInspect(c.id);setTokenDraft({portrait:'',size:1,facing:0,...c.token_meta});setHpDelta(1)}
