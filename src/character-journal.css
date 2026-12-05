@@ -13,3 +13,40 @@
 @media(max-width:950px){.journal-sheet-core{grid-template-columns:90px minmax(0,1fr)}.journal-combat{grid-column:1/-1}.journal-roster-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.journal-sheet-core{grid-template-columns:1fr}.journal-attributes{grid-template-columns:repeat(3,minmax(0,1fr))}.journal-sheet-identity{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .journal-roll-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding:10px;border:1px solid #563137;background:#171214;margin-bottom:8px}.journal-roll-toolbar label{display:grid;gap:4px}.journal-roll{font:inherit;color:#dfc4a5;background:transparent;border:1px solid #563137;padding:3px 6px;cursor:pointer;white-space:nowrap}.journal-roll:hover{border-color:#c6a16a;background:#392024}.journal-roll i{font-size:10px}.journal-ability .journal-roll{font-size:23px}.hydra-floating-dice:has(.journal-sheet){width:min(820px,calc(100vw - 16px))}.journal-creation-review{display:grid;gap:8px}
+
+/* Shared folio treatment across the character journal, not the surrounding portal. */
+.eo-local.app-shell .dossier-root .dossier-hero{padding:12px 16px!important;gap:12px!important}
+.eo-local.app-shell .dossier-root .dossier-person h2{font-size:28px!important}
+.eo-local .dossier-root .dossier-chapter{max-width:1180px;margin-inline:auto}
+.eo-local .dossier-root .dossier-chapter:has(.journal-sheet){max-width:1320px}
+.eo-local .dossier-root .dossier-chapter-head>span{display:none}
+.eo-local .dossier-root .dossier-chapter-head h3{font-size:22px;margin:0 0 4px}
+.journal-biography{display:grid;grid-template-columns:minmax(260px,0.8fr) minmax(0,1.2fr);gap:12px;align-items:start}
+.eo-local .journal-identity-fields{display:grid;grid-template-columns:1fr;gap:0;border:1px solid #563137;background:#171214}
+.eo-local.app-shell .journal-identity-fields .dossier-field{display:grid;grid-template-columns:minmax(95px,0.75fr) minmax(0,1fr);align-items:baseline;gap:8px;padding:10px 12px!important;border:0!important;border-bottom:1px solid #563137!important;background:transparent!important}
+.eo-local .journal-identity-fields .dossier-field>span{margin:0;letter-spacing:.02em;text-transform:none;font-size:12px}
+.eo-local .journal-identity-fields .dossier-field>div{font-size:13px}
+.eo-local .journal-story-grid{gap:10px}.eo-local .journal-story-grid .dossier-story-card,.eo-local .journal-biography>.dossier-story-card{padding:12px!important;min-height:0}
+.eo-local .dossier-root .dossier-privacy{padding:10px 12px;margin-top:12px}
+.eo-local .dossier-root .dossier-stats{gap:6px;margin-bottom:10px}.eo-local .dossier-root .dossier-stats>div{padding:10px!important}.eo-local .dossier-root .dossier-stats strong{font-size:22px}.eo-local .dossier-root .dossier-stats span{margin-bottom:4px}
+.eo-local .dossier-root .dossier-abilities{gap:6px;margin-bottom:10px}.eo-local .dossier-root .dossier-abilities>div{padding:8px!important}
+.eo-local .dossier-root .dossier-field{padding:10px 12px}.eo-local .dossier-root .dossier-field>span{margin-bottom:4px}
+.journal-note-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.eo-local .journal-note-grid .sheet-section{border:1px solid #563137;padding:8px!important;background:#100e0f}
+.eo-local .journal-note-grid .sheet-section h3{font-size:13px;margin:0 0 4px}
+.eo-local .journal-note-grid .sheet-text{min-height:0!important;padding:4px 0!important;margin:0!important}
+.journal-shortcuts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.journal-shortcuts button{padding:8px 12px}
+.journal-spellbook{display:grid;gap:10px;margin:0!important}.journal-spellbook h3{margin:4px 0;font-size:16px}
+.journal-spell-search{display:grid;gap:4px;max-width:360px;font-size:12px}
+.journal-spell-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.journal-spell-columns>div{min-width:0;display:grid;gap:8px}.journal-spell-columns .class-spell-grid,.journal-spell-columns .class-feature-grid{grid-template-columns:1fr;gap:6px}
+.journal-spell-columns article{padding:10px!important}.journal-spell-columns article p{margin:6px 0}.journal-spell-columns article button{margin-top:4px}
+.journal-spellbook .spell-resource{padding:9px 12px;gap:10px}.journal-spellbook .spell-resource .journal-meter{flex:1;min-width:100px}.journal-spellbook .journal-meter span{padding:0}
+.journal-spellbook .spell-future-list{margin-top:8px;gap:3px}.journal-spellbook .spell-future-list>div{padding:6px 8px}
+.eo-local .journal-armory{display:grid;gap:10px;padding:12px!important;margin:0!important}.journal-armory h4,.journal-armory h5{margin:0 0 6px}.journal-armory .eo-equipment-heading{margin:0}.journal-armory .eo-character-wallet{margin:0;padding:8px 12px}.journal-armory .eo-equipped-bonuses{margin:0}
+.journal-armory-columns{display:grid;grid-template-columns:minmax(220px,0.8fr) minmax(0,1.2fr);gap:12px;align-items:start}
+.journal-armory .eo-equipped-slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}.journal-armory .eo-equipped-slot{padding:10px!important;min-height:0!important}.journal-armory .eo-equipped-slot i{color:#c6a16a;margin-right:5px}
+.journal-bag{min-width:0}.journal-bag .journal-roster-filters{grid-template-columns:minmax(0,1fr) minmax(100px,.55fr);padding:6px}.journal-bag .eo-equipment-items{margin:8px 0 0}
+.journal-supplies{border:1px solid #563137;padding:10px;background:#171214}.journal-supplies p{margin:4px 0}
+.journal-advancement{display:grid;gap:10px}.journal-xp{display:grid;gap:8px;padding:12px;border:1px solid #563137;background:#171214}.journal-xp>div:first-child{display:flex;justify-content:space-between;align-items:center}.journal-xp strong{font-size:22px;color:#dfc4a5}.journal-xp .journal-meter{height:8px}.journal-xp .journal-meter span{background:#c6a16a}.journal-advancement .dossier-stats{margin:0}
+@media(max-width:800px){.journal-biography,.journal-spell-columns,.journal-armory-columns,.journal-note-grid{grid-template-columns:1fr}}
