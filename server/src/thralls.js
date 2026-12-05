@@ -224,8 +224,8 @@ export async function thrallsRoute(pool,req,path){
   await settleChamberProduction(pool);
   await settleStimulation(pool);
   const power=await chamberPower(pool);
-  const [[machine]]=await pool.execute('SELECT * FROM order_thrall_chamber WHERE id=1');
-  const [batches]=await pool.execute('SELECT b.id,b.material,b.material_type,b.quantity,b.expires_at,b.drained_total,b.classification,b.notes,b.source_character_id,COALESCE(b.source_name,c.character_name,\'Unattributed / legacy\') AS source_name,b.created_at FROM order_thrall_chamber_batches b LEFT JOIN characters c ON c.id=b.source_character_id ORDER BY b.id DESC LIMIT 200');
+  const [[machine]]=await pool.execute("SELECT c.*,DATE_FORMAT(c.upper_expires_at,'%Y-%m-%dT%H:%i:%sZ') AS upper_expiry_utc,DATE_FORMAT(c.lower_expires_at,'%Y-%m-%dT%H:%i:%sZ') AS lower_expiry_utc FROM order_thrall_chamber c WHERE c.id=1");
+  const [batches]=await pool.execute('SELECT b.id,b.material,b.material_type,b.quantity,b.expires_at,DATE_FORMAT(b.expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expiry_utc,b.drained_total,b.classification,b.notes,b.source_character_id,COALESCE(b.source_name,c.character_name,\'Unattributed / legacy\') AS source_name,b.created_at FROM order_thrall_chamber_batches b LEFT JOIN characters c ON c.id=b.source_character_id ORDER BY b.id DESC LIMIT 200');
   const [history]=await pool.execute('SELECT l.id,l.action,l.detail,l.created_at,a.display_name AS actor FROM order_thrall_chamber_log l JOIN accounts a ON a.id=l.actor_id ORDER BY l.id DESC LIMIT 50');
   const [spoilage]=await pool.execute('SELECT id,location,material_id,reference_id,quantity,created_at FROM order_vita_spoilage_log ORDER BY id DESC LIMIT 40');
   const [[seat]]=await pool.execute('SELECT s.character_id,s.seated_at,s.upper_recorded,s.lower_recorded,s.stimulation_points,c.character_name AS name,c.player_account_id AS owner_id FROM order_thrall_seat s LEFT JOIN characters c ON c.id=s.character_id WHERE s.id=1');
