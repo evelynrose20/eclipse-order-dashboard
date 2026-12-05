@@ -19,10 +19,10 @@ const tokenPoint=(c,cols,rows)=>{
 };
 const locationStyle=p=>({left:(p.x*100)+'%',top:(p.y*100)+'%'});
 
-function Token({combatant,canDirect,selected,position,playerView=false,onInspect}){
+function Token({combatant,canDirect,selected,position,playerView=false,onInspect,active=false}){
  const hp=Math.max(0,Math.min(100,combatant.hp/Math.max(1,combatant.max_hp)*100));
  return <button type="button" data-token={combatant.id} disabled={!canDirect&&!onInspect} onContextMenu={e=>{if(onInspect){e.preventDefault();onInspect()}}} onDoubleClick={onInspect}
-  className={'map-token map-floating '+(combatant.kind==='npc'?'enemy':combatant.kind==='ally'?'npc-ally ally':'ally')+(selected?' selected':'')+(!playerView&&Number(combatant.hp)===0?' defeated':'')}
+  className={'map-token map-floating '+(combatant.kind==='npc'?'enemy':combatant.kind==='ally'?'npc-ally ally':'ally')+(selected?' selected':'')+(active?' tabletop-active-token':'')+(!playerView&&Number(combatant.hp)===0?' defeated':'')}
   style={{...locationStyle(position),'--token-scale':combatant.token_meta?.size||1}}
   title={playerView?combatant.name:combatant.name+' · '+combatant.hp+'/'+combatant.max_hp+' HP · AC '+combatant.ac}
   aria-label={playerView?combatant.name:combatant.name+' '+combatant.hp+' of '+combatant.max_hp+' HP'}>
@@ -30,7 +30,7 @@ function Token({combatant,canDirect,selected,position,playerView=false,onInspect
   {!playerView&&<><span className="token-health"><span style={{width:hp+'%'}}/></span><span className="token-hp">{combatant.hp} HP</span></>}
  </button>;
 }
-export default function BattleMap({encounter,canDirect,onRefresh,onError,playerView=false,readOnly=false}){
+export default function BattleMap({encounter,canDirect,onRefresh,onError,playerView=false,readOnly=false,tabletop=false,activeId,actionBar}){
  const [selected,setSelected]=useState(null);
  const [inspect,setInspect]=useState(null),[hpDelta,setHpDelta]=useState(1);
  const inspectionDialog=useRef(null);
@@ -155,14 +155,14 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
   if(placingMark)void saveMarks({...marks,[placingMark]:p});
   else if(chosen)void placeToken(chosen.id,p);
  }
- return <section ref={panel} className={"panel battlemap-panel"+(playerView?" battlemap-player":" battlemap-director")}>
+ return <section ref={panel} className={"panel battlemap-panel"+(playerView?" battlemap-player":" battlemap-director")+(tabletop?" tabletop-map":"")}>
   <div className="map-command-bar">
    <div className="map-tools-primary">
-    {canMove&&<button type="button" className={'map-tool '+(tool==='move'?'active':'')} aria-pressed={tool==='move'} onClick={()=>{setTool('move');setPlacingMark(null)}} title="Move tokens">✥ <span>Move</span></button>}
-    <button type="button" className={'map-tool '+(tool==='pan'?'active':'')} aria-pressed={tool==='pan'} onClick={()=>{setTool('pan');setSelected(null);setPlacingMark(null)}} title="Pan the battlefield">✋ <span>Pan</span></button>
-    <button type="button" className={'map-tool '+(tool==='measure'?'active':'')} aria-pressed={tool==='measure'} onClick={()=>{setTool('measure');setSelected(null);setPlacingMark(null)}} title="Measure distance">⌁ <span>Ruler</span></button>
-    <button type="button" className={'map-tool '+(gridVisible?'active':'')} aria-pressed={gridVisible} onClick={()=>setGridVisible(v=>!v)} title="Show or hide grid">▦ <span>Grid</span></button>
-    {canDirect&&<button type="button" className={'map-tool '+(settingsOpen?'active':'')} aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(v=>!v)} title="Map settings and waymarks">⚙ <span>Settings</span></button>}
+    {canMove&&<button type="button" className={'map-tool '+(tool==='move'?'active':'')} aria-pressed={tool==='move'} onClick={()=>{setTool('move');setPlacingMark(null)}} title="Move tokens"><i className="fa-solid fa-arrows-up-down-left-right"/> <span>Move</span></button>}
+    <button type="button" className={'map-tool '+(tool==='pan'?'active':'')} aria-pressed={tool==='pan'} onClick={()=>{setTool('pan');setSelected(null);setPlacingMark(null)}} title="Pan the battlefield"><i className="fa-solid fa-hand"/> <span>Pan</span></button>
+    <button type="button" className={'map-tool '+(tool==='measure'?'active':'')} aria-pressed={tool==='measure'} onClick={()=>{setTool('measure');setSelected(null);setPlacingMark(null)}} title="Measure distance"><i className="fa-solid fa-ruler"/> <span>Ruler</span></button>
+    <button type="button" className={'map-tool '+(gridVisible?'active':'')} aria-pressed={gridVisible} onClick={()=>setGridVisible(v=>!v)} title="Show or hide grid"><i className="fa-solid fa-border-all"/> <span>Grid</span></button>
+    {canDirect&&<button type="button" className={'map-tool '+(settingsOpen?'active':'')} aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(v=>!v)} title="Map settings and waymarks"><i className="fa-solid fa-gear"/> <span>Settings</span></button>}
    </div>
    <div className="map-zoom-tools" aria-label="Map zoom">
     <button type="button" aria-label="Zoom out" disabled={zoom<=.75} onClick={()=>setMapZoom(zoom-.25)}>−</button>
@@ -197,7 +197,7 @@ export default function BattleMap({encounter,canDirect,onRefresh,onError,playerV
    <TacticalOverlay overlays={[...tactical.overlays,...(sketch?[sketch]:[])]} cols={cols} rows={rows} director={canDirect}/>
    {MARK_IDS.filter(id=>marks[id]).map(id=><button key={id} type="button" data-waymark={id} className={'waymark-onboard mark-'+id+(placingMark===id?' active':'')}
       disabled={!canDirect} style={locationStyle(preview?.mark===id?preview:marks[id])} title={'Waymark '+id}>{id}</button>)}
-   {onBoard.map(c=><Token key={c.id} combatant={c} playerView={playerView} canDirect={movable(c.id)} onInspect={canDirect?()=>openInspect(c):undefined} selected={selected===c.id}
+   {onBoard.map(c=><Token key={c.id} combatant={c} playerView={playerView} active={activeId===c.id} canDirect={movable(c.id)} onInspect={canDirect?()=>openInspect(c):undefined} selected={selected===c.id}
      position={preview?.token===c.id?preview:tokenPoint(c,cols,rows)}/>)}
   </div>
   </div>
