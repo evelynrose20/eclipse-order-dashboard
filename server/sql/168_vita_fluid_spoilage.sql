@@ -21,6 +21,15 @@ CREATE TABLE IF NOT EXISTS order_chamber_workshop_lots (
  FOREIGN KEY(material_id) REFERENCES fc_materials(id),
  FOREIGN KEY(batch_id) REFERENCES order_thrall_chamber_batches(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS order_vita_spoilage_log (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ location ENUM('reservoir','batch','workshop') NOT NULL,
+ material_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+ reference_id BIGINT UNSIGNED NULL,
+ quantity DECIMAL(12,1) NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ INDEX ix_vita_spoilage_time(created_at)
+) ENGINE=InnoDB;
 -- Give existing, otherwise untracked Workshop inventory a finite shelf life too.
 INSERT INTO order_chamber_workshop_lots(material_id,batch_id,quantity,expires_at)
 SELECT s.material_id,NULL,s.quantity,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 72 HOUR)
