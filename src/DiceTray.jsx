@@ -14,7 +14,7 @@ const ROLLS=[
  {id:'disadvantage',name:'Disadvantage',formula:'2d20kl1+0',dc:true},
  {id:'custom',name:'Custom',formula:'1d20+0'}
 ];
-export default function DiceTray({encounter,canDirect,working,action,onOpenFull,canRoll=canDirect,requestedKind,compact=false,publicOnly=false,readOnly=false,macroOwner='',sharedHistory}){
+export default function DiceTray({encounter,canDirect,working,action,onOpenFull,canRoll=canDirect,requestedKind,compact=false,publicOnly=false,readOnly=false,macroOwner='',sharedHistory,onTargetChange,onClearSelection}){
  const macroKey='hydra-dice-macros:'+macroOwner;
  const [macros,setMacros]=useState(()=>{try{return JSON.parse(localStorage.getItem(macroKey)||'[]').filter(m=>m&&typeof m.name==='string'&&parseDiceFormula(m.formula).ok).slice(0,30)}catch{return []}});
  const [macroName,setMacroName]=useState('');
@@ -34,7 +34,7 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
  const [rolling,setRolling]=useState(false);
  const displayed=sharedHistory?.[0]&&(!latest||Number(sharedHistory[0].id)>Number(latest.id))?sharedHistory[0]:latest||history.at(0);
  const selected=ROLLS.find(r=>r.id===kind)||ROLLS[0];
- useEffect(()=>{if(requestedKind){setAbility(requestedKind.abilityIndex!=null?{actorId:requestedKind.actorId,abilityIndex:requestedKind.abilityIndex,mpCost:requestedKind.mpCost||0,targetMode:requestedKind.targetMode??(requestedKind.kind==='attack'?'target':'none'),range:requestedKind.range,ground:requestedKind.ground,castReady:requestedKind.castReady,castRounds:requestedKind.castRounds,persistent:requestedKind.persistent}:null);const preset=ROLLS.find(r=>r.id===requestedKind.kind);if(preset){setKind(preset.id);setFormula(requestedKind.formula||preset.formula);setTarget(requestedKind.target||'')}}},[requestedKind]);
+ useEffect(()=>{if(!requestedKind){setAbility(null);setTarget('');return}if(requestedKind){setAbility(requestedKind.abilityIndex!=null?{actorId:requestedKind.actorId,abilityIndex:requestedKind.abilityIndex,mpCost:requestedKind.mpCost||0,targetMode:requestedKind.targetMode??(requestedKind.kind==='attack'?'target':'none'),range:requestedKind.range,ground:requestedKind.ground,castReady:requestedKind.castReady,castRounds:requestedKind.castRounds,persistent:requestedKind.persistent}:null);const preset=ROLLS.find(r=>r.id===requestedKind.kind);if(preset){setKind(preset.id);setFormula(requestedKind.formula||preset.formula);setTarget(requestedKind.target||'')}}},[requestedKind]);
  const parsed=parseDiceFormula(formula);
  const requiresTarget=ability?ability.targetMode==='target':selected.target;
  const cols=encounter.map_columns||16,rows=encounter.map_rows||10,scale=encounter.tactical_state?.scale||1;
@@ -65,14 +65,14 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
  }
  return <section className={'compact-dice-tray'+(compact?' tabletop-dice':'')} aria-label="Quick dice tray">
   <div className="dice-tray-heading"><div><span>DICE TRAY</span>{!compact&&<h3>Make a roll</h3>}</div><button type="button" className="dice-tray-expand" onClick={onOpenFull}>All dice tools <span aria-hidden="true">↗</span></button></div>
-  {compact&&<div className="tabletop-die-buttons" role="group" aria-label="Dice sizes">{[4,6,8,10,12,20,100].map(s=><button type="button" key={s} aria-pressed={kind==='custom'&&parsed.sides===s} onClick={()=>{setAbility(null);setKind('custom');setFormula('1d'+s)}}>D{s}</button>)}</div>}
+  {compact&&<div className="tabletop-die-buttons" role="group" aria-label="Dice sizes">{[4,6,8,10,12,20,100].map(s=><button type="button" key={s} aria-pressed={kind==='custom'&&parsed.sides===s} onClick={()=>{onClearSelection?.();setAbility(null);setKind('custom');setFormula('1d'+s)}}>D{s}</button>)}</div>}
   <div className="dice-tray-preset-grid" role="group" aria-label="Roll type">
    {(compact?ROLLS.filter(r=>['ability','attack','damage','healing'].includes(r.id)):ROLLS).map(roll=><button key={roll.id} type="button" aria-pressed={kind===roll.id} className={'dice-tray-preset '+(kind===roll.id?'active':'')} onClick={()=>{setAbility(null);setKind(roll.id);setFormula(roll.formula)}}>{roll.name}</button>)}
   </div>
   <div className="dice-tray-roll-fields">
    <label><span>Dice formula</span><input value={formula} readOnly={!!ability} maxLength={120} onChange={e=>setFormula(e.target.value)} aria-invalid={!parsed.ok}/></label>
    {selected.dc&&<label><span>DC</span><input type="number" min="0" max="99" value={dc} onChange={e=>setDc(e.target.value)}/></label>}
-   {requiresTarget&&<label className="dice-tray-wide"><span>Target</span><select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose target</option>{encounter.combatants.map(c=><option key={c.id} value={c.id}>{c.name}{c.ac!=null?' · AC '+c.ac:''}</option>)}</select></label>}
+   {requiresTarget&&<label className="dice-tray-wide"><span>Target</span><select value={target} onChange={e=>{setTarget(e.target.value);onTargetChange?.(e.target.value)}}><option value="">Choose target</option>{encounter.combatants.map(c=><option key={c.id} value={c.id}>{c.name}{c.ac!=null?' · AC '+c.ac:''}</option>)}</select></label>}
    {canDirect&&<label className="dice-tray-wide"><span>Visibility</span><select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Public roll</option><option value="gm_private">GM only</option></select></label>}
   </div>
   {!readOnly&&macroOwner&&<details><summary>Saved dice macros</summary><div className="dice-tray-roll-fields"><label><span>Name</span><input maxLength={40} value={macroName} onChange={e=>setMacroName(e.target.value)}/></label><button type="button" disabled={!macroReady||macroBusy||!parsed.ok||!macroName.trim()||macros.length>=30} onClick={()=>{saveMacros([...macros,{name:macroName.trim(),formula:parsed.normalized}]);setMacroName('')}}>Save formula</button></div>{macros.map((m,i)=><div className="dice-tray-history-row" key={i}><button type="button" onClick={()=>{setAbility(null);setKind('custom');setFormula(m.formula)}}>{m.name} · {m.formula}</button><button type="button" disabled={!macroReady||macroBusy} aria-label={'Delete '+m.name} onClick={()=>saveMacros(macros.filter((_,j)=>j!==i))}>×</button></div>)}</details>}

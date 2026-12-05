@@ -50,7 +50,7 @@ async function shape(pool,u,e){
  const state=tacticalView(e.tactical_state,true),cols=e.map_columns||16,rows=e.map_rows||10;
  await populateClassCombat(pool,state,combatants.filter(c=>director||owned.has(c.id)));
  const conditionIds=[...new Set(combatants.filter(c=>owned.has(c.id)).map(c=>c.character_id).filter(Boolean))];
- const [persistent]=conditionIds.length?await pool.execute('SELECT id,character_id,name FROM hydra_character_conditions WHERE resolved_at IS NULL AND character_id IN ('+conditionIds.map(()=>'?').join(',')+')',conditionIds):[[]];
+ const [persistent]=conditionIds.length?await pool.execute('SELECT id,character_id,name,description FROM hydra_character_conditions WHERE resolved_at IS NULL AND character_id IN ('+conditionIds.map(()=>'?').join(',')+')',conditionIds):[[]];
  const observers=combatants.filter(c=>owned.has(c.id)).map(c=>{const p=positionOf(c,cols,rows);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
  const active=combatants[Number(e.turn_index)%Math.max(1,combatants.length)];
  const visible=combatants.filter(c=>director||owned.has(c.id)||(!state.tokens?.[c.id]?.hidden&&(!state.lighting&&!state.overlays.some(r=>r.kind==='fog')||visiblePosition(positionOf(c,cols,rows),observers,state,cols,rows))));
@@ -62,7 +62,7 @@ async function shape(pool,u,e){
   tactical_state:tacticalView(e.tactical_state,gm(u,e)),obscured_cells:obscured,map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
-  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,sheet_json:undefined,conditions:unpack(c.conditions)},{...e,tactical_state:state},director,owned.has(c.id),eligible&&!u.preview&&c.id===active?.id)).filter(Boolean).map(c=>owned.has(c.id)?{...c,persistent_conditions:persistent.filter(p=>p.character_id===c.character_id).map(({id,name})=>({id,name}))}:c)};
+  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,sheet_json:undefined,conditions:unpack(c.conditions)},{...e,tactical_state:state},director,owned.has(c.id),eligible&&!u.preview&&c.id===active?.id)).filter(Boolean).map(c=>owned.has(c.id)?{...c,persistent_conditions:persistent.filter(p=>p.character_id===c.character_id).map(({id,name,description})=>({id,name,description}))}:c)};
 }
 export async function encounterRoute(pool,req,path){
  if(!pool)return err(503,'database_unavailable');
@@ -297,16 +297,18 @@ export async function encounterRoute(pool,req,path){
   }
   if(action==='status-effect'){
    if(!uuid(b?.combatant_id)||!['apply','remove'].includes(b?.operation)||typeof b.name!=='string'||!b.name.trim()||b.name.trim().length>50)return err(400,'invalid_status_effect');
-   const name=b.name.trim(),duration=int(b.rounds,1,100);
+   const name=b.name.trim(),duration=int(b.rounds,1,100),description=b.description??'';
+   if(typeof description!=='string'||description.length>1000||typeof (b.persistent??false)!=='boolean')return err(400,'invalid_status_description');
+   if(b.persistent&&(!description.trim()||b.confirmPersistent!==true))return err(403,'persistent_condition_requires_gm_approval');
    if(b.operation==='apply'&&duration===null)return err(400,'invalid_status_duration');
    const cn=await pool.getConnection();
    try{await cn.beginTransaction();const [[locked]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[id]);
     if(!locked||locked.archived_at||!['draft','active','paused'].includes(locked.status)){await cn.rollback();return err(409,'encounter_not_editable')}
-    const [[target]]=await cn.execute('SELECT id FROM order_combatants WHERE id=? AND encounter_id=?',[b.combatant_id,id]);
+    const [[target]]=await cn.execute('SELECT id,character_id FROM order_combatants WHERE id=? AND encounter_id=?',[b.combatant_id,id]);
     if(!target){await cn.rollback();return err(404,'combatant_not_found')}
     const state=tacticalView(locked.tactical_state,true),meta=state.tokens?.[target.id]||{portrait:'',size:1,facing:0};
     const effects=(meta.effects||[]).filter(x=>x.name!==name&&x.until>Number(locked.round_number));
-    if(b.operation==='apply'){if(effects.length>=20){await cn.rollback();return err(409,'too_many_status_effects')}effects.push({name,until:Number(locked.round_number)+duration})}
+    if(b.operation==='apply'){if(effects.length>=20){await cn.rollback();return err(409,'too_many_status_effects')}effects.push({name,description:description.trim(),until:Number(locked.round_number)+duration});if(b.persistent){if(!target.character_id){await cn.rollback();return err(400,'linked_character_required')}await cn.execute('INSERT INTO hydra_character_conditions(id,character_id,encounter_id,source_roll_id,name,description) VALUES(?,?,?,NULL,?,?)',[randomUUID(),target.character_id,id,name,description.trim()])}}
     state.tokens={...state.tokens,[target.id]:{...meta,effects}};
     await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),id]);await cn.commit();return ok({effects});
    }catch(error){await cn.rollback();throw error}finally{cn.release()}

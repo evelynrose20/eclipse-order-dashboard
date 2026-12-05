@@ -149,7 +149,7 @@ export async function diceRoute(pool,req,path){
        if(entry.effect){
         const effect=entry.effect;
         const targetMeta=state.tokens?.[victim.id]||{portrait:'',size:1,facing:0};
-        targetMeta.effects=[...(targetMeta.effects||[]).filter(x=>x.name!==effect.name),{name:effect.name,until:round+effect.rounds}].slice(-20);
+        targetMeta.effects=[...(targetMeta.effects||[]).filter(x=>x.name!==effect.name),{name:effect.name,description:effect.description||'',until:round+effect.rounds}].slice(-20);
         state.tokens={...state.tokens,[victim.id]:targetMeta};
         if(victim.id===actor.id)meta=targetMeta;
         if(effect.persistent&&victim.character_id){
