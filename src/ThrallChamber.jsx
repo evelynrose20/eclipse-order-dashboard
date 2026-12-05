@@ -4,6 +4,7 @@ import './thrall-chamber.css';
 const channels=[{id:'upper',label:'Lacteal Reservoir',material:'Breast milk',icon:'flask'},{id:'lower',label:'Secondary Reservoir',material:'Biological collection',icon:'vial'}];
 const title=s=>String(s||'').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
 const stamp=s=>s?new Date(s).toLocaleString():'—';
+const shelfStatus=(expires,quantity)=>{if(!quantity)return 'Empty';if(!expires)return 'Untracked';const remaining=new Date(expires).getTime()-Date.now();return remaining<=0?'Expired':remaining<3600000?'Expires in '+Math.ceil(remaining/60000)+'m':remaining<86400000?'Expires in '+Math.ceil(remaining/3600000)+'h':'Expires in '+Math.ceil(remaining/86400000)+'d'};
 const fluid=n=>Number(n||0).toFixed(1);
 const lowerTypes={unclassified:'Unclassified',vaginal:'Vaginal collection',seminal:'Seminal collection',mixed:'Mixed collection',other:'Fantasy collection'};
 const anatomyLabel={vulva:'Vulva anatomy',penis:'Penis anatomy',mixed:'Mixed anatomy',other:'Fantasy anatomy',unspecified:'Anatomy not specified'};
@@ -188,6 +189,7 @@ export default function ThrallChamber({request}){
        <div className="chamber-reservoir-top"><strong>{c.label}</strong><span>{fluid(volume)} / {fluid(capacity)} fluid units</span></div>
        <div className="chamber-tank" role="progressbar" aria-label={c.label} aria-valuenow={volume} aria-valuemin={0} aria-valuemax={capacity}><div style={{width:pct+'%'}}/></div>
        <small>{c.id==='lower'?(lowerTypes[machine.lower_material_type]||'Unclassified'):c.material} · {pct}% of capacity</small>
+       <small className="chamber-vita-expiry">{shelfStatus(machine[c.id+'_expires_at'],volume)}{volume>0&&machine[c.id+'_expires_at']?' · '+stamp(machine[c.id+'_expires_at']):''}</small>
        {canManage&&<div className="chamber-record">
         <button type="button" disabled={busy||volume<=0} onClick={()=>{setBatch({channel:c.id,quantity:volume,classification:'Unclassified',notes:''});setShowBatch(true)}}>Decant batch</button>
        </div>}
@@ -196,7 +198,7 @@ export default function ThrallChamber({request}){
     </section>
    </>}
    {view==='inventory'&&<section className="chamber-card">
-    <div className="chamber-heading"><div><span>ALCHEMICAL ANNEX</span><h3>Collected batch inventory</h3><p className="chamber-helper">Character-attributed fluid tanks. Add more by transferring liquid from the matching collection reservoir, or drain whole units into Workshop and Garden stock for Demon Dust.</p></div><i className="fa-solid fa-flasks"/></div>
+    <div className="chamber-heading"><div><span>ALCHEMICAL ANNEX</span><h3>Collected batch inventory</h3><p className="chamber-helper">Character-attributed fluid tanks. Both fluids expire 72 hours after initial collection, including transferred Workshop supplies; moving a batch never renews its shelf life.</p></div><i className="fa-solid fa-flasks"/></div>
     <div className="chamber-inventory-switch" role="group" aria-label="Batch inventory fluid">
      <button type="button" aria-pressed={inventoryFluid==='lacteal'} onClick={()=>setInventoryFluid('lacteal')}><i className="fa-solid fa-droplet"/> {machine.upper_fluid_name||'Breast Milk'} Tanks</button>
      <button type="button" aria-pressed={inventoryFluid==='secondary'} onClick={()=>setInventoryFluid('secondary')}><i className="fa-solid fa-flask"/> {machine.lower_fluid_name||'Secondary Fluid'} Tanks</button>
@@ -222,7 +224,7 @@ export default function ThrallChamber({request}){
            <div className="chamber-batch-white-fluid" style={{height:quantity>0?'max(3px, '+pct+'%)':'0%'}}><div className="chamber-fluid-wave"/></div>
            <div className="chamber-glass-shine"/>
           </div>
-          <div className="chamber-batch-tank-metrics"><strong>{fluid(quantity)} <small>fluid units available</small></strong><span>{fluid(b.drained_total||0)} units transferred to Workshop</span><span>From: {b.source_name||'Unattributed / legacy'}</span><span>{stamp(b.created_at)}</span><small>{b.classification||'Unclassified'}</small></div>
+          <div className="chamber-batch-tank-metrics"><strong>{fluid(quantity)} <small>fluid units available</small></strong><span className="chamber-vita-expiry">{shelfStatus(b.expires_at,quantity)}{quantity>0&&b.expires_at?' · '+stamp(b.expires_at):''}</span><span>{fluid(b.drained_total||0)} units transferred to Workshop</span><span>From: {b.source_name||'Unattributed / legacy'}</span><span>{stamp(b.created_at)}</span><small>{b.classification||'Unclassified'}</small></div>
          </div>
          {canManage&&<div className="chamber-batch-tank-controls">
           <button type="button" disabled={busy||!canAddFromReservoir} title={canAddFromReservoir?'Add from the matching live collection reservoir':'Requires matching source and material in the collection reservoir'} onClick={()=>{setBatch({channel,quantity:reservoirVolume,classification:b.classification||'Unclassified',notes:''});setShowBatch(true)}}><i className="fa-solid fa-plus"/> Add more</button>
@@ -233,6 +235,7 @@ export default function ThrallChamber({request}){
      </>;
     })()}
    </section>}
+   {view==='history'&&<section className="chamber-card"><div className="chamber-heading"><div><span>PROJECT VITA</span><h3>Expired sample ledger</h3></div></div><div className="chamber-history">{(data.spoilage||[]).map(item=><div key={item.id}><span className="chamber-history-icon"><i className="fa-solid fa-triangle-exclamation"/></span><div><strong>{item.location} · {item.material_id==='chamber-breast-milk'?'Upper':'Lower'} fluid</strong><p>{fluid(item.quantity)} units spoiled and discarded</p><small>{stamp(item.created_at)}</small></div></div>)}{!data.spoilage?.length&&<p className="chamber-helper">No spoiled samples recorded.</p>}</div></section>}
    {view==='history'&&<section className="chamber-card"><div className="chamber-heading"><div><span>SECURE RECORDS</span><h3>Activity ledger</h3></div><i className="fa-solid fa-book"/></div>{!data.history.length?<div className="chamber-empty">No recorded activity yet.</div>:<div className="chamber-history">{data.history.map(h=><div key={h.id}><span className="chamber-history-icon"><i className="fa-solid fa-clock-rotate-left"/></span><div><strong>{title(h.action)}</strong><p>{h.detail}</p><small>{h.actor} · {stamp(h.created_at)}</small></div></div>)}</div>}</section>}
    {showMeterLabels&&canConfigureFluids&&<div className="chamber-overlay" role="presentation"><form className="chamber-dialog" aria-label="Edit stimulation labels" onSubmit={async e=>{e.preventDefault();if(await meterAction('set_labels',meterLabels,'Control labels updated.'))setShowMeterLabels(false)}}>
     <div className="chamber-heading"><div><span>ADMIN / DISPLAY SETTINGS</span><h3>Stimulation control labels</h3></div><button type="button" onClick={()=>setShowMeterLabels(false)} aria-label="Close">✕</button></div>
