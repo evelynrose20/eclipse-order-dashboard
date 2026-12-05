@@ -16,7 +16,7 @@ function mock({vita=false}={}){
    throw Error('Unexpected VITA certification query: '+sql);
   },
   query:async sql=>{
-   if(sql.includes('FROM fc_materials'))return [[{id:'night-bloom',name:'Night Bloom',category:'botanical'},{id:'vita-therapeutic-tonic',name:'VITA Restorative Tonic',category:'supply'},{id:'vita-genetic-sample',name:'Genetic Sample',category:'refined'}]];
+   if(sql.includes('FROM fc_materials'))return [[{id:'night-bloom',name:'Night Bloom',category:'botanical'},{id:'vita-therapeutic-tonic',name:'VITA Restorative Tonic',category:'supply'},{id:'vita-genetic-sample',name:'Genetic Sample',category:'refined'},{id:'chamber-breast-milk',name:'Raw Chamber Fluid',category:'refined'}]];
    if(sql.includes('FROM fc_equipment_templates'))return [[{id:'field-kit',name:'Field Kit',slot:'tool'}]];
    if(sql.includes('FROM order_factions'))return [[{id:'merchant-guild',name:'Merchant Guild'}]];
    if(sql.includes('FROM accounts'))return [[{id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'}]];
@@ -94,6 +94,7 @@ test('VITA orders appear only after certification and never include raw specimen
  const medicine=after.creations.find(x=>x.args[4]==='vita-therapeutic-tonic');
  assert.ok(medicine);
  assert.equal(after.creations.some(x=>x.args[4]==='vita-genetic-sample'),false);
+ assert.equal(after.creations.some(x=>x.args[4]==='chamber-breast-milk'),false);
  assert.ok(medicine.args[8]>=45);
  assert.match(medicine.args[2],/Experimental quality/);
 });
