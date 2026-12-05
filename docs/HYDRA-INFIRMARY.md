@@ -66,3 +66,8 @@ Open an accepted checkup to use the wider examination workspace. Choose a sectio
 ### Clinical archive
 
 Medical records now show a compact clinical archive with category, status and practitioner search filters, eight entries per page, and a separate record viewer. Open a record to review the original findings grouped by examination section. Confidential findings remain separate records with their existing permissions. Pending findings may be approved or declined from the record viewer; permitted amendments and withdrawals remain available. No historic findings are changed.
+
+
+### Interactive diagnostic instruments
+
+Open The Infirmary → Diagnostics during an accepted checkup. Choose an installed, enabled instrument and the attending appointment. Select a clear vital-sign waveform, reproduce the blood sample's spectral signature, or align the aetheric scanner's frequency and signal strength. Record agreed patient readings and select Analyze & record. Quality below 70% is inconclusive and can be retried. Successful blood analysis consumes one Clinical analysis reagent per recorded panel; prepare reagents through Workshop recipes. The server records successful results in the existing clinical archive for patient approval (self-checkup readings are recorded as personal findings). Sessions expire after thirty minutes and cannot record twice. No diagnosis, treatment, HP change or reproductive change is applied automatically. Instrument scores measure fictional reading quality, not actual health. General blood panels exclude sensitive reproductive investigations; those remain separate confidential clinical RP.
