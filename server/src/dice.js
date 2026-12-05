@@ -1,30 +1,29 @@
+import {evaluateExpression,parseExpression} from './dice-expression.js';
 import {randomUUID,randomInt} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {err,ok,read,gm,getEvent,canParticipate,hasAccess,int,unpack,text,uuid} from './encounters.js';
 
-function roll(formula){
- const f=String(formula||'').toLowerCase().replace(/\s+/g,'');
- const m=/^([1-9]\d?)d(4|6|8|10|12|20|100)(kh1|kl1)?([+-]\d{1,2})?$/.exec(f);
- if(!m)return null;
- const count=Number(m[1]),sides=Number(m[2]),mode=m[3],mod=Number(m[4]||0);
- if(count>20||(mode&&(count!==2||sides!==20)))return null;
- const rolls=Array.from({length:count},()=>randomInt(1,sides+1));
- const sum=mode==='kh1'?Math.max(...rolls):mode==='kl1'?Math.min(...rolls):rolls.reduce((a,b)=>a+b,0);
- return {formula:f,rolls,total:sum+mod};
-}
+function roll(formula){try{return evaluateExpression(formula,sides=>randomInt(1,sides+1))}catch{return null}}
 async function createRoll(pool,user,encounterId,b,privateAllowed){
  const r=roll(b?.formula);if(!r)return err(400,'invalid_dice_formula');
  const visibility=b.visibility==='gm_private'?'gm_private':'public';
  if(visibility==='gm_private'&&!privateAllowed)return err(403,'gm_only_roll');
  const kinds=new Set(['custom','attack','damage','healing','ability','saving_throw','skill','contest','concentration']);
  const kind=kinds.has(b.kind)?b.kind:'custom';
- const dc=b.target_dc==null?null:int(b.target_dc,0,99);
+ let dc=b.target_dc==null?null:int(b.target_dc,0,99);
  if(b.target_dc!=null&&dc===null)return err(400,'invalid_target_dc');
+ if(b.target_id){
+  if(!uuid(b.target_id))return err(400,'invalid_target');
+  const [targets]=await pool.execute('SELECT ac FROM order_combatants WHERE id=? AND encounter_id=?',[b.target_id,encounterId]);
+  if(!targets.length)return err(404,'target_not_found');
+  if(kind==='attack')dc=Number(targets[0].ac);
+ }
+ if(['damage','healing'].includes(kind)&&r.total<0)return err(400,'negative_hp_roll');
  let outcome=null;
  if(dc!==null)outcome=r.total>=dc?'success':'failure';
  const [insert]=await pool.execute('INSERT INTO order_encounter_rolls(encounter_id,rolled_by,formula,rolls,total,visibility,kind,target_combatant_id,target_dc,outcome) VALUES(?,?,?,?,?,?,?,?,?,?)',
   [encounterId,user.id,r.formula,JSON.stringify(r.rolls),r.total,visibility,kind,uuid(b.target_id)?b.target_id:null,dc,outcome]);
- return ok({...r,id:insert.insertId,kind,visibility,target_dc:dc,outcome,rolled_by:user.id});
+ return ok({...r,id:insert.insertId,kind,visibility,target_dc:privateAllowed||kind!=='attack'?dc:null,outcome,rolled_by:user.id});
 }
 export async function rollBlockReason(pool,u,e){
  if(e.archived_at)return 'encounter_archived';
@@ -53,7 +52,7 @@ export async function diceRoute(pool,req,path){
   if(req.method==='GET'){
    const [rows]=gm(u,e)?await pool.execute('SELECT * FROM order_encounter_rolls WHERE encounter_id=? ORDER BY id DESC LIMIT 150',[e.id]):
     await pool.execute('SELECT * FROM order_encounter_rolls WHERE encounter_id=? AND visibility="public" ORDER BY id DESC LIMIT 150',[e.id]);
-   return ok(rows.reverse().map(r=>({...r,rolls:unpack(r.rolls)})));
+   return ok(rows.reverse().map(r=>({...r,target_dc:!gm(u,e)&&r.kind==='attack'?null:r.target_dc,rolls:unpack(r.rolls)})));
   }
   if(req.method==='POST'){
    const blocked=await rollBlockReason(pool,u,e);
@@ -74,7 +73,7 @@ export async function diceRoute(pool,req,path){
   }
   if(req.method==='POST'){
    if(!director||e.status!=='active')return err(403,'active_director_required');
-   const b=await read(req),dice=roll(b?.formula),dc=int(b?.dc,0,99),label=text(b?.label,100);
+   const b=await read(req);let dice;try{dice={formula:parseExpression(b?.formula).normalized}}catch{}const dc=int(b?.dc,0,99),label=text(b?.label,100);
    if(!dice||!label||dc===null||!uuid(b?.character_id))return err(400,'invalid_roll_request');
    const [chars]=await pool.execute('SELECT player_account_id FROM characters WHERE id=?',[b.character_id]);
    if(!chars[0]?.player_account_id)return err(404,'linked_player_required');
