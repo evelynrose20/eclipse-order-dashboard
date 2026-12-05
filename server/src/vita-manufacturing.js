@@ -39,7 +39,8 @@ export async function manufacturingRoute(pool,req,path){
   const [inputs]=await pool.execute("SELECT i.recipe_id,i.material_id,i.quantity FROM fc_recipe_inputs i WHERE i.recipe_id IN (SELECT id FROM fc_recipes WHERE id LIKE 'vita-build-%' OR id LIKE 'vita-form-%' OR id LIKE 'vita-fill-%' OR id LIKE 'vita-pack-%' OR id='vita-reclaim-rejects') ORDER BY i.recipe_id,i.material_id");
   const [grades]=await pool.execute("SELECT material_id,quality,quantity FROM fc_material_quality_stock WHERE quantity>0 AND material_id IN (SELECT packed_material_id FROM hydra_vita_qc_products)");
   const [history]=await pool.execute('SELECT b.id,b.product_code,b.grade,b.result,b.input_quantity,b.released_quantity,b.inspected_at,c.character_name AS inspector FROM hydra_vita_quality_batches b JOIN characters c ON c.id=b.character_id ORDER BY b.id DESC LIMIT 80');
-  return ok({products,materials,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),grades,history,thresholds:PASS_CHANCE});
+  const [characters]=await pool.execute('SELECT id,character_name AS name FROM characters WHERE player_account_id=? ORDER BY character_name',[actor.id]);
+  return ok({products,materials,characters,recipes:recipes.map(r=>({...r,inputs:inputs.filter(i=>i.recipe_id===r.id)})),grades,history,thresholds:PASS_CHANCE});
  }
  if(req.method!=='POST'||path!=='/vita/manufacturing/inspect')return fail(404,'not_found');
  const body=await read(req);
