@@ -81,11 +81,12 @@ export async function diceRoute(pool,req,path){
      const round=Number(locked.round_number),turn=Number(locked.turn_index);
      const used=meta?.actionRound===round&&meta?.actionTurn===turn?meta.actionsUsed||0:0;
      if(charged&&used>=1){await cn.rollback();return err(409,'action_already_used')}
-     let cost=0,body=b;
+     let cost=0,body=b,entry=null;
      if(ability){
       if(!Number.isInteger(b.abilityIndex)||b.abilityIndex<0){await cn.rollback();return err(400,'invalid_ability')}
-      const entry=meta.abilities?.[b.abilityIndex];
+      entry=meta.abilities?.[b.abilityIndex];
       if(!entry){await cn.rollback();return err(404,'ability_not_found')}
+      if((entry.readyRound||0)>round){await cn.rollback();return err(409,'ability_on_cooldown')}
       cost=entry.mpCost||0;
       if((meta.mp||0)<cost){await cn.rollback();return err(409,'insufficient_mp')}
       const mode=entry.targetMode??(entry.kind==='attack'?'target':'none');
@@ -111,6 +112,37 @@ export async function diceRoute(pool,req,path){
      }
      const result=await createRoll(cn,u,e.id,body,director);
      if(result.status>=400){await cn.rollback();return result}
+     if(entry){
+      const victim=roster.find(c=>c.id===body.target_id),hit=entry.kind!=='attack'||result.body.outcome==='success';
+      if(victim&&hit){
+       let hpRoll=result.body,kind=entry.kind;
+       if(kind==='attack'&&entry.damageFormula){
+        const damage=await createRoll(cn,u,e.id,{formula:entry.damageFormula,kind:'damage',target_id:victim.id,visibility:body.visibility},director);
+        if(damage.status>=400){await cn.rollback();return damage}
+        hpRoll=damage.body;kind='damage';
+       }
+       if(['damage','healing'].includes(kind)){
+        const delta=kind==='damage'?-hpRoll.total:hpRoll.total;
+        await cn.execute('UPDATE order_combatants SET hp=LEAST(max_hp,GREATEST(0,hp+?)) WHERE id=? AND encounter_id=?',[delta,victim.id,e.id]);
+        await cn.execute('UPDATE order_encounter_rolls SET hp_applied=1 WHERE id=?',[hpRoll.id]);
+        result.body.hpDelta=delta;
+       }
+       if(entry.effect){
+        const effect=entry.effect;
+        const targetMeta=state.tokens?.[victim.id]||{portrait:'',size:1,facing:0};
+        targetMeta.effects=[...(targetMeta.effects||[]).filter(x=>x.name!==effect.name),{name:effect.name,until:round+effect.rounds}].slice(-20);
+        state.tokens={...state.tokens,[victim.id]:targetMeta};
+        if(victim.id===actor.id)meta=targetMeta;
+        if(effect.persistent&&victim.character_id){
+         // Persistent injuries require an explicit GM confirmation, not player rolls.
+         if(!director||b.confirmPersistent!==true){await cn.rollback();return err(403,'persistent_condition_requires_gm_approval')}
+         await cn.execute('INSERT INTO hydra_character_conditions(id,character_id,encounter_id,source_roll_id,name,description) VALUES(?,?,?,?,?,?)',[randomUUID(),victim.character_id,e.id,result.body.id,effect.name,effect.description]);
+        }
+        result.body.effect=effect.name;
+       }
+      }
+      meta={...meta,abilities:meta.abilities.map((a,i)=>i===b.abilityIndex?{...a,readyRound:round+(a.cooldown||0)}:a)};
+     }
      if(ability||charged){
       meta={...meta,mp:(meta.mp||0)-cost,...(charged?{actionRound:round,actionTurn:turn,actionsUsed:used+1}:{})};
       state.tokens={...state.tokens,[actor.id]:meta};
