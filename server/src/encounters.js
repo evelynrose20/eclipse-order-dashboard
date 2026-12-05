@@ -56,7 +56,7 @@ async function shape(pool,u,e){
   tactical_state:tacticalView(e.tactical_state,gm(u,e)),obscured_cells:obscured,map_columns:e.map_columns,map_rows:e.map_rows,map_style:e.map_style,map_image_url:typeof e.map_image_url==='string'&&e.map_image_url.startsWith('https://')?e.map_image_url:null,waymarks:unpack(e.waymarks)||{},
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
-  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id),eligible&&!u.preview)).filter(Boolean)};
+  signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,conditions:unpack(c.conditions)},e,director,owned.has(c.id),eligible&&!u.preview&&c.id===active?.id)).filter(Boolean)};
 }
 export async function encounterRoute(pool,req,path){
  if(!pool)return err(503,'database_unavailable');
@@ -300,6 +300,7 @@ export async function encounterRoute(pool,req,path){
    const point=normalizedPosition(b?.x,b?.y);
    if(!point)return err(400,'invalid_coordinates');
    if(!director&&point.x===null)return err(403,'movement_not_permitted');
+   if(!director){const cn=await pool.getConnection();try{await cn.beginTransaction();const [[event]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[c.encounter_id]);const [order]=await cn.execute('SELECT id,hp FROM order_combatants WHERE encounter_id=? ORDER BY initiative DESC,created_at ASC',[c.encounter_id]);const active=order[Number(event?.turn_index)%Math.max(1,order.length)];if(event?.status!=='active'||event.archived_at||active?.id!==id||Number(active.hp)<=0){await cn.rollback();return err(403,'not_your_turn')}await cn.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);await cn.commit();return ok({status:'saved'})}catch(error){await cn.rollback();throw error}finally{cn.release()}}
    await pool.execute('UPDATE order_combatants SET pos_x=?,pos_y=?,tile_x=NULL,tile_y=NULL WHERE id=?',[point.x,point.y,id]);
    return ok({status:'saved'});
   }
