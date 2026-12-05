@@ -68,3 +68,5 @@ export const saveCharacterJournal=(...args)=>local.saveCharacterJournal(...args)
 export const listHandouts=(...args)=>local.listHandouts(...args);
 export const handoutAction=(...args)=>local.handoutAction(...args);
 export const reorderInitiative=(...args)=>local.reorderInitiative(...args);
+
+export const rollSingleInitiative=(...args)=>local.rollSingleInitiative(...args);
