@@ -13,7 +13,7 @@ const ROLLS=[
  {id:'disadvantage',name:'Disadvantage',formula:'2d20kl1+0',dc:true},
  {id:'custom',name:'Custom',formula:'1d20+0'}
 ];
-export default function DiceTray({encounter,canDirect,working,action,onOpenFull,canRoll=canDirect,requestedKind,compact=false,publicOnly=false,readOnly=false,macroOwner=''}){
+export default function DiceTray({encounter,canDirect,working,action,onOpenFull,canRoll=canDirect,requestedKind,compact=false,publicOnly=false,readOnly=false,macroOwner='',sharedHistory}){
  const macroKey='hydra-dice-macros:'+macroOwner;
  const [macros,setMacros]=useState(()=>{try{return JSON.parse(localStorage.getItem(macroKey)||'[]').filter(m=>m&&typeof m.name==='string'&&parseDiceFormula(m.formula).ok).slice(0,30)}catch{return []}});
  const [macroName,setMacroName]=useState('');
@@ -31,6 +31,7 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
  const [history,setHistory]=useState([]);
  const [error,setError]=useState('');
  const [rolling,setRolling]=useState(false);
+ const displayed=sharedHistory?.[0]&&(!latest||Number(sharedHistory[0].id)>Number(latest.id))?sharedHistory[0]:latest||history.at(0);
  const selected=ROLLS.find(r=>r.id===kind)||ROLLS[0];
  useEffect(()=>{if(requestedKind){setAbility(requestedKind.abilityIndex!=null?{actorId:requestedKind.actorId,abilityIndex:requestedKind.abilityIndex,mpCost:requestedKind.mpCost||0}:null);const preset=ROLLS.find(r=>r.id===requestedKind.kind);if(preset){setKind(preset.id);setFormula(requestedKind.formula||preset.formula);if(requestedKind.target)setTarget(requestedKind.target)}}},[requestedKind]);
  const parsed=parseDiceFormula(formula);
@@ -71,7 +72,7 @@ export default function DiceTray({encounter,canDirect,working,action,onOpenFull,
   <label className="tabletop-animation-toggle"><input type="checkbox" checked={animate} onChange={e=>setAnimate(e.target.checked)}/> Dice animation</label>
   {!parsed.ok&&<p className="dice-tray-validation" role="alert">{parsed.error}</p>}
   <button type="button" className="dice-tray-roll-button" disabled={!enabled} onClick={roll}><i className="fa-solid fa-dice-d20"/> {rolling?'Rolling…':'Roll '+selected.name}</button>
-  {(latest||history.length>0)&&<div key={latest?.id||'history'} className={'dice-tray-result'+(animate&&latest?' dice-result-animated':'')} role="status"><span>LAST ROLL</span><strong>{(latest||history.at(0)).total}</strong><small>{(latest||history.at(0)).formula}</small><small>{(latest||history.at(0)).rolls?.join(', ')} {(latest||history.at(0)).outcome||''}</small></div>}
+  {displayed&&<div key={displayed.id||'history'} className={'dice-tray-result'+(animate&&latest?' dice-result-animated':'')} role="status"><span>LAST ROLL</span><strong>{displayed.total}</strong><small>{displayed.formula}</small><small>{displayed.rolls?.join(', ')} {displayed.outcome||''}</small></div>}
   {!compact&&<div className="dice-tray-recent"><div><strong>Recent rolls</strong><span>{history.length?history.length+' shown':''}</span></div>
    {history.length?history.map((entry,i)=><div className="dice-tray-history-row" key={entry.id||i}><span>{entry.formula}</span><strong>{entry.total}</strong></div>):<p>No rolls yet.</p>}
   </div>}
