@@ -39,6 +39,14 @@ const EXPANSION_TRACKS={
    {title:'I · Sample classification',days:0,rolls:true,objectives:['Collect voluntarily provided, separately identified lower-fluid samples','Document classification and safe containment','Establish sample labeling and privacy standards']},
    {title:'II · Separate processing lines',days:1,rolls:true,objectives:['Test the vaginal-category fractionation branch','Test the seminal-category fractionation branch','Verify that mixed or unclassified samples cannot be processed']},
    {title:'III · Specialist validation',days:1,rolls:false,objectives:['Certify separately labeled liquid and powder outputs','Document controlled research specimen handling','Submit specialized recipe access for RNA approval']}
+  ]},
+ 'applied-alchemy':{
+  title:'Project VITA VI — Applied Alchemy',
+  description:'Certify experimental medicines, specialist Garden compounds, and marketable finished formulations. Refinement remains character-consented, and trade requires real faction buyers.',
+  plan:[
+   {title:'I · Ingredient studies',days:0,rolls:true,objectives:['Document the stability of refined biological components','Investigate experimental restorative and botanical formulations','Identify limitations and adverse fictional reactions']},
+   {title:'II · Controlled formulation trials',days:1,rolls:true,objectives:['Prepare a laboratory batch under RNA supervision','Document grades, labeling and production losses','Validate medicines and botanical media without promising guaranteed effects']},
+   {title:'III · Commercial authorization',days:1,rolls:false,objectives:['Create a batch traceability and quality-control record','Approve export packaging and buyer disclosure rules','Submit medical supply and Garden distribution protocols to RNA review']}
   ]}
 };
 export const VITA_TANK_UPGRADE_COST=[['iron-ingot',5],['moonstone',3],['veiled-essence',2]];
