@@ -76,7 +76,7 @@ export async function familyRoute(pool,req,path){
    [actor.id,b.name.trim(),b.birth_date||null,b.stage,linked,(b.notes||'').trim()]);
   return ok({id:result.insertId});
  }
- const m=/^\/family\/(\d+)(?:\/(assign|care|supplies|events))?$/.exec(path);
+ const m=/^\/family\/(\d+)(?:\/(assign|care|supplies|events|belongings))?$/.exec(path);
  if(!m)return fail(404,'family_action_not_found');
  const id=Number(m[1]),sub=m[2];
  const grant=await access(pool,actor,id);
@@ -103,6 +103,17 @@ export async function familyRoute(pool,req,path){
    await pool.execute('INSERT IGNORE INTO order_dependent_caregivers(dependent_id,account_id) VALUES(?,?)',[id,b.account_id]);
   }else await pool.execute('DELETE FROM order_dependent_caregivers WHERE dependent_id=? AND account_id=?',[id,b.account_id]);
   return ok({saved:true});
+ }
+ if(sub==='belongings'){
+  if(req.method==='GET'){const [items]=await pool.execute('SELECT id,name,category,quantity,notes FROM order_dependent_belongings WHERE dependent_id=? ORDER BY category,name',[id]);return ok({items})}
+  if(!grant.guardian)return fail(403,'guardian_required');
+  const b=await read(req);
+  if(req.method==='POST'){
+   if(!clean(b?.name,120)||!b.name.trim()||!['toy','book','clothing','keepsake','other'].includes(b.category)||!positive(b.quantity)||Number(b.quantity)>100||!clean(b.notes||'',250))return fail(400,'invalid_belonging');
+   await pool.execute('INSERT INTO order_dependent_belongings(dependent_id,name,category,quantity,notes) VALUES(?,?,?,?,?)',[id,b.name.trim(),b.category,Number(b.quantity),(b.notes||'').trim()]);return ok({saved:true})
+  }
+  if(req.method==='DELETE'&&positive(b?.id)){await pool.execute('DELETE FROM order_dependent_belongings WHERE id=? AND dependent_id=?',[Number(b.id),id]);return ok({saved:true})}
+  return fail(405,'method_not_allowed');
  }
  if(sub==='events'&&req.method==='GET'){
   const [events]=await pool.execute(`SELECT e.id,e.action,e.quantity,e.detail,e.created_at,a.display_name
