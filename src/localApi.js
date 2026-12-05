@@ -40,7 +40,7 @@ export const addCombatant=(id,name,kind,characterId,initiative,hp,ac)=>post('/co
 });
 export const editCombatant=(id,hp,initiative,ac,conditions)=>post('/combatants/'+id,{hp,initiative,ac,conditions});
 export const deleteCombatant=id=>del('/combatants/'+id);
-export const encounterTurn=(id,action)=>post('/encounters/'+id+'/turn',{action});
+export const encounterTurn=(id,action,expected={})=>post('/encounters/'+id+'/turn',{action,...expected});
 export const archiveEncounter=id=>post('/encounters/'+id+'/archive');
 export const restoreEncounter=id=>post('/encounters/'+id+'/restore');
 export const deleteEncounter=id=>del('/encounters/'+id);
