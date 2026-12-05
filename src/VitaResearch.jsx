@@ -29,9 +29,9 @@ function MaterialInputs({inputs,stock,editable,busy,onContribute}){
   </div>;
  })}</div>;
 }
-export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{}}){
+export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{},mode='all'}){
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const [section,setSection]=useState('projects'),[chosen,setChosen]=useState(null),[equipmentTab,setEquipmentTab]=useState('tanks');
+ const [section,setSection]=useState(mode==='equipment'?'equipment':'projects'),[chosen,setChosen]=useState(null),[equipmentTab,setEquipmentTab]=useState('tanks');
  const [tankName,setTankName]=useState('VITA Preservation Vessel'),[targetCharacter,setTargetCharacter]=useState(''),[targetChannel,setTargetChannel]=useState('upper');
  const [selection,setSelection]=useState({tank_id:'',source:'reservoir',channel:'upper',batch_id:'',material_id:'chamber-breast-milk',quantity:1});
  const [withdrawals,setWithdrawals]=useState({});
@@ -66,20 +66,21 @@ export default function VitaResearch({request,readOnly=false,onOpenProject=()=>{
   </header>
   {error&&<p className="vita-alert" role="alert">{error.replaceAll('_',' ')}</p>}
   {notice&&<p className="vita-notice" role="status">{notice}</p>}
-  <nav className="vita-hub-nav" aria-label="VITA workspace">
+  {mode==='all'&&<nav className="vita-hub-nav" aria-label="VITA workspace">
    <button type="button" className={section==='projects'?'active':''} onClick={()=>{setSection('projects');setChosen(null)}}><i className="fa-solid fa-book-open"/> Research projects</button>
    {hasEquipment&&<button type="button" className={section==='equipment'?'active':''} onClick={()=>{setSection('equipment');setEquipmentTab(data.unlocked?'tanks':'optimization')}}><i className="fa-solid fa-flask"/> Unlocked equipment</button>}
-  </nav>
+  </nav>}
   {section==='projects'&&!selectedDef&&<>
    <div className="vita-hub-heading"><h3>Research program</h3><p>Select a project to view its current requirements, objectives and RNA dossier. Only one project is shown at a time.</p></div>
-   <div className="vita-project-grid">{PROJECTS.map(def=>{
-    const p=getProject(def.code),done=isUnlocked(data,def.code),state=statusOf(p,done);
-    return <button type="button" className="vita-project-tile" key={def.code} onClick={()=>setChosen(def.code)}>
-     <div className="vita-project-tile-top"><span>VITA {def.number}</span><i className={'fa-solid '+def.icon}/></div>
-     <strong>{def.label}</strong><p>{def.description}</p>
-     <div className="vita-project-tile-bottom"><span className={done?'vita-pill certified':'vita-pill'}>{state}</span><span>View project <i className="fa-solid fa-arrow-right"/></span></div>
-    </button>;
-   })}</div>
+   <div className="vita-bloodline-layout">
+    <aside className="vita-bloodline-directory" aria-label="VITA research chronicle">
+     <div className="vita-bloodline-directory-heading">Research chronicle</div>
+     {PROJECTS.map(def=>{const p=getProject(def.code),done=isUnlocked(data,def.code);return <button type="button" key={def.code} className="vita-bloodline-entry" onClick={()=>setChosen(def.code)}>
+      <span className="vita-bloodline-number">{def.number}</span><div><strong>{def.label}</strong><small>{statusOf(p,done)}</small></div><i className={'fa-solid '+(done?'fa-check-circle':'fa-book-open')}/>
+     </button>})}
+    </aside>
+    <div className="vita-bloodline-welcome"><small>HYDRA · VITA RESEARCH CHRONICLE</small><h3>Five research chapters</h3><p>Select a chapter from the chronicle to view its objectives, resource requirements and certification. Research progress is maintained in Hydra's existing RNA records.</p><div className="vita-bloodline-overview"><div><strong>{unlockedCount}</strong><small>Certified</small></div><div><strong>{PROJECTS.length-unlockedCount}</strong><small>Not certified</small></div></div></div>
+   </div>
   </>}
   {section==='projects'&&selectedDef&&<div className="vita-project-detail">
    <button className="vita-back" type="button" onClick={()=>setChosen(null)}><i className="fa-solid fa-arrow-left"/> All VITA projects</button>
