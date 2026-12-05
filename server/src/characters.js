@@ -1,3 +1,4 @@
+import {validCombatPortrait} from './combat-token-portrait.js';
 import {randomUUID} from 'node:crypto';
 import {resolveSession} from './auth.js';
 import {createProgression,classArmor,abilityModifier,skillProficiencyCount,MAX_SKILL_PROFICIENCIES} from './progression.js';
@@ -60,6 +61,7 @@ export async function characterRoute(pool,req,path){
   const data=await payload(req);
   const name=limit(data?.name,120);
   if(!name||!data||typeof data!=='object'||Array.isArray(data))return err(400,'invalid_character');
+  if(data.combat_token_portrait!==undefined&&!validCombatPortrait(data.combat_token_portrait))return err(400,'invalid_combat_token_portrait');
   // The account that creates a character owns it. Never trust a submitted owner ID.
   const owner=actor.id;
   // Ordinary members may create only their own sheets, never assign handlers.
@@ -269,6 +271,7 @@ export async function characterRoute(pool,req,path){
    for(const key of ['str','dex','con','int','wis','cha'])blocked.add(key);
   }
   if(body.skills!==undefined&&skillProficiencyCount(body.skills)>MAX_SKILL_PROFICIENCIES)return err(400,'max_three_skill_proficiencies');
+  if(body.combat_token_portrait!==undefined&&!validCombatPortrait(body.combat_token_portrait))return err(400,'invalid_combat_token_portrait');
   const fields=Object.fromEntries(Object.entries(body).filter(([key])=>!blocked.has(key)));
   const next={...old,...fields};
   const name=limit(next.name,120);

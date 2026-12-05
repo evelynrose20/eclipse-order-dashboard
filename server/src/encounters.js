@@ -1,3 +1,4 @@
+import {applyCharacterPortrait,validCombatPortrait} from './combat-token-portrait.js';
 import {populateClassCombat} from './combat-class-abilities.js';
 import {parseExpression} from './dice-expression.js';
 import {movementDistance,movementRemaining,movementBlocked} from './movement-budget.js';
@@ -49,6 +50,8 @@ async function shape(pool,u,e){
  const eligible=movementEligibility(e,prefs[0],Boolean(pauses[0]?.paused));
  const state=tacticalView(e.tactical_state,true),cols=e.map_columns||16,rows=e.map_rows||10;
  await populateClassCombat(pool,state,combatants.filter(c=>director||owned.has(c.id)));
+ state.tokens={...state.tokens};
+ for(const c of combatants){if(c.character_id){const meta=state.tokens[c.id]||{portrait:'',size:1,facing:0};state.tokens[c.id]=applyCharacterPortrait(meta,c.sheet_json)}}
  const conditionIds=[...new Set(combatants.filter(c=>owned.has(c.id)).map(c=>c.character_id).filter(Boolean))];
  const [persistent]=conditionIds.length?await pool.execute('SELECT id,character_id,name,description FROM hydra_character_conditions WHERE resolved_at IS NULL AND character_id IN ('+conditionIds.map(()=>'?').join(',')+')',conditionIds):[[]];
  const observers=combatants.filter(c=>owned.has(c.id)).map(c=>{const p=positionOf(c,cols,rows);return p&&{...p,vision:state.tokens?.[c.id]?.vision??6}}).filter(Boolean);
@@ -63,6 +66,15 @@ async function shape(pool,u,e){
   starts_at:e.starts_at,location:e.location,description:e.description,capacity:e.capacity,published:Boolean(e.published),
   event_story:e.event_story?readEventStory(e.event_story):null,
   signup_count:Number(approved[0].n),pending_count:Number(pending[0].n),combatants:visible.map(c=>visibleCombatant({...c,sheet_json:undefined,conditions:unpack(c.conditions)},{...e,tactical_state:state},director,owned.has(c.id),eligible&&!u.preview&&c.id===active?.id)).filter(Boolean).map(c=>owned.has(c.id)?{...c,persistent_conditions:persistent.filter(p=>p.character_id===c.character_id).map(({id,name,description})=>({id,name,description}))}:c)};
+}
+function npcProfile(raw){
+ const id='00000000-0000-0000-0000-000000000000';
+ const m=raw??{};
+ if(!m||typeof m!=='object'||Array.isArray(m)||!validCombatPortrait(m.portrait??''))return null;
+ const profile={portrait:m.portrait??'',size:Number(m.size??1),facing:0,mp:Number(m.maxMp??0),maxMp:Number(m.maxMp??0),moveLimit:Number(m.moveLimit??30),abilities:(m.abilities??[])};
+ if(!Array.isArray(profile.abilities))return null;
+ profile.abilities=profile.abilities.map(a=>({...a,readyRound:0,castReady:0,reactionRound:0,classKey:undefined}));
+ return validateTacticalState({snap:false,unit:'yalms',scale:5,overlays:[],tokens:{[id]:profile}})?.tokens[id]??null;
 }
 export async function encounterRoute(pool,req,path){
  if(!pool)return err(503,'database_unavailable');
@@ -435,9 +447,10 @@ export async function encounterRoute(pool,req,path){
   const b=await read(req);
   const name=text(b?.name,120),hp=int(b?.hit_points,1,999999),ac=int(b?.armor_class,0,99),bonus=int(b?.initiative_bonus,-100,100);
   if(!name||hp===null||ac===null||bonus===null)return err(400,'invalid_monster');
+  const profile=b.token_profile===undefined?undefined:npcProfile(b.token_profile);if(profile===null)return err(400,'invalid_npc_profile');
   const id=randomUUID();
-  await pool.execute('INSERT INTO order_monster_templates(id,name,challenge,hit_points,armor_class,initiative_bonus,actions,notes,created_by) VALUES(?,?,?,?,?,?,?,?,?)',
-   [id,name,text(b.challenge,40)||'Custom',hp,ac,bonus,text(b.actions,5000),text(b.notes,5000),u.id]);
+  await pool.execute('INSERT INTO order_monster_templates(id,name,challenge,hit_points,armor_class,initiative_bonus,actions,notes,created_by,token_profile) VALUES(?,?,?,?,?,?,?,?,?,?)',
+   [id,name,text(b.challenge,40)||'Custom',hp,ac,bonus,text(b.actions,5000),text(b.notes,5000),u.id,profile===undefined?null:JSON.stringify(profile)]);
   return ok(id,201);
  }
  const monsterRoute=/^\/monsters\/([a-f0-9-]{36})$/.exec(path);
@@ -454,8 +467,9 @@ export async function encounterRoute(pool,req,path){
   const b=await read(req);
   const name=text(b?.name,120),hp=int(b?.hit_points,1,999999),ac=int(b?.armor_class,0,99),bonus=int(b?.initiative_bonus,-100,100);
   if(!name||hp===null||ac===null||bonus===null)return err(400,'invalid_monster');
-  await pool.execute('UPDATE order_monster_templates SET name=?,challenge=?,hit_points=?,armor_class=?,initiative_bonus=?,actions=?,notes=? WHERE id=?',
-   [name,text(b.challenge,40)||'Custom',hp,ac,bonus,text(b.actions,5000),text(b.notes,5000),monsterRoute[1]]);
+  const profile=b.token_profile===undefined?undefined:npcProfile(b.token_profile);if(profile===null)return err(400,'invalid_npc_profile');
+  await pool.execute('UPDATE order_monster_templates SET name=?,challenge=?,hit_points=?,armor_class=?,initiative_bonus=?,actions=?,notes=?,token_profile=COALESCE(?,token_profile) WHERE id=?',
+   [name,text(b.challenge,40)||'Custom',hp,ac,bonus,text(b.actions,5000),text(b.notes,5000),profile===undefined?null:JSON.stringify(profile),monsterRoute[1]]);
   return ok({status:'saved'});
  }
  const addMonster=/^\/encounters\/([a-f0-9-]{36})\/monsters\/([a-f0-9-]{36})$/.exec(path);
@@ -469,8 +483,16 @@ export async function encounterRoute(pool,req,path){
   const [monsters]=await pool.execute('SELECT * FROM order_monster_templates WHERE id=?',[addMonster[2]]);
   const m=monsters[0];if(!m)return err(404,'monster_not_found');
   const id=randomUUID();
-  await pool.execute('INSERT INTO order_combatants(id,encounter_id,name,kind,initiative,hp,max_hp,ac,conditions,monster_template_id,actions,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+  const profile=npcProfile(unpack(m.token_profile));if(!profile)return err(400,'invalid_npc_profile');
+  const cn=await pool.getConnection();
+  try{await cn.beginTransaction();const [[locked]]=await cn.execute('SELECT * FROM order_encounters WHERE id=? FOR UPDATE',[e.id]);
+   if(!locked||locked.archived_at){await cn.rollback();return err(409,'encounter_archived')}
+  await cn.execute('INSERT INTO order_combatants(id,encounter_id,name,kind,initiative,hp,max_hp,ac,conditions,monster_template_id,actions,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
    [id,e.id,m.name,kind,Math.max(-100,Math.min(100,randomInt(1,21)+Number(m.initiative_bonus||0))),m.hit_points,m.hit_points,m.armor_class,'[]',m.id,m.actions,m.notes]);
+   const state=tacticalView(locked.tactical_state,true);state.tokens={...state.tokens,[id]:profile};
+   if(!validateTacticalState(state)){await cn.rollback();return err(400,'invalid_tactical_state')}
+   await cn.execute('UPDATE order_encounters SET tactical_state=? WHERE id=?',[JSON.stringify(state),e.id]);await cn.commit();
+  }catch(error){await cn.rollback();throw error}finally{cn.release()}
   return ok(id,201);
  }
  return err(404,'not_found');
