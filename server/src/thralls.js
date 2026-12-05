@@ -172,22 +172,7 @@ export async function thrallsRoute(pool,req,path){
  const actor=await resolveSession(pool,req);
  if(!actor)return forbidden(401,'not_authenticated');
  const enhancementPath=/^\/thralls\/characters\/([0-9a-f-]{36})\/contributions\/enhancements$/.exec(path);
- if(enhancementPath&&uuid.test(enhancementPath[1])){
-  if(req.method!=='PUT')return forbidden(405,'method_not_allowed');
-  if(!['domina','high_command','handler'].includes(actor.account_role))return forbidden(403,'staff_required');
-  const data=await readBody(req);
-  if(!data||!validEnhancementTier(data.upper_enhancement)||!validEnhancementTier(data.lower_enhancement))return forbidden(400,'invalid_enhancement_tier');
-  const [character]=await pool.execute('SELECT id FROM characters WHERE id=?',[enhancementPath[1]]);
-  if(!character.length)return forbidden(404,'character_not_found');
-  const cn=await pool.getConnection();
-  try{
-   await cn.beginTransaction();
-   await cn.execute('INSERT INTO order_thrall_contribution_preferences(character_id,upper_enhancement,lower_enhancement) VALUES(?,?,?) ON DUPLICATE KEY UPDATE upper_enhancement=VALUES(upper_enhancement),lower_enhancement=VALUES(lower_enhancement)',[enhancementPath[1],data.upper_enhancement,data.lower_enhancement]);
-   await cn.execute('INSERT INTO audit_log(actor_account_id,action,entity_type,entity_id,details_json) VALUES(?,?,?,?,?)',[actor.id,'chamber_enhancement_update','character',enhancementPath[1],JSON.stringify({upper_enhancement:data.upper_enhancement,lower_enhancement:data.lower_enhancement})]);
-   await cn.commit();
-   return ok({saved:true,upper_enhancement:data.upper_enhancement,lower_enhancement:data.lower_enhancement});
-  }catch(e){await cn.rollback().catch(()=>{});throw e}finally{cn.release()}
- }
+ if(enhancementPath&&uuid.test(enhancementPath[1]))return forbidden(410,'vita_research_upgrade_required');
  const preferencesPath=/^\/thralls\/characters\/([0-9a-f-]{36})\/contributions$/.exec(path);
  if(preferencesPath&&uuid.test(preferencesPath[1])){
   const id=preferencesPath[1];
@@ -197,7 +182,7 @@ export async function thrallsRoute(pool,req,path){
   if(!owner&&!(await manager(pool,actor)))return forbidden(403,'character_access_denied');
   if(req.method==='GET'){
    const [[prefs]]=await pool.execute('SELECT allow_upper,allow_lower,allow_seating,gender_identity,lower_anatomy,lactation_state,upper_enhancement,lower_enhancement FROM order_thrall_contribution_preferences WHERE character_id=?',[id]);
-   return ok({character_id:id,character_name:character.character_name,preferences:prefs||defaultPrefs,can_edit:owner,can_manage_enhancements:['domina','high_command','handler'].includes(actor.account_role)});
+   return ok({character_id:id,character_name:character.character_name,preferences:prefs||defaultPrefs,can_edit:owner,can_manage_enhancements:false});
   }
   if(req.method!=='PUT')return forbidden(405,'method_not_allowed');
   if(!owner)return forbidden(403,'character_owner_required');
