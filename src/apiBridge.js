@@ -57,3 +57,6 @@ export const previewEventXp=(...args)=>useLocal?local.previewEventXp(...args):Pr
 
 export const saveTacticalState=(id,state)=>useLocal?local.saveTacticalState(id,state):Promise.reject(new Error('Tactical overlays require the Hydra member portal.'));
 
+
+export const listBattleMaps=id=>local.listBattleMaps(id);
+export const battleMapAction=(id,body)=>local.battleMapAction(id,body);
