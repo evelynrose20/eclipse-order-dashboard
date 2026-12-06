@@ -934,8 +934,8 @@ test('MySQL 8 schemas install together and retain existing Domina on re-run', {s
   assert.deepEqual(payRecords.map(r=>r.resident_id),[residentId,residentId]);
   assert.deepEqual(payRecords.map(r=>Number(r.paid_amount)),[5,1]);
   await admin.query(await readFile(new URL('../sql/207_hydra_npc_wages.sql',import.meta.url),'utf8'));
-  const [[retained]]=await admin.execute('SELECT COUNT(*) AS n FROM hydra_npc_wage_records WHERE resident_id=?',[residentId]);
-  assert.equal(Number(retained.n),2,'repeat migration preserves NPC wage records');
+  const [[retainedNpcWages]]=await admin.execute('SELECT COUNT(*) AS n FROM hydra_npc_wage_records WHERE resident_id=?',[residentId]);
+  assert.equal(Number(retainedNpcWages.n),2,'repeat migration preserves NPC wage records');
   await admin.execute('DELETE FROM hydra_manor_residents WHERE resident_id=?',[pupilId]);
   await admin.execute('DELETE FROM hydra_household_residents WHERE id IN (?,?,?)',[residentId,thrallId,pupilId]);
   for(const resident of existingResidents)await admin.execute('UPDATE hydra_household_residents SET daily_wage=NULL WHERE id=?',[resident.id]);
