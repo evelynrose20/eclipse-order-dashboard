@@ -203,7 +203,7 @@ export default function LocalWorkspace({profile,request,onLogout}){
     </>}
     {tab==='lore'&&<LoreArchive request={request} admin={admin} embedded/>}
     {tab==='governance'&&!playerPreview&&<HouseholdAffairs request={request}/>}
-    {tab==='treasury'&&<Treasury request={request} characters={visibleCharacters.filter(c=>(c.player_user_id||c.player_account_id)===profile.id)} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
+    {tab==='treasury'&&<Treasury request={request} canManage={canManage(profile.role)} readOnly={playerPreview}/>}
     {tab==='chamber'&&chamberAccess&&<ThrallChamber request={request}/>}
     {tab==='rna-research'&&<RNAWorkspace request={request} readOnly={playerPreview}/>}
     {tab==='lineage-research'&&<GenesisWorkspace request={request} participantOnly={playerPreview||!staff} readOnly={playerPreview}/>}

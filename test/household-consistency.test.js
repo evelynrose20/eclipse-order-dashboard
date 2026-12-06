@@ -11,11 +11,18 @@ test('family remains reachable and construction campaigns are retired',()=>{
 });
 test('household confirmation uses a native dialog instead of browser prompts',()=>{
  assert.match(read('src/HouseholdConfirm.jsx'),/showModal\(\)/);
- for(const name of ['HouseholdSupply','WorkshopCommissions','BloodProduction','Workshop','LocalWorkspace','Treasury']){
+ for(const name of ['HouseholdSupply','WorkshopCommissions','BloodProduction','Workshop','LocalWorkspace']){
   const s=read('src/'+name+'.jsx');
   assert.doesNotMatch(s,/window\.confirm\(/);
   assert.match(s,/\{confirmationDialog\}/);
  }
+});
+test('treasury uses a native policy dialog without retired player reward confirmation',()=>{
+ const s=read('src/Treasury.jsx');
+ assert.doesNotMatch(s,/window\.confirm\(|\/treasury\/missions|\/treasury\/characters\//);
+ assert.match(s,/<dialog ref=\{policyDialog\}/);
+ assert.match(s,/policyDialog\.current\?\.showModal\(\)/);
+ assert.match(s,/NPC Wages/);
 });
 test('property creation no longer loads retired depot sources',()=>{
  const ui=read('src/EnterpriseMarket.jsx');

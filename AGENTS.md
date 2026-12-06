@@ -18,7 +18,7 @@ Server routes and authorization live in `server/src/`; additive SQL migrations l
 2. Binding and unbinding preserve the complete sheet and require explicit linked-player OOC approval. OOC pause, decline, revocation and withdrawal are available regardless of IC roleplay status.
 3. RP content and kink preferences remain private by default; separate sharing must be opt-in and revocable. Do not expose private preference details to GMs or other members.
 4. GM-only dice, private notes, event approvals, rank/role changes and completed-event XP awards require server-side permissions.
-5. Event XP must be granted only for completed events to participating characters, once per character/event, through the server-owned progression system. Do not reintroduce a shop, payroll, wallet, purchases or ration system.
+5. Event XP must be granted only for completed events to participating characters, once per character/event, through the server-owned progression system. Do not reintroduce personal shops, player payroll, wallets or player purchases. NPC wages are a household operating expense; thrall NPCs are wage-exempt. Research and specialist progression remain player-driven.
 6. Account 18+ declarations are self-attestations, not proof of identity or age. Do not collect identity documents in this application.
 7. Never commit login/database secrets, private OOC disclosures, live member exports or backups. Keep database access bound to the local interface.
 8. Add forward-only MySQL migrations, preserve existing records and require a backup and explicit live database verification. GitHub CI does not install SQL.
